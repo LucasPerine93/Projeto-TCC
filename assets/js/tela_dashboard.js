@@ -1,11 +1,9 @@
-import { navegarPara } from "./app.js";
 import { formatarDataHora } from "./utils/formatarDataHora.js";
 
 // Guarda a instância do gráfico para poder destruí-la antes de recriar.
 let graficoConformidade = null;
 
 const botaoAtualizarPainel = document.getElementById("botao-atualizar-painel");
-const botaoVoltarPainel = document.getElementById("voltar-painel");
 
 export async function carregarDashboard() {
   const resposta = await fetch("/dashboard_dados");
@@ -113,7 +111,5 @@ function renderizarTabela(dados) {
     corpoTabela.appendChild(linha);
   });
 }
-
-botaoVoltarPainel.addEventListener("click", () => navegarPara("camera"));
 
 botaoAtualizarPainel.addEventListener("click", carregarDashboard);

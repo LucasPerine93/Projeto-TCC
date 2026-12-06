@@ -1,5 +1,6 @@
 from arduino.app_bricks.video_objectdetection import VideoObjectDetection
 from arduino.app_peripherals.camera import Camera
+from arduino.app_utils.image import compress_to_jpeg
 
 from dataclasses import dataclass
 import math
@@ -8,6 +9,7 @@ import time
 import servidor
 import banco
 import config
+import homografia
 
 camera = Camera(source=0, resolution=(720, 480), fps=10)
 deteccao = VideoObjectDetection(
@@ -93,6 +95,7 @@ def organizar_dado(specs_frame: dict, box_area_risco: tuple, area_risco_ativa: b
 
     analisar_seguranca(lista_operarios)
     rastrear_operarios(lista_operarios, frame)
+    enviar_dados_3d(lista_operarios)
 
 TEMPO_ESPERA = 5
 tempo_passado = 0
@@ -210,6 +213,34 @@ def rastrear_operarios(lista_operarios, frame):
                 dados_operarios[operario.id]["ultimo_salvamento"] = tempo_atual
                 print(dados_operarios)
 
+def enviar_dados_3d(lista_operarios):
+    if homografia.matriz_atual is None:
+        return
+    
+    dados_3d = []
+
+    for operario in lista_operarios:
+        x1, y1, x2, y2 = operario.box_xyxy_operario
+
+        base_operario = ((x1 + x2) / 2, y2)
+        pixel_para_metro = homografia.pixel_para_metro(homografia.matriz_atual, base_operario)
+
+        if pixel_para_metro is None:
+            continue
+        
+        x, z = pixel_para_metro
+
+        dados_3d.append({
+            "id": operario.id,
+            "x": round(x, 2),
+            "z": round(z, 2),
+            "tem_capacete": operario.tem_capacete,
+            "tem_colete": operario.tem_colete,
+            "risco": operario.risco_detectado
+        })
+
+    servidor.enviar_operarios_3d(dados_3d)
+
 def verificar_area_risco(box_risco, box_pessoa) -> bool:
     if not box_risco or not box_pessoa:
         return False
@@ -250,5 +281,16 @@ def operario_detectado(specs_frame, frame=None):
     box_risco = servidor.box_risco
     organizar_dado(specs_frame, box_risco, risco, frame)
 
+def capturar_imagem():
+    imagem = camera.capture()
+    if imagem is not None:
+        imagemJpeg = compress_to_jpeg(frame=imagem, quality=85)
+        
+        if imagemJpeg is not None:
+            imagemBytes = imagemJpeg.tobytes()
+
+            return imagemBytes
+    
+    return None
 
 deteccao.on_detect_all(operario_detectado)

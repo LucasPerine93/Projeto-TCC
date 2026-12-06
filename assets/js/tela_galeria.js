@@ -1,10 +1,8 @@
-import { navegarPara } from "./app.js";
 import { formatarDataHora } from "./utils/formatarDataHora.js";
 import { formatarCoord } from "./utils/formatarCoord.js";
 
 const galeriaFotos = document.getElementById("galeria-fotos");
 const botaoAtualizarFotos = document.getElementById("botao-atualizar");
-const botaoVoltarCamera = document.getElementById("voltar-camera");
 const imagemAmpliada = document.getElementById("foto-ampliada");
 const botaoFecharImagemAmpliada = document.getElementById("fechar-dados-imagem");
 const botaoDeletar = document.getElementById("botao-deletar-foto");
@@ -204,5 +202,3 @@ botaoFecharImagemAmpliada.addEventListener("click", () => {
 });
 
 botaoAtualizarFotos.addEventListener("click", carregarFotos);
-
-botaoVoltarCamera.addEventListener("click", () => navegarPara("painel"));

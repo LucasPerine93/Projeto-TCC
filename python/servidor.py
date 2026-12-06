@@ -1,7 +1,10 @@
 from arduino.app_bricks.web_ui import WebUI
+from fastapi.responses import Response
 
 import banco
 import seguranca
+import detector
+import homografia
 
 box_risco = None
 risco = False
@@ -36,13 +39,48 @@ def verificar_senha(cliente, data):
 def enviar_log(mensagem):
     ui.send_message("log_deteccao", mensagem)
 
-ui.on_message('senha', verificar_senha)
-ui.on_message('area_marcada', calcular_area)
+def salvar_calibracao(_, data):
+    pontos_foto = data.get("pontos_foto")
+    largura = data.get("largura")
+    comprimento = data.get("comprimento")
+
+    if homografia.salvar_calibracao(pontos_foto, largura, comprimento):
+        enviar_log("[SUCESSO]: Pontos de configuração do 3D salvos")
+    else:
+        enviar_log("[ERRO]: Falha ao salvar pontos de configuração do 3D")
+
+def retornar_calibracao(*args):
+    pontos_foto = homografia.pontos_foto_atual
+    largura = homografia.largura_atual
+    comprimento = homografia.comprimento_atual
+
+    if pontos_foto is None or largura is None or comprimento is None:
+        enviar_log("[AVISO]: Sem configurações salvas para o 3D")
+        return
+
+    ui.send_message("calibracao_3d", {"pontos_foto": pontos_foto, "largura": largura, "comprimento": comprimento})
+
+
+def pegar_imagem_bytes():
+    imagemBytes = detector.capturar_imagem()
+    if imagemBytes is None:
+        return Response(status_code=503)
+
+    return Response(content=imagemBytes, media_type="image/jpeg")
+
+def enviar_operarios_3d(lista_3d):
+    ui.send_message("operarios_3d", lista_3d)
+
+ui.on_message("senha", verificar_senha)
+ui.on_message("area_marcada", calcular_area)
 ui.on_message("limpar_box_risco", limpar_box_risco)
-ui.on_message('retornar_box_risco', lambda *args : ui.send_message("box_risco", box_risco))
+ui.on_message("retornar_box_risco", lambda *args : ui.send_message("box_risco", box_risco))
+ui.on_message("dados_calibracao", salvar_calibracao)
+ui.on_message("retornar_calibracao", retornar_calibracao)
 
 # O FastAPI entende que {nome_foto} recebe o nome do arquivo da foto
 ui.expose_api("GET", "/foto/{nome_foto}", banco.pegar_foto)
 ui.expose_api("GET", "/listar_ocorrencias", banco.dados_ocorrencias)
+ui.expose_api("GET", "/foto_calibrar", pegar_imagem_bytes)
 ui.expose_api("GET", "/dashboard_dados", banco.calcular_dados_dashboard)
 ui.expose_api("DELETE", "/excluir_ocorrencias", banco.excluir_ocorrencias)

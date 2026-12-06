@@ -23,6 +23,34 @@
       <span id="mensagem-erro"></span>
     </section>
 
+    <!-- ================= BARRA LATERAL DE NAVEGAÇÃO ================= -->
+    <nav id="barra-lateral" aria-label="Navegação principal">
+      <div class="nav-marca" aria-hidden="true">
+        <svg class="ic"><use href="icones.svg#escudo" /></svg>
+      </div>
+
+      <div class="nav-grupo">
+        <button id="nav-camera" class="nav-botao" data-tooltip="Câmera ao Vivo" aria-label="Câmera ao Vivo">
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#camera" /></svg>
+        </button>
+        <button id="botao-dashboard" class="nav-botao" data-tooltip="Painel Analítico" aria-label="Painel Analítico">
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#dashboard" /></svg>
+        </button>
+        <button id="ver-galeria" class="nav-botao" data-tooltip="Galeria de Infrações" aria-label="Galeria de Infrações">
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#imagem" /></svg>
+        </button>
+        <button id="modelo-3d" class="nav-botao" data-tooltip="Modelo 3D" aria-label="Modelo 3D">
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#cubo-3d" /></svg>
+        </button>
+      </div>
+
+      <div class="nav-rodape">
+        <button id="bloquear" class="nav-botao nav-botao-bloquear" data-tooltip="Bloquear Painel" aria-label="Bloquear Painel">
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#cadeado" /></svg>
+        </button>
+      </div>
+    </nav>
+
     <!-- ================= CÂMERA AO VIVO ================= -->
     <section id="video-camera" style="display: none">
       <h1>
@@ -41,7 +69,7 @@
           <svg class="ic" aria-hidden="true"><use href="icones.svg#clipboard" /></svg>
           Logs do Sistema
         </h2>
-        <button id="limpar-logs" class="botao botao-secundario botao-pequeno">
+        <button id="limpar-logs" class="botao botao-perigo botao-pequeno">
           <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
           Limpar logs
         </button>
@@ -53,18 +81,124 @@
         Clique e arraste o mouse sobre o vídeo para demarcar a área de risco
       </p>
 
-      <button id="limpar-box" class="botao botao-alerta">
+      <button id="limpar-box" class="botao botao-perigo">
         <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
         Limpar
       </button>
-      <button id="bloquear" class="botao botao-perigo">
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#cadeado" /></svg>
-        Bloquear
-      </button>
-      <button id="botao-dashboard" class="botao botao-info">
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#imagem" /></svg>
-        DashBoard
-      </button>
+    </section>
+
+    <!-- ====================== MODELO 3D ======================= -->
+    <section id="tela-3d" style="display: none">
+      <h1>
+        <svg class="ic" aria-hidden="true"><use href="icones.svg#cubo-3d" /></svg>
+        Monitoramento Espacial 3D
+      </h1>
+      <p class="subtitulo">Visualização Tridimensional de Operários e Conformidade em Tempo Real</p>
+
+      <div class="cartao janela-3d">
+        <div class="janela-cabecalho">
+          <div class="janela-titulo-grupo">
+            <h2>
+              <svg class="ic" aria-hidden="true"><use href="icones.svg#cubo-3d" /></svg>
+              Ambiente 3D Interativo
+            </h2>
+            <div class="legenda-3d" aria-label="Legenda de status dos operários">
+              <span class="legenda-item"><span class="legenda-ponto ponto-conforme"></span>Conforme</span>
+              <span class="legenda-item"><span class="legenda-ponto ponto-parcial"></span>Parcial</span>
+              <span class="legenda-item"><span class="legenda-ponto ponto-risco"></span>Risco</span>
+            </div>
+          </div>
+
+          <button id="calibrar-3d" class="botao botao-primario">
+            <svg class="ic" aria-hidden="true"><use href="icones.svg#calibrar" /></svg>
+            Calibrar
+          </button>
+        </div>
+
+        <div class="moldura-animada moldura-3d">
+          <div id="container-3d"></div>
+        </div>
+
+        <p class="instrucao-canvas instrucao-3d">
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#mouse" /></svg>
+          Arraste para rotacionar a câmera · Role o scroll para aproximar ou afastar
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== CALIBRAR 3D ===================== -->
+    <section id="tela-calibrar" style="display: none">
+      <h1>
+        <svg class="ic" aria-hidden="true"><use href="icones.svg#calibrar" /></svg>
+        Calibração do Espaço 3D
+      </h1>
+      <p class="subtitulo">Mapeamento de Perspectiva e Dimensões Reais da Área Monitorada</p>
+
+      <div class="calibracao-grid">
+        <div class="cartao janela-calibracao">
+          <div class="janela-cabecalho">
+            <h2>
+              <svg class="ic" aria-hidden="true"><use href="icones.svg#camera" /></svg>
+              Imagem de Referência da Câmera
+            </h2>
+            <span class="badge-pontos">4 pontos obrigatórios</span>
+          </div>
+
+          <div class="moldura-animada moldura-calibracao">
+            <div class="janela-calibracao-palco">
+              <div class="container-foto-calibracao">
+                <img id="foto-calibracao" src="" alt="Imagem de referência para calibração 3D" />
+                <canvas id="area-calibrar" width="720" height="460"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <p class="instrucao-canvas">
+            <svg class="ic" aria-hidden="true"><use href="icones.svg#mouse" /></svg>
+            Clique em 4 pontos de referência na imagem para calibrar o plano 3D
+          </p>
+        </div>
+
+        <aside class="cartao painel-calibracao">
+          <h2>
+            <svg class="ic" aria-hidden="true"><use href="icones.svg#calibrar" /></svg>
+            Dimensões do Espaço
+          </h2>
+          <p class="calibracao-descricao">
+            Informe as medidas reais da área demarcada na imagem para calcular a projeção tridimensional.
+          </p>
+
+          <div class="campo-grupo">
+            <label for="largura">Largura do espaço (metros)</label>
+            <input type="number" step="0.1" id="largura" placeholder="Digite a largura do espaço..." />
+          </div>
+
+          <div class="campo-grupo">
+            <label for="comprimento">Comprimento do espaço (metros)</label>
+            <input type="number" step="0.1" id="comprimento" placeholder="Digite o comprimento do espaço..." />
+          </div>
+
+          <div class="calibracao-acoes">
+            <button id="enviar-calibracao" class="botao botao-primario">
+              <svg class="ic" aria-hidden="true"><use href="icones.svg#enviar" /></svg>
+              Enviar
+            </button>
+            <button id="limpar-calibracao" class="botao botao-perigo">
+              <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
+              Limpar
+            </button>
+          </div>
+
+          <div class="calibracao-voltar">
+            <button id="voltar-calibracao" class="botao botao-primario">
+              <svg class="ic" aria-hidden="true"><use href="icones.svg#voltar" /></svg>
+              Voltar
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <span id="mesagem-calibracao"></span>
     </section>
 
     <!-- ================= GALERIA DE INFRAÇÕES ================= -->
@@ -83,10 +217,6 @@
         <button id="botao-atualizar" class="botao botao-primario">
           <svg class="ic" aria-hidden="true"><use href="icones.svg#atualizar" /></svg>
           Atualizar Fotos
-        </button>
-        <button id="voltar-camera" class="botao botao-primario">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#voltar" /></svg>
-          Voltar
         </button>
         <div id="galeria-fotos"></div>
         <span id="mensagem-status-apagar"></span>
@@ -157,14 +287,6 @@
         <button id="botao-atualizar-painel" class="botao botao-primario">
           <svg class="ic" aria-hidden="true"><use href="icones.svg#atualizar" /></svg>
           Atualizar
-        </button>
-        <button id="ver-galeria" class="botao botao-primario">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#imagem" /></svg>
-          Ver Fotos
-        </button>
-        <button id="voltar-painel" class="botao botao-primario">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#voltar" /></svg>
-          Voltar
         </button>
       </div>
     </section>
