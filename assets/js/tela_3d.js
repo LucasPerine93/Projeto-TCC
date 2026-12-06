@@ -66,7 +66,7 @@ export function iniciar3D() {
         controles.update();
 
         Object.entries(operariosNaCena).forEach(([id, item]) => {
-            if (Date.now() - item.vistoEm > 2000) {
+            if (Date.now() - item.vistoEm > 1500) {
                 cena.remove(item.mesh);
                 delete operariosNaCena[id];
             }

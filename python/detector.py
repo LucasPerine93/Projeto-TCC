@@ -157,7 +157,7 @@ def filtrar_salvamento(operario, frame):
 
 
 dados_operarios = {}
-DISTANCIA_MAXIMA = 90
+DISTANCIA_MAXIMA = 110
 proximo_id = 0
 def rastrear_operarios(lista_operarios, frame):
     global dados_operarios, proximo_id
