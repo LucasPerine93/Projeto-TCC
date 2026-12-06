@@ -6,7 +6,16 @@ const botaoSenha = document.getElementById("enviar-senha");
 const mensagemErro = document.getElementById("mensagem-erro");
 
 botaoSenha.addEventListener("click", () => {
-  const senha = String(campoSenha.value);
+  const senha = String(campoSenha.value).trim();
+
+  if (senha === "") {
+    mensagemErro.innerText = "Senha incorreta, tente novamente";
+    setTimeout(() => {
+      mensagemErro.innerHTML = "";
+    }, 2000);
+
+    return;
+  }
 
   ui.send_message("senha", { senha });
   campoSenha.value = "";

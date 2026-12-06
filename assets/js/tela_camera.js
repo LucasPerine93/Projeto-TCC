@@ -13,6 +13,13 @@ const botaoDashBoard = document.getElementById("botao-dashboard");
 const botaoVerGaleria = document.getElementById("ver-galeria");
 const botaoTela3d = document.getElementById("modelo-3d");
 const mostrarLogs = document.getElementById("mostrar-logs");
+const botaoPausaCamera = document.getElementById("controle-camera");
+const mensagemMonitoramento = document.getElementById("mensagem-monitoramento");
+const campoSenhaMonitoramento = document.getElementById("campo-senha-camera");
+const inputSenha = document.getElementById("caixa-senha-camera");
+const botaoConfirmarSenha = document.getElementById("confirmar-senha");
+const botaoCancelarSenha = document.getElementById("cancelar-senha");
+const mensagemEstadoCamera = document.getElementById("mensagem-camera");
 
 ui.on_message("log_deteccao", (log) => {
   const novoLog = document.createElement("span");
@@ -21,6 +28,83 @@ ui.on_message("log_deteccao", (log) => {
   novoLog.innerText = log + "\n";
   mostrarLogs.appendChild(novoLog);
 });
+
+botaoPausaCamera.addEventListener("click", () => {
+  campoSenhaMonitoramento.style.display = "block";
+  inputSenha.focus();
+});
+
+campoSenhaMonitoramento.addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") {
+    botaoConfirmarSenha.click();
+  }
+});
+
+botaoConfirmarSenha.addEventListener("click", () => {
+  const senha = String(inputSenha.value).trim();
+
+  if (senha === "") {
+    campoSenhaMonitoramento.style.display = "none";
+    
+    mensagemEstadoCamera.innerText = "Acesso negado";
+    setTimeout(() => {
+      mensagemEstadoCamera.innerHTML = "";
+    }, 2000);
+
+    return;
+  }
+
+  ui.send_message("alternar_estado_camera", {"senha": senha});
+  inputSenha.value = "";
+});
+
+botaoCancelarSenha.addEventListener("click", () => {
+  inputSenha.value = "";
+  campoSenhaMonitoramento.style.display = "none";
+
+  mensagemEstadoCamera.innerText = "Operação cancelada";
+  setTimeout(() => {
+    mensagemEstadoCamera.innerHTML = "";
+  }, 2000);
+});
+
+ui.on_message("estado_camera_aprovado", () => {
+  campoSenhaMonitoramento.style.display = "none";
+  ui.send_message("retornar_estado_camera", {});
+});
+
+ui.on_message("estado_pausa", (dados) => {
+  const estado = dados.estado;
+
+  alterarVisualPausa(estado);
+
+  mensagemEstadoCamera.innerText = "Operação executada com sucesso";
+  setTimeout(() => {
+    mensagemEstadoCamera.innerHTML = "";
+  }, 2000);
+
+});
+
+function alterarVisualPausa(estado) {
+  if (estado) {
+    botaoPausaCamera.textContent = "Retomar câmera";
+    mensagemMonitoramento.style.display = "block";
+  }
+  else {
+    botaoPausaCamera.textContent = "Pausar câmera";
+    mensagemMonitoramento.style.display = "none";
+  }
+}
+
+ui.on_message("estado_camera_negada", () => {
+  campoSenhaMonitoramento.style.display = "none";
+
+  mensagemEstadoCamera.innerText = "Acesso negado";
+  setTimeout(() => {
+  mensagemEstadoCamera.innerHTML = "";
+  }, 2000);
+});
+
 
 botaoLimparLogs.addEventListener("click", () => mostrarLogs.innerHTML = "");
 

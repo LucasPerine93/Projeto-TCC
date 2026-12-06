@@ -1,5 +1,4 @@
 from arduino.app_bricks.video_objectdetection import VideoObjectDetection
-from arduino.app_peripherals.camera import Camera
 from arduino.app_utils.image import compress_to_jpeg
 
 from dataclasses import dataclass
@@ -10,10 +9,10 @@ import servidor
 import banco
 import config
 import homografia
+import camera
 
-camera = Camera(source=0, resolution=(720, 480), fps=10)
 deteccao = VideoObjectDetection(
-    camera=camera,
+    camera=camera.camera_deteccao,
     debounce_sec=0,
     confidence=0.5,
     camera_preview=True,
@@ -277,12 +276,15 @@ def operario_detectado(specs_frame, frame=None):
     if frame == None:
         return
 
+    if camera.camera_deteccao.pausada: 
+        return
+
     risco = servidor.risco
     box_risco = servidor.box_risco
     organizar_dado(specs_frame, box_risco, risco, frame)
 
 def capturar_imagem():
-    imagem = camera.capture()
+    imagem = camera.camera_deteccao.capture()
     if imagem is not None:
         imagemJpeg = compress_to_jpeg(frame=imagem, quality=85)
         

@@ -3,6 +3,7 @@ from fastapi.responses import Response
 
 import banco
 import seguranca
+import camera
 import detector
 import homografia
 
@@ -38,6 +39,27 @@ def verificar_senha(cliente, data):
 
 def enviar_log(mensagem):
     ui.send_message("log_deteccao", mensagem)
+
+def alternar_pausa(cliente, data):
+    senha = data.get("senha")
+
+    aprovar = seguranca.validar_senha(senha)
+
+    if aprovar:
+        troca_estado = camera.camera_deteccao.alternar_pausa()
+        ui.send_message("estado_camera_aprovado", {"estado": troca_estado})
+    else:
+        ui.send_message("estado_camera_negada", {}, room=cliente)
+        return
+
+    estado = camera.camera_deteccao.pausada
+    if estado:
+        enviar_log("[SUCESSO]: Camera pausada")
+    else:
+        enviar_log("[SUCESSO]: Camera retomada")
+
+def retornar_estado_camera(*args):
+    ui.send_message("estado_pausa", {"estado": camera.camera_deteccao.pausada})
 
 def salvar_calibracao(_, data):
     pontos_foto = data.get("pontos_foto")
@@ -77,6 +99,8 @@ ui.on_message("limpar_box_risco", limpar_box_risco)
 ui.on_message("retornar_box_risco", lambda *args : ui.send_message("box_risco", box_risco))
 ui.on_message("dados_calibracao", salvar_calibracao)
 ui.on_message("retornar_calibracao", retornar_calibracao)
+ui.on_message("alternar_estado_camera", alternar_pausa)
+ui.on_message("retornar_estado_camera", retornar_estado_camera)
 
 # O FastAPI entende que {nome_foto} recebe o nome do arquivo da foto
 ui.expose_api("GET", "/foto/{nome_foto}", banco.pegar_foto)

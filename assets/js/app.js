@@ -53,4 +53,5 @@ export function navegarPara(tela) {
 
 window.addEventListener("DOMContentLoaded", () => {
   ui.send_message("retornar_box_risco", {});
+  ui.send_message("retornar_estado_camera", {});
 });

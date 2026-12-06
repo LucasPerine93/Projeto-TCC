@@ -81,10 +81,41 @@
         Clique e arraste o mouse sobre o vídeo para demarcar a área de risco
       </p>
 
-      <button id="limpar-box" class="botao botao-perigo">
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
-        Limpar
-      </button>
+      <div class="camera-acoes">
+        <button id="limpar-box" class="botao botao-perigo">
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
+          Limpar
+        </button>
+        <button id="controle-camera" class="botao botao-alerta">Pausar Câmera</button>
+      </div>
+
+      <div id="mensagem-monitoramento" style="display: none">
+        <svg class="ic" aria-hidden="true"><use href="icones.svg#alerta" /></svg>
+        <span>MONITORAMENTO PAUSADO</span>
+      </div>
+
+      <span id="mensagem-camera"></span>
+
+      <div id="campo-senha-camera" style="display: none">
+        <div class="icone-alerta-modal icone-modal-camera">
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#cadeado" /></svg>
+        </div>
+        <h3>Controle de Monitoramento</h3>
+        <p class="instrucao-modal-camera">
+          Digite sua senha para pausar ou retomar a câmera:
+        </p>
+        <input type="text" id="caixa-senha-camera" placeholder="Digite sua senha ..." />
+        <div class="acoes-confirmacao">
+          <button id="cancelar-senha" class="botao botao-perigo">
+            <svg class="ic" aria-hidden="true"><use href="icones.svg#fechar" /></svg>
+            Cancelar
+          </button>
+          <button id="confirmar-senha" class="botao botao-primario">
+            <svg class="ic" aria-hidden="true"><use href="icones.svg#confere" /></svg>
+            Confirmar
+          </button>
+        </div>
+      </div>
     </section>
 
     <!-- ====================== MODELO 3D ======================= -->

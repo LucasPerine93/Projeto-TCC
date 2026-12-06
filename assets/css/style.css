@@ -89,7 +89,9 @@ body {
 #tela-3d[style*="display: none"],
 #tela-calibrar[style*="display: none"],
 #mostrar-dados-imagem[style*="display: none"],
-#permissao-apagar[style*="display: none"] {
+#permissao-apagar[style*="display: none"],
+#campo-senha-camera[style*="display: none"],
+#mensagem-monitoramento[style*="display: none"] {
   display: none !important;
 }
 
@@ -173,22 +175,22 @@ h1 .ic {
   box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
 }
 
-/* Âmbar sólido: alertas */
+/* Laranja sólido: alertas e controle de pausa/retomada */
 .botao-alerta {
-  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
-  border-color: rgba(251, 191, 36, 0.48);
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  border-color: rgba(251, 146, 60, 0.55);
   color: var(--cor-texto-forte);
-  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.38);
 }
 
 .botao-alerta:hover {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  border-color: rgba(253, 224, 71, 0.72);
-  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.48);
+  background: linear-gradient(135deg, #fb923c 0%, #f97316 100%);
+  border-color: rgba(253, 186, 116, 0.78);
+  box-shadow: 0 6px 20px rgba(249, 115, 22, 0.54);
 }
 
 .botao-alerta:active {
-  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.3);
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.34);
 }
 
 /* Vermelho sólido: limpar, deletar, apagar, fechar */
@@ -775,12 +777,238 @@ body:has(#tela-calibrar[style*="display: block"]) #modelo-3d {
   align-self: start;
 }
 
-#limpar-box {
+.camera-acoes {
   grid-column: 1;
   grid-row: 5;
-  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
   align-self: start;
-  min-width: 180px;
+}
+
+#limpar-box,
+#controle-camera {
+  min-width: 185px;
+}
+
+/* Ícone de seta (play estilo YouTube) via pseudo-elemento para não ser removido quando o JS altera textContent */
+#controle-camera::before {
+  content: "";
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1.05em;
+  height: 1.05em;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 4.5v15a1 1 0 0 0 1.5.86l13-7.5a1 1 0 0 0 0-1.72l-13-7.5A1 1 0 0 0 6 4.5z'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 4.5v15a1 1 0 0 0 1.5.86l13-7.5a1 1 0 0 0 0-1.72l-13-7.5A1 1 0 0 0 6 4.5z'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+}
+
+/* Banner fixo no topo: monitoramento pausado com caixa laranja pulsante */
+#mensagem-monitoramento:empty {
+  display: none !important;
+}
+
+#mensagem-monitoramento {
+  position: fixed;
+  top: 18px;
+  left: calc(50% + 41px);
+  transform: translateX(-50%);
+  z-index: 950;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 14px 34px;
+  border-radius: 16px;
+  background: linear-gradient(
+    135deg,
+    rgba(234, 88, 12, 0.94),
+    rgba(194, 65, 12, 0.94)
+  );
+  border: 2px solid #fdba74;
+  color: #fff7ed;
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.65),
+    0 0 28px rgba(249, 115, 22, 0.65);
+  animation: pulsarCaixaLaranja 1.8s ease-in-out infinite;
+}
+
+#mensagem-monitoramento .ic {
+  width: 1.35rem;
+  height: 1.35rem;
+  stroke-width: 2.4;
+}
+
+@keyframes pulsarCaixaLaranja {
+  0%,
+  100% {
+    border-color: #fb923c;
+    box-shadow:
+      0 12px 32px rgba(0, 0, 0, 0.65),
+      0 0 18px rgba(249, 115, 22, 0.55),
+      0 0 0 0 rgba(249, 115, 22, 0.55);
+  }
+  50% {
+    border-color: #fed7aa;
+    box-shadow:
+      0 14px 38px rgba(0, 0, 0, 0.72),
+      0 0 36px rgba(249, 115, 22, 0.92),
+      0 0 0 10px rgba(249, 115, 22, 0);
+  }
+}
+
+/* Modal de confirmação de senha para pausar/retomar a câmera (#campo-senha-camera) */
+#campo-senha-camera {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 440px;
+  background: rgba(11, 20, 36, 0.98);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(249, 115, 22, 0.45);
+  border-radius: 20px;
+  padding: 28px 26px 24px;
+  z-index: 100000;
+  box-shadow:
+    0 0 0 100vmax rgba(2, 6, 23, 0.85),
+    0 25px 60px -10px rgba(0, 0, 0, 0.95),
+    0 0 45px rgba(249, 115, 22, 0.22);
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  animation: modalEntradaSuave 0.28s var(--curva-suave) forwards;
+}
+
+.icone-modal-camera {
+  background: rgba(249, 115, 22, 0.16);
+  border-color: rgba(249, 115, 22, 0.5);
+  box-shadow:
+    0 0 24px rgba(249, 115, 22, 0.28),
+    inset 0 0 12px rgba(249, 115, 22, 0.14);
+  color: #fb923c;
+}
+
+.icone-modal-camera .ic {
+  stroke: #fb923c;
+  transform: none;
+}
+
+#campo-senha-camera h3 {
+  color: var(--cor-texto-forte);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.instrucao-modal-camera {
+  font-size: 0.88rem;
+  color: var(--cor-texto-suave);
+  margin-top: -6px;
+}
+
+#caixa-senha-camera {
+  width: 100%;
+  height: 48px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid rgba(59, 130, 246, 0.4);
+  border-radius: 12px;
+  padding: 0 18px;
+  color: #f8fafc;
+  font-size: 0.98rem;
+  font-family: inherit;
+  outline: none;
+  text-align: center;
+  letter-spacing: 1px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+#caixa-senha-camera:focus {
+  border-color: var(--cor-destaque);
+  background: rgba(15, 23, 42, 0.96);
+  box-shadow:
+    0 0 0 4px rgba(56, 189, 248, 0.2),
+    0 0 18px rgba(56, 189, 248, 0.2);
+}
+
+#caixa-senha-camera::placeholder {
+  color: var(--cor-texto-inativo);
+  font-size: 0.9rem;
+  letter-spacing: normal;
+}
+
+#campo-senha-camera .acoes-confirmacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+#campo-senha-camera .acoes-confirmacao .botao {
+  flex: 1 1 0;
+  max-width: 185px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 0.92rem;
+  border-radius: 10px;
+}
+
+/* Caixinha flutuante de feedback da câmera (#mensagem-camera) */
+#mensagem-camera:empty {
+  display: none;
+}
+
+#mensagem-camera:not(:empty) {
+  position: fixed;
+  top: 28px;
+  left: calc(50% + 41px);
+  transform: translateX(-50%);
+  z-index: 1000001;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 26px;
+  border-radius: 999px;
+  font-family: var(--fonte-ui);
+  font-size: 0.94rem;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  text-align: center;
+  white-space: nowrap;
+  background: rgba(13, 23, 42, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: var(--cor-texto-forte);
+  box-shadow:
+    0 16px 42px -6px rgba(0, 0, 0, 0.82),
+    0 0 26px rgba(56, 189, 248, 0.28);
+  animation: balaoStatusSuave 2s var(--curva-suave) forwards;
+}
+
+body:has(#mensagem-monitoramento[style*="display: block"]) #mensagem-camera:not(:empty) {
+  top: 96px;
 }
 
 /* Janela lateral de logs do sistema */
@@ -2034,6 +2262,20 @@ body:has(#tela-calibrar[style*="display: block"]) #modelo-3d {
     grid-template-rows: auto auto auto auto auto auto;
   }
 
+  #mensagem-monitoramento,
+  #mensagem-camera:not(:empty) {
+    left: 50%;
+  }
+
+  #mensagem-monitoramento {
+    font-size: 1.05rem;
+    letter-spacing: 1.2px;
+    padding: 12px 22px;
+    max-width: 92vw;
+    white-space: normal;
+    text-align: center;
+  }
+
   .video-container {
     width: 100%;
     max-width: 720px;
@@ -2099,7 +2341,8 @@ body:has(#tela-calibrar[style*="display: block"]) #modelo-3d {
     right: 106px;
   }
 
-  #permissao-apagar {
+  #permissao-apagar,
+  #campo-senha-camera {
     width: 92%;
     padding: 24px 18px 20px;
     gap: 14px;
@@ -2115,15 +2358,18 @@ body:has(#tela-calibrar[style*="display: block"]) #modelo-3d {
     height: 26px;
   }
 
-  #permissao-apagar h3 {
+  #permissao-apagar h3,
+  #campo-senha-camera h3 {
     font-size: 1.05rem;
   }
 
-  #permissao-apagar .acoes-confirmacao {
+  #permissao-apagar .acoes-confirmacao,
+  #campo-senha-camera .acoes-confirmacao {
     gap: 10px;
   }
 
-  #permissao-apagar .acoes-confirmacao .botao {
+  #permissao-apagar .acoes-confirmacao .botao,
+  #campo-senha-camera .acoes-confirmacao .botao {
     height: 40px;
     min-height: 40px;
     padding: 0 12px;
@@ -2131,11 +2377,16 @@ body:has(#tela-calibrar[style*="display: block"]) #modelo-3d {
   }
 
   #mensagem-status-apagar:not(:empty),
-  #mesagem-calibracao:not(:empty) {
+  #mesagem-calibracao:not(:empty),
+  #mensagem-camera:not(:empty) {
     width: 90%;
     white-space: normal;
     padding: 12px 18px;
     font-size: 0.88rem;
+  }
+
+  .camera-acoes .botao {
+    flex: 1 1 160px;
   }
 
   .calibracao-acoes {
