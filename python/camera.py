@@ -4,7 +4,7 @@ import servidor
 import threading
 import time
 
-camera = Camera(source=0, resolution=(720, 480), fps=10)
+camera = Camera(source=0, resolution=(640, 480), fps=10)
 
 class CameraPausavel:
     def __init__(self, camera):

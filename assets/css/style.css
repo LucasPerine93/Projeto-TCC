@@ -707,8 +707,8 @@ body:has(#tela-calibrar[style*="display: block"]) #modelo-3d {
    ========================================================================== */
 #video-camera {
   display: grid !important;
-  grid-template-columns: 720px minmax(340px, 1fr);
-  grid-template-rows: auto auto 460px auto 1fr;
+  grid-template-columns: 640px minmax(340px, 1fr);
+  grid-template-rows: auto auto 480px auto 1fr;
   gap: 16px 22px;
 }
 
@@ -724,13 +724,13 @@ body:has(#tela-calibrar[style*="display: block"]) #modelo-3d {
   margin-bottom: 6px;
 }
 
-/* Container do vídeo (#video) e canvas (#area-risco) - 720x460 preservado */
+/* Container do vídeo (#video) e canvas (#area-risco) - 640x480 preservado */
 .video-container {
   grid-column: 1;
   grid-row: 3;
   position: relative;
-  width: 720px;
-  height: 460px;
+  width: 640px;
+  height: 480px;
   display: block;
   border-radius: 14px;
   overflow: hidden;
@@ -1943,8 +1943,8 @@ body:has(#mensagem-monitoramento[style*="display: block"]) #mensagem-camera:not(
   z-index: 1;
   width: 100%;
   height: 62vh;
-  min-height: 460px;
-  max-height: 680px;
+  min-height: 480px;
+  max-height: 640px;
   border-radius: 13px;
   overflow: hidden;
   background: #050a14;
@@ -1992,7 +1992,7 @@ body:has(#mensagem-monitoramento[style*="display: block"]) #mensagem-camera:not(
   position: relative;
   z-index: 1;
   width: 100%;
-  min-height: 460px;
+  min-height: 480px;
   border-radius: 13px;
   background: var(--bg-painel-escuro);
   display: flex;
@@ -2163,8 +2163,8 @@ body:has(#mensagem-monitoramento[style*="display: block"]) #mensagem-camera:not(
    ========================================================================== */
 @media (max-width: 1240px) {
   #video-camera {
-    grid-template-columns: 720px;
-    grid-template-rows: auto auto 460px auto auto auto;
+    grid-template-columns: 640px;
+    grid-template-rows: auto auto 480px auto auto auto;
     justify-content: center;
   }
 
@@ -2278,9 +2278,9 @@ body:has(#mensagem-monitoramento[style*="display: block"]) #mensagem-camera:not(
 
   .video-container {
     width: 100%;
-    max-width: 720px;
+    max-width: 640px;
     height: auto;
-    aspect-ratio: 720 / 460;
+    aspect-ratio: 640 / 480;
     margin: 0 auto;
   }
 

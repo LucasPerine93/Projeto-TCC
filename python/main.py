@@ -1,5 +1,6 @@
 from arduino.app_utils import App
 import detector
+import camera
 import config
 import seguranca
 import homografia
