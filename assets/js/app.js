@@ -1,6 +1,7 @@
 import "./tela_bloqueio.js";
 import "./tela_camera.js";
 import "./tela_canvas.js";
+import "./telemetria_placa.js"
 import "./tela_dashboard.js";
 import "./tela_galeria.js";
 import "./tela_3d.js";

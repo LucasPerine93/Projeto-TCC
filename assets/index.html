@@ -45,6 +45,44 @@
       </div>
 
       <div class="nav-rodape">
+        <div id="container-telemetria">
+          <button id="botao-telemetria" class="nav-botao nav-botao-telemetria" aria-label="Telemetria da Placa">
+            <svg class="ic" aria-hidden="true"><use href="icones.svg#placa" /></svg>
+          </button>
+          <div id="painel-telemetria" style="display: none">
+            <div class="telemetria-conteudo">
+              <div class="telemetria-cabecalho">
+                <span class="telemetria-titulo">
+                  <svg class="ic" aria-hidden="true"><use href="icones.svg#placa" /></svg>
+                  Telemetria do Sistema
+                </span>
+                <span class="telemetria-status" aria-hidden="true"></span>
+              </div>
+              <div class="telemetria-grupos">
+                <div class="telemetria-bloco">
+                  <span class="telemetria-bloco-titulo">Arduino UNO Q</span>
+                  <div class="telemetria-lista">
+                    <span id="uso-cpu">Uso da CPU: --</span>
+                    <span id="temp-cpu">Temperatura da CPU: --</span>
+                    <div class="telemetria-linha-ram">
+                      <span id="uso-ram">Uso de RAM: --</span>
+                      <span id="total-ram"> / --</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="telemetria-bloco">
+                  <span class="telemetria-bloco-titulo">Pendrive</span>
+                  <div class="telemetria-lista">
+                    <span id="pendrive-montado">Pendrive: --</span>
+                    <span id="total-pendrive">Capacidade: --</span>
+                    <span id="livre-pendrive">Livre: --</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
         <button id="bloquear" class="nav-botao nav-botao-bloquear" data-tooltip="Bloquear Painel" aria-label="Bloquear Painel">
           <svg class="ic" aria-hidden="true"><use href="icones.svg#cadeado" /></svg>
         </button>

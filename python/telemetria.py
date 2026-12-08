@@ -29,10 +29,11 @@ def obter_temp_cpu():
     except (OSError, AttributeError):
         print("[ERRO]: Não foi possivel pegar os dados de temperatura da CPU")
 
-def obter_ram_usada():
+def obter_ram():
     dados_ram = psutil.virtual_memory()
     ram_usada = dados_ram.used
-    return round((ram_usada / BYTES_POR_GB), 2)
+    ram_total = dados_ram.total
+    return (round((ram_usada / BYTES_POR_GB), 2), round((ram_total / BYTES_POR_GB), 2))
 
 def obter_pendrive_livre():
     if not pendrive.verificar_pendrive(config.CAMINHO_PENDRIVE):
@@ -51,7 +52,7 @@ def obter_pendrive_livre():
 def coletar_telemetria():
     uso_cpu = obter_uso_cpu()
     temp_cpu = obter_temp_cpu()
-    ram_usada = obter_ram_usada()
+    ram_usada, ram_total = obter_ram()
     pendrive_usado = obter_pendrive_livre()
 
     pendrive_montado = False
@@ -65,6 +66,7 @@ def coletar_telemetria():
         "uso_cpu": uso_cpu,
         "temp_cpu": temp_cpu,
         "ram_usada": ram_usada,
+        "ram_total": ram_total,
         "pendrive_montado": pendrive_montado,
         "pendrive_livre": livre,
         "pendrive_total": total
