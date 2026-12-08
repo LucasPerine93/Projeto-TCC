@@ -13,4 +13,7 @@ import config
 # Calibrar o ambiente 3D
 homografia.carregar_calibracao()
 
+# Mapeia os sensores de temperatura da CPU
+telemetria.mapear_sensores_cpu()
+
 App.run()
