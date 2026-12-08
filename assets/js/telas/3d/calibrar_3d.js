@@ -17,13 +17,26 @@ const canvas = document.getElementById("area-calibrar");
 const ctx = canvas.getContext("2d");
 
 export async function iniciarCalibracao() {
+    imagemCalibracao.onload = () => {
+      imagemCalibracao.style.display = "block";
+    };
+  
+    imagemCalibracao.onerror = () => {
+        imagemCalibracao.style.display = "none";
+
+        mensagemCalibracao.innerText = "Ative a detecção para calibrar";
+        setTimeout(() => {
+            mensagemCalibracao.innerHTML = "";
+        }, 3000);
+    };
+    
     imagemCalibracao.src = "/foto_calibrar?t=" + Date.now();
 }
 
 imagemCalibracao.onload = () => {
     canvas.width = imagemCalibracao.clientWidth;
     canvas.height = imagemCalibracao.clientHeight;
-}
+};
 
 function getMousePos(e) {
     rect = canvas.getBoundingClientRect();
