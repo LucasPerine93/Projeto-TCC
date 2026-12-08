@@ -1,17 +1,17 @@
-import "./tela_bloqueio.js";
-import "./tela_camera.js";
-import "./tela_canvas.js";
-import "./telemetria_placa.js"
-import "./tela_dashboard.js";
-import "./tela_galeria.js";
-import "./tela_3d.js";
-import "./calibrar_3d.js";
+import "./telas/tela_bloqueio.js";
+import "./telas/camera/tela_camera.js";
+import "./telas/camera/tela_canvas.js";
+import "./componentes/telemetria_placa.js"
+import "./telas/tela_dashboard.js";
+import "./telas/tela_galeria.js";
+import "./telas/3d/tela_3d.js";
+import "./telas/3d/calibrar_3d.js";
 
-import { ui } from "./conexao_ui.js";
-import { campoSenha } from "./tela_bloqueio.js";
-import { carregarDashboard } from "./tela_dashboard.js";
-import { carregarFotos } from "./tela_galeria.js";
-import { iniciar3D } from "./tela_3d.js";
+import { ui } from "./core/conexao_ui.js";
+import { campoSenha } from "./telas/tela_bloqueio.js";
+import { carregarDashboard } from "./telas/tela_dashboard.js";
+import { carregarFotos } from "./telas/tela_galeria.js";
+import { iniciar3D } from "./telas/3d/tela_3d.js";
 
 export function navegarPara(tela) {
   document.getElementById("tela-bloqueio").style.display = "none";

@@ -1,5 +1,5 @@
-import { formatarDataHora } from "./utils/formatarDataHora.js";
-import { formatarCoord } from "./utils/formatarCoord.js";
+import { formatarDataHora } from "../utils/formatarDataHora.js";
+import { formatarCoord } from "../utils/formatarCoord.js";
 
 const galeriaFotos = document.getElementById("galeria-fotos");
 const botaoAtualizarFotos = document.getElementById("botao-atualizar");

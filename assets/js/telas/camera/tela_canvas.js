@@ -1,4 +1,4 @@
-import { ui } from "./conexao_ui.js";
+import { ui } from "../../core/conexao_ui.js";
 
 let desenhando = false;
 let xInicio = 0;

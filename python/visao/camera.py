@@ -1,6 +1,6 @@
 from arduino.app_peripherals.camera import Camera
 
-import servidor
+from web import servidor
 import threading
 import time
 

@@ -1,8 +1,10 @@
 from fastapi.responses import FileResponse
-from collections import Counter
-import servidor
-import pendrive
+
+from web import servidor
+from sistema import pendrive
 import config
+
+from collections import Counter
 import sqlite3
 import time
 import os

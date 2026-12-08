@@ -1,5 +1,6 @@
 import psutil
-import pendrive
+
+from sistema import pendrive
 import config
 
 BYTES_POR_GB = 1024 ** 3

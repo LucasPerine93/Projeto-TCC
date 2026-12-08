@@ -3,7 +3,7 @@ import json
 import os
 
 import config
-import pendrive
+from sistema import pendrive
 
 matriz_atual = None
 largura_atual = None

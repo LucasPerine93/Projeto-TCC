@@ -1,8 +1,8 @@
-import * as THREE from "../libs/Three.js/three.module.js";
-import { OrbitControls } from "../libs/Three.js/OrbitControls.js";
-import { navegarPara } from "./app.js";
+import * as THREE from "../../../libs/Three.js/three.module.js";
+import { OrbitControls } from "../../../libs/Three.js/OrbitControls.js";
+import { navegarPara } from "../../app.js";
 import { iniciarCalibracao } from "./calibrar_3d.js";
-import { ui } from "./conexao_ui.js";
+import { ui } from "../../core/conexao_ui.js";
 
 const botaoCalibrar = document.getElementById("calibrar-3d");
 const container = document.getElementById("container-3d");

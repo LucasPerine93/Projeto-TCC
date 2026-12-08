@@ -5,11 +5,11 @@ from dataclasses import dataclass
 import math
 import time
 
-import servidor
-import banco
+from web import servidor
+from sistema import banco
+from visao import homografia
+from visao import camera
 import config
-import homografia
-import camera
 
 deteccao = VideoObjectDetection(
     camera=camera.camera_deteccao,

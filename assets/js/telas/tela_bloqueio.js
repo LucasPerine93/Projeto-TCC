@@ -1,5 +1,5 @@
-import { navegarPara} from "./app.js";
-import { ui } from "./conexao_ui.js";
+import { navegarPara} from "../app.js";
+import { ui } from "../core/conexao_ui.js";
 
 export const campoSenha = document.getElementById("caixa-senha");
 const botaoSenha = document.getElementById("enviar-senha");

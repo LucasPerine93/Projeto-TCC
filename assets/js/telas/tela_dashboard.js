@@ -1,4 +1,4 @@
-import { formatarDataHora } from "./utils/formatarDataHora.js";
+import { formatarDataHora } from "../utils/formatarDataHora.js";
 
 // Guarda a instância do gráfico para poder destruí-la antes de recriar.
 let graficoConformidade = null;

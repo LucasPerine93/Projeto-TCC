@@ -1,12 +1,12 @@
 from arduino.app_bricks.web_ui import WebUI
 from fastapi.responses import Response
 
-import banco
-import seguranca
-import camera
-import detector
-import homografia
-import telemetria
+from sistema import banco
+from sistema import telemetria
+from web import seguranca
+from visao import camera
+from visao import detector
+from visao import homografia
 
 box_risco = None
 risco = False

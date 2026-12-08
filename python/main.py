@@ -1,12 +1,14 @@
 from arduino.app_utils import App
-import detector
-import camera
+from visao import detector
+from visao import camera
+from visao import homografia
+from web import seguranca
+from web import servidor
+from sistema import banco
+from sistema import telemetria
+from sistema import pendrive
 import config
-import seguranca
-import homografia
-import servidor
-import banco
-import telemetria
+
 
 # Calibrar o ambiente 3D
 homografia.carregar_calibracao()
