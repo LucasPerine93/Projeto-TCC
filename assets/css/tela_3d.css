@@ -1,0 +1,82 @@
+/* ==========================================================================
+   TELA MODELO 3D (#tela-3d)
+   Espelha: js/telas/3d/tela_3d.js
+   ========================================================================== */
+
+.janela-titulo-grupo {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.legenda-3d {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(8, 13, 26, 0.78);
+  border: 1px solid rgba(59, 130, 246, 0.24);
+}
+
+.legenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--cor-texto-secundario);
+}
+
+.legenda-ponto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.ponto-conforme {
+  background: #00e676;
+  box-shadow: 0 0 8px rgba(0, 230, 118, 0.7);
+}
+
+.ponto-parcial {
+  background: #ffab00;
+  box-shadow: 0 0 8px rgba(255, 171, 0, 0.7);
+}
+
+.ponto-risco {
+  background: #ff1744;
+  box-shadow: 0 0 8px rgba(255, 23, 68, 0.7);
+}
+
+/* Janela do Modelo 3D */
+.janela-3d {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+#container-3d {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 62vh;
+  min-height: 480px;
+  max-height: 640px;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #050a14;
+  display: block;
+}
+
+#container-3d canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 13px;
+}
+
+.instrucao-3d {
+  margin-top: 16px;
+}

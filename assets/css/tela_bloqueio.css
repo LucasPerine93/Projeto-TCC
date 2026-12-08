@@ -1,0 +1,163 @@
+/* ==========================================================================
+   TELA DE BLOQUEIO / AUTENTICAÇÃO (#tela-bloqueio)
+   Espelha: js/telas/tela_bloqueio.js
+   ========================================================================== */
+
+#tela-bloqueio {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 440px;
+  background: var(--bg-cartao);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  border-radius: 24px;
+  padding: 44px 36px;
+  box-shadow:
+    0 25px 60px -15px rgba(0, 0, 0, 0.8),
+    0 0 45px rgba(37, 99, 235, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  z-index: 1000;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+
+#tela-bloqueio .icone-bloqueio {
+  width: 2.8rem;
+  height: 2.8rem;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.45));
+  animation: pulsarSeguranca 3.2s infinite ease-in-out;
+}
+
+@keyframes pulsarSeguranca {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+#tela-bloqueio h1 {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--cor-texto-forte);
+  letter-spacing: -0.5px;
+  margin-bottom: 4px;
+  background: linear-gradient(135deg, #ffffff 60%, #93c5fd 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+#tela-bloqueio h2 {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--cor-destaque);
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+  margin-bottom: 14px;
+}
+
+#tela-bloqueio .instrucao-bloqueio {
+  font-size: 0.88rem;
+  color: var(--cor-texto-suave);
+  margin-bottom: 24px;
+  line-height: 1.45;
+}
+
+#caixa-senha {
+  width: 100%;
+  height: 50px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid rgba(59, 130, 246, 0.4);
+  border-radius: 12px;
+  padding: 0 18px;
+  color: #f8fafc;
+  font-size: 1rem;
+  font-family: inherit;
+  outline: none;
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+  margin-bottom: 16px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+#caixa-senha:focus {
+  border-color: var(--cor-destaque);
+  background: rgba(15, 23, 42, 0.95);
+  box-shadow:
+    0 0 0 4px rgba(56, 189, 248, 0.2),
+    0 0 20px rgba(56, 189, 248, 0.2);
+}
+
+#caixa-senha::placeholder {
+  color: var(--cor-texto-inativo);
+  font-size: 0.92rem;
+  letter-spacing: normal;
+}
+
+#enviar-senha {
+  width: 100%;
+  height: 50px;
+  font-size: 1rem;
+  letter-spacing: 0.3px;
+}
+
+/* Mensagem flutuante de erro na autenticação */
+#mensagem-erro {
+  display: none;
+}
+
+#mensagem-erro:not(:empty) {
+  position: fixed;
+  top: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(
+    135deg,
+    rgba(239, 68, 68, 0.95),
+    rgba(185, 28, 28, 0.95)
+  );
+  color: var(--cor-texto-forte);
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 14px 26px;
+  border-radius: 14px;
+  border: 1px solid rgba(254, 202, 202, 0.4);
+  box-shadow:
+    0 12px 32px -4px rgba(220, 38, 38, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 10000;
+  letter-spacing: 0.3px;
+  animation: toastSlideDown 0.35s var(--curva-suave) forwards;
+}
+
+@keyframes toastSlideDown {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -24px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}

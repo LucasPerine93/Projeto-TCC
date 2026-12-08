@@ -1,0 +1,567 @@
+/* ==========================================================================
+   GALERIA DE FOTOS DO BANCO DE DADOS (#capturas-infracoes)
+   Espelha: js/telas/tela_galeria.js
+   ========================================================================== */
+
+.galeria {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr;
+  gap: 20px 14px;
+  align-items: center;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.galeria h2 {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 1.25rem;
+}
+
+#botao-atualizar {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+#galeria-fotos {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-auto-rows: 290px;
+  gap: 20px;
+  padding: 22px;
+  background: var(--bg-painel-escuro);
+  border: 1px solid var(--borda-interna);
+  border-radius: 14px;
+  height: calc(100vh - 270px);
+  min-height: 480px;
+  max-height: 700px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.65);
+}
+
+#galeria-fotos:empty::after {
+  content: "Nenhuma infração registrada no banco de dados. As capturas fotográficas de não-conformidade de EPIs aparecerão aqui automaticamente.";
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  color: var(--cor-texto-inativo);
+  font-size: 0.95rem;
+  font-style: italic;
+  text-align: center;
+  padding: 20px;
+}
+
+/* Cartões de foto gerados dinamicamente por tela_galeria.js */
+#galeria-fotos .foto-card {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--borda-padrao);
+  background: var(--bg-cartao);
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+  transition:
+    transform 0.28s var(--curva-suave),
+    box-shadow 0.28s ease,
+    border-color 0.28s ease;
+}
+
+#galeria-fotos .foto-card img {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  background-color: #0b1329;
+  display: block;
+  transition: transform 0.28s var(--curva-suave);
+}
+
+#galeria-fotos .foto-card:hover {
+  transform: translateY(-6px) scale(1.025);
+  border-color: var(--cor-destaque);
+  box-shadow:
+    0 16px 32px rgba(0, 0, 0, 0.75),
+    0 0 25px rgba(56, 189, 248, 0.4);
+}
+
+#galeria-fotos .foto-card:hover img {
+  transform: scale(1.04);
+}
+
+#galeria-fotos .foto-card-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #e0f2fe;
+  background: rgba(2, 6, 23, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+#galeria-fotos .foto-card-badge .ic {
+  width: 18px;
+  height: 18px;
+}
+
+#galeria-fotos .foto-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-top: 1px solid rgba(59, 130, 246, 0.18);
+  background: rgba(2, 6, 23, 0.55);
+}
+
+#galeria-fotos .foto-card-tipo {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--cor-texto);
+  letter-spacing: -0.2px;
+  line-height: 1.25;
+}
+
+#galeria-fotos .foto-card-data {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+  font-family: var(--fonte-mono);
+}
+
+/* ==========================================================================
+   JANELA MODAL DE DETALHES DA IMAGEM (#mostrar-dados-imagem)
+   ========================================================================== */
+#mostrar-dados-imagem {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 860px;
+  background: var(--bg-modal);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(59, 130, 246, 0.38);
+  border-radius: 22px;
+  padding: 30px;
+  z-index: 99999;
+  box-shadow:
+    0 0 0 100vmax rgba(3, 7, 18, 0.84),
+    0 25px 60px -10px rgba(0, 0, 0, 0.95),
+    0 0 45px rgba(37, 99, 235, 0.25);
+  display: grid !important;
+  grid-template-columns: 380px 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 18px 24px;
+  align-items: center;
+  animation: modalEntradaSuave 0.32s var(--curva-suave) forwards;
+}
+
+#foto-ampliada {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 100%;
+  height: 380px;
+  object-fit: contain;
+  background: #050913;
+  border-radius: 14px;
+  border: 1.5px solid rgba(59, 130, 246, 0.3);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  display: block;
+}
+
+#fechar-dados-imagem,
+#botao-deletar-foto {
+  position: absolute;
+  top: 18px;
+  z-index: 10;
+}
+
+#fechar-dados-imagem {
+  right: 20px;
+}
+
+#botao-deletar-foto {
+  right: 122px;
+}
+
+#mostrar-dados-imagem .detalhes-conteudo {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  padding-top: 24px;
+  min-width: 0;
+}
+
+#mostrar-dados-imagem .detalhes-conteudo h2 {
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+  gap: 8px;
+}
+
+#mostrar-dados-imagem .detalhe-linha,
+#mostrar-dados-imagem .coord-celula {
+  padding: 9px 14px;
+  background: var(--bg-item);
+  border-left: 3px solid var(--cor-destaque);
+  border-radius: 8px;
+}
+
+#mostrar-dados-imagem .detalhe-linha {
+  margin-bottom: 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.4;
+  transition: background 0.18s ease;
+}
+
+#mostrar-dados-imagem .detalhe-linha:hover {
+  background: var(--bg-item-hover);
+}
+
+#mostrar-dados-imagem .detalhe-rotulo {
+  font-size: 0.85rem;
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+}
+
+#mostrar-dados-imagem .detalhe-valor {
+  font-family: var(--fonte-mono);
+  font-weight: 600;
+  color: var(--cor-texto);
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+#mostrar-dados-imagem .detalhe-coords {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-bottom: 9px;
+}
+
+#mostrar-dados-imagem .coord-celula {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#mostrar-dados-imagem #tipo-infracao {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.15);
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  letter-spacing: 0.3px;
+}
+
+#mostrar-dados-imagem #data-infracao {
+  color: var(--cor-destaque);
+}
+
+#mostrar-dados-imagem #posicaox-infracao,
+#mostrar-dados-imagem #posicaoy-infracao {
+  color: var(--cor-azul-claro);
+}
+
+/* Seção de confiança com barras de progresso */
+#mostrar-dados-imagem .conf-secao {
+  margin-top: 6px;
+  padding: 12px 14px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+#mostrar-dados-imagem .conf-titulo {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--cor-destaque);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+#mostrar-dados-imagem .conf-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  row-gap: 5px;
+}
+
+#mostrar-dados-imagem .conf-nome {
+  font-size: 0.85rem;
+  color: var(--cor-texto-secundario);
+  font-weight: 500;
+}
+
+#mostrar-dados-imagem .conf-valor {
+  font-family: var(--fonte-mono);
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--cor-texto);
+}
+
+#mostrar-dados-imagem .conf-trilha {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 8px;
+  background: rgba(148, 163, 184, 0.16);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+/* Suporta .conf-preenchimento (HTML) e .conf-trilha-barra (atribuído pelo tela_galeria.js quando nulo) */
+#mostrar-dados-imagem .conf-preenchimento,
+#mostrar-dados-imagem .conf-trilha-barra,
+#barra-conf-pessoa,
+#barra-conf-capacete,
+#barra-conf-colete {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--cor-destaque);
+  transition: width 0.5s var(--curva-suave);
+}
+
+#mostrar-dados-imagem .conf-alta {
+  background: linear-gradient(90deg, var(--cor-sucesso), var(--cor-sucesso-claro));
+}
+
+#mostrar-dados-imagem .conf-media {
+  background: linear-gradient(90deg, var(--cor-alerta), var(--cor-alerta-claro));
+}
+
+#mostrar-dados-imagem .conf-baixa {
+  background: linear-gradient(90deg, var(--cor-perigo), var(--cor-perigo-claro));
+}
+
+/* ==========================================================================
+   MODAL DE CONFIRMAÇÃO DE EXCLUSÃO (#permissao-apagar)
+   ========================================================================== */
+#permissao-apagar {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 440px;
+  background: rgba(11, 20, 36, 0.98);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: 20px;
+  padding: 28px 26px 24px;
+  z-index: 100000;
+  box-shadow:
+    0 0 0 100vmax rgba(2, 6, 23, 0.85),
+    0 25px 60px -10px rgba(0, 0, 0, 0.95),
+    0 0 45px rgba(239, 68, 68, 0.25);
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  animation: modalEntradaSuave 0.28s var(--curva-suave) forwards;
+}
+
+#permissao-apagar h3 {
+  color: var(--cor-texto-forte);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -0.2px;
+}
+
+#permissao-apagar .acoes-confirmacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+#permissao-apagar .acoes-confirmacao .botao {
+  flex: 1 1 0;
+  max-width: 180px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 0.92rem;
+  border-radius: 10px;
+  line-height: 1;
+}
+
+#permissao-apagar .botao .ic {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+/* ==========================================================================
+   BALÃO FLUTUANTE DE STATUS (#mensagem-status-apagar)
+   ========================================================================== */
+#mensagem-status-apagar:empty {
+  display: none;
+}
+
+#mensagem-status-apagar:not(:empty) {
+  position: fixed;
+  top: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.93rem;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  text-align: center;
+  pointer-events: auto;
+  white-space: nowrap;
+  background: rgba(13, 23, 42, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  color: var(--cor-texto);
+  box-shadow:
+    0 16px 42px -6px rgba(0, 0, 0, 0.8),
+    0 0 25px rgba(37, 99, 235, 0.18);
+  animation: balaoStatusSuave 2.5s var(--curva-suave) forwards;
+}
+
+#mensagem-status-apagar .ic-status {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  stroke-width: 2.2;
+  border-radius: 50%;
+  padding: 3px;
+}
+
+#mensagem-status-apagar.status-sucesso {
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+#mensagem-status-apagar.status-sucesso .ic-status {
+  color: var(--cor-sucesso-claro);
+  stroke: var(--cor-sucesso-claro);
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+#mensagem-status-apagar.status-erro {
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+#mensagem-status-apagar.status-erro .ic-status {
+  color: var(--cor-perigo-claro);
+  stroke: var(--cor-perigo-claro);
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+/* ==========================================================================
+   RESPONSIVIDADE — GALERIA E MODAIS
+   ========================================================================== */
+@media (max-width: 820px) {
+  #mostrar-dados-imagem {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 56px 20px 24px;
+  }
+
+  #fechar-dados-imagem,
+  #botao-deletar-foto {
+    top: 14px;
+  }
+
+  #fechar-dados-imagem {
+    right: 16px;
+  }
+
+  #botao-deletar-foto {
+    right: 116px;
+  }
+
+  #foto-ampliada {
+    grid-column: 1;
+    grid-row: 1;
+    height: 240px;
+  }
+
+  #mostrar-dados-imagem .detalhes-conteudo {
+    grid-column: 1;
+    grid-row: 2;
+    padding-top: 10px;
+  }
+}
+
+@media (max-width: 620px) {
+  #mostrar-dados-imagem .detalhe-coords {
+    grid-template-columns: 1fr;
+  }
+
+  #fechar-dados-imagem,
+  #botao-deletar-foto {
+    top: 12px;
+  }
+
+  #fechar-dados-imagem {
+    right: 12px;
+  }
+
+  #botao-deletar-foto {
+    right: 106px;
+  }
+
+  #permissao-apagar {
+    width: 92%;
+    padding: 24px 18px 20px;
+    gap: 14px;
+  }
+
+  #permissao-apagar h3 {
+    font-size: 1.05rem;
+  }
+
+  #permissao-apagar .acoes-confirmacao {
+    gap: 10px;
+  }
+
+  #permissao-apagar .acoes-confirmacao .botao {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 0.86rem;
+  }
+
+  #mensagem-status-apagar:not(:empty) {
+    width: 90%;
+    white-space: normal;
+    padding: 12px 18px;
+    font-size: 0.88rem;
+  }
+}

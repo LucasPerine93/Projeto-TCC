@@ -34,32 +34,31 @@ async function buscarDados() {
 }
 
 function imprimirDados(dadosTelemetria) {
-    const validarDados = Object.values(dadosTelemetria).includes(null);
+    usoCPU.innerText = dadosTelemetria.uso_cpu !== null 
+        ? `Uso da CPU: ${dadosTelemetria.uso_cpu}%` 
+        : "Uso da CPU: --";
+
+    tempCPU.innerText = dadosTelemetria.temp_cpu !== null 
+        ? `Temperatura da CPU: ${dadosTelemetria.temp_cpu}°C` 
+        : "Temperatura da CPU: --";
+
+    if (dadosTelemetria.ram_usada !== null && dadosTelemetria.ram_total !== null) {
+        usoRAM.innerText = `Uso de RAM: ${dadosTelemetria.ram_usada}GB`;
+        totalRAM.innerText = ` / ${dadosTelemetria.ram_total}GB`;
+    } else {
+        usoRAM.innerText = "Uso de RAM: --";
+        totalRAM.innerText = " / --";
+    }
 
     if (dadosTelemetria.pendrive_montado === true) {
         pendriveMontado.innerText = "Pendrive: Conectado";
-    }
-    else {
+        totalPendrive.innerText = `Capacidade: ${dadosTelemetria.pendrive_total}GB`;
+        livrePendrive.innerText = `Livre: ${dadosTelemetria.pendrive_livre}GB`;
+    } else {
         pendriveMontado.innerText = "Pendrive: Desconectado";
-    }
-
-    if (validarDados) {
-        usoCPU.innerText = "Uso da CPU: --";
-        tempCPU.innerText = "Temperatura da CPU: --";
-        usoRAM.innerText = "Uso de RAM: --";
-        totalRAM.innerText = " / --";
         totalPendrive.innerText = "Capacidade: --";
         livrePendrive.innerText = "Livre: --";
-
-        return;
     }
-
-    usoCPU.innerText = `Uso da CPU: ${dadosTelemetria.uso_cpu}%`;
-    tempCPU.innerText = `Temperatura da CPU: ${dadosTelemetria.temp_cpu}°C`;
-    usoRAM.innerText = `Uso de RAM: ${dadosTelemetria.ram_usada}GB`;
-    totalRAM.innerText = ` / ${dadosTelemetria.ram_total}GB`;
-    totalPendrive.innerText = `Capacidade: ${dadosTelemetria.pendrive_total}GB`;
-    livrePendrive.innerText = `Livre: ${dadosTelemetria.pendrive_livre}GB`;
 }
 
 let timer = null;
