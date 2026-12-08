@@ -6,6 +6,7 @@ import seguranca
 import camera
 import detector
 import homografia
+import telemetria
 
 box_risco = None
 risco = False
@@ -107,4 +108,5 @@ ui.expose_api("GET", "/foto/{nome_foto}", banco.pegar_foto)
 ui.expose_api("GET", "/listar_ocorrencias", banco.dados_ocorrencias)
 ui.expose_api("GET", "/foto_calibrar", pegar_imagem_bytes)
 ui.expose_api("GET", "/dashboard_dados", banco.calcular_dados_dashboard)
+ui.expose_api("GET", "/telemetria_placa", telemetria.coletar_telemetria)
 ui.expose_api("DELETE", "/excluir_ocorrencias", banco.excluir_ocorrencias)

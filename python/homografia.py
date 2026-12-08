@@ -2,13 +2,15 @@ import numpy as np
 import json
 import os
 
+import config
+import pendrive
+
 matriz_atual = None
 largura_atual = None
 comprimento_atual = None
 pontos_foto_atual = None
 
-CAMINHO_PENDRIVE = "/app/pendrive"
-CAMINHO_ARQUIVO = os.path.join(CAMINHO_PENDRIVE, "dados.json")
+CAMINHO_ARQUIVO = os.path.join(config.CAMINHO_PENDRIVE, "dados.json")
 
 def calibrar(cordenadas_foto, cordenadas_chao):
     """Essa função cria a 'lente' para corrigir a perspectiva do chão para o Three.js """
@@ -66,7 +68,7 @@ def salvar_calibracao(pontos_foto, largura, comprimento) -> bool:
         print("[ERRO]: Matriz vazia")
         return False
 
-    if os.path.ismount(CAMINHO_PENDRIVE):
+    if pendrive.verificar_pendrive(config.CAMINHO_PENDRIVE):
 
         matriz_atual = matriz_calibrada
         largura_atual = largura

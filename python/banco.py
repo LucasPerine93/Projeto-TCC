@@ -1,6 +1,8 @@
 from fastapi.responses import FileResponse
 from collections import Counter
 import servidor
+import pendrive
+import config
 import sqlite3
 import time
 import os
@@ -9,23 +11,8 @@ import os
     quando montar a unidade de disco, ela deve ser 
     montada na pasta do projeto mas acessada por "/app" """
 
-CAMINHO_PENDRIVE = "/app/pendrive" 
-
-CAMINHO_BANCO = os.path.join(CAMINHO_PENDRIVE, "seguranca.db")
-PASTA_FOTOS = os.path.join(CAMINHO_PENDRIVE, "evidencias")
-
-def verificar_pendrive(caminho_pendrive: str) -> bool:
-    if os.path.ismount(caminho_pendrive):
-        mensagem = "[SUCESSO]: Pendrive montado e pronto"
-        print(mensagem)
-        servidor.enviar_log(mensagem)
-        return True
-    else:
-        mensagem = "[ERRO]: Pendrive não encontrado"
-        print(mensagem)
-        servidor.enviar_log(mensagem)
-        return False
-
+CAMINHO_BANCO = os.path.join(config.CAMINHO_PENDRIVE, "seguranca.db")
+PASTA_FOTOS = os.path.join(config.CAMINHO_PENDRIVE, "evidencias")
 
 def inicializar_banco(caminho_banco: str) -> bool:
     """ Cria a conexão como None antes do try para não 
@@ -67,59 +54,69 @@ def inicializar_banco(caminho_banco: str) -> bool:
             conexao.close()
 
 def salvar_ocorrencias(tipo_infracao: str, dados_ocorrencia):
+    
+    if not pendrive.verificar_pendrive(config.CAMINHO_PENDRIVE):
+        servidor.enviar_log("[ERRO]: Pendrive não encontrado")
+        return
+
+    if not inicializar_banco(CAMINHO_BANCO):
+        servidor.enviar_log("[ERRO]: Banco de dados não iniciado")
+        return
+
     ( posicao_operario, 
       conf_pessoa, 
       conf_capacete, 
       conf_colete, 
       frame ) = dados_ocorrencia
-    
-    if verificar_pendrive(CAMINHO_PENDRIVE) and inicializar_banco(CAMINHO_BANCO):
-        nome_imagem = f"foto_{int(time.time())}_{tipo_infracao}_{posicao_operario}.jpg"
-        caminho_salvar = os.path.join(PASTA_FOTOS, nome_imagem)
-        os.makedirs(PASTA_FOTOS, exist_ok=True)
 
-        """ 
-            "wb" | w = como vai salvar a imagem (w: write) cria 
-             um arquvo novo ou sobreescreve o antigo 
-            "wb" | b = modo que o arquivo sera salvo (b: bytes) a 
-             imagem (frame) ja são bytes e esses bytes vão ser salvos no banco
-        """
-        with open(caminho_salvar, "wb") as arquivo:
-            arquivo.write(frame)
+    servidor.enviar_log("[SUCESSO]: Pendrive conectado")
 
-        conexao = None
-        try:
-            conexao = sqlite3.connect(CAMINHO_BANCO)
-            cursor = conexao.cursor()
-    
-            sql = """
-                    INSERT INTO ocorrencias (timestamp, 
-                                             tipo_infracao, 
-                                             posicao_x, posicao_y, 
-                                             conf_pessoa, 
-                                             conf_capacete, 
-                                             conf_colete, 
-                                             caminho_foto)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                  """
-    
-            px, py = (posicao_operario[0] + posicao_operario[2]) / 2, (posicao_operario[1] + posicao_operario[3]) / 2
-            cursor.execute(sql, (time.strftime("%Y-%m-%dT%H:%M:%S"), tipo_infracao, px, py, conf_pessoa, conf_capacete, conf_colete, caminho_salvar))
-    
-            conexao.commit()
-            
-        except sqlite3.Error as e:
-            mensagem = f"[ERRO]: Falha no banco de dados | detalhes do erro: {e}"
-            print(mensagem)
-            servidor.enviar_log(mensagem)
+    nome_imagem = f"foto_{int(time.time())}_{tipo_infracao}_{posicao_operario}.jpg"
+    caminho_salvar = os.path.join(PASTA_FOTOS, nome_imagem)
+    os.makedirs(PASTA_FOTOS, exist_ok=True)
 
-        finally:
-            if conexao:
-                conexao.close()
+    """ 
+        "wb" | w = como vai salvar a imagem (w: write) cria 
+            um arquvo novo ou sobreescreve o antigo 
+        "wb" | b = modo que o arquivo sera salvo (b: bytes) a 
+            imagem (frame) ja são bytes e esses bytes vão ser salvos no banco
+    """
+    with open(caminho_salvar, "wb") as arquivo:
+        arquivo.write(frame)
 
-        mensagem = "[SUCESSO]: Imagem salva!"
+    conexao = None
+    try:
+        conexao = sqlite3.connect(CAMINHO_BANCO)
+        cursor = conexao.cursor()
+
+        sql = """
+                INSERT INTO ocorrencias (timestamp, 
+                                            tipo_infracao, 
+                                            posicao_x, posicao_y, 
+                                            conf_pessoa, 
+                                            conf_capacete, 
+                                            conf_colete, 
+                                            caminho_foto)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """
+
+        px, py = (posicao_operario[0] + posicao_operario[2]) / 2, (posicao_operario[1] + posicao_operario[3]) / 2
+        cursor.execute(sql, (time.strftime("%Y-%m-%dT%H:%M:%S"), tipo_infracao, px, py, conf_pessoa, conf_capacete, conf_colete, caminho_salvar))
+
+        conexao.commit()
+        
+    except sqlite3.Error as e:
+        mensagem = f"[ERRO]: Falha no banco de dados | detalhes do erro: {e}"
         print(mensagem)
         servidor.enviar_log(mensagem)
+
+    finally:
+        if conexao:
+            conexao.close()
+
+    mensagem = "[SUCESSO]: Imagem salva!"
+    print(mensagem)
+    servidor.enviar_log(mensagem)
 
 def pegar_foto(nome_foto: str):
     caminho_foto = os.path.join(PASTA_FOTOS, os.path.basename(nome_foto))

@@ -6,6 +6,7 @@ import seguranca
 import homografia
 import servidor
 import banco
+import telemetria
 
 # Calibrar o ambiente 3D
 homografia.carregar_calibracao()
