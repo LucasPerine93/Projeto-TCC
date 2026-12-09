@@ -1,11 +1,20 @@
-import { formatarDataHora } from "../utils/formatarDataHora.js";
+import { formatarDataHora } from "../../utils/formatarDataHora.js";
+import { exportarDadosCSV } from "./exportar_csv.js";
+import { exportarDadosPDF } from "./exportar_pdf.js";
 
 // Guarda a instância do gráfico para poder destruí-la antes de recriar.
 let graficoConformidade = null;
+let dados = null;
 
+const botaoExportar = document.getElementById("exportar");
+const botaoExportarCSV = document.getElementById("exportar-csv");
+const botaoExportarPDF = document.getElementById("exportar-pdf");
+const botaoCancelarExportar = document.getElementById("cancelar-exportar");
 const botaoAtualizarPainel = document.getElementById("botao-atualizar-painel");
+const mensagemDashboard = document.getElementById("mensagem-dashboard");
 
 export async function carregarDashboard() {
+  dados = null;
   const resposta = await fetch("/dashboard_dados");
 
   if (!resposta.ok) {
@@ -17,7 +26,7 @@ export async function carregarDashboard() {
     document.getElementById("kpi-ultima").innerText = "--";
     return;
   }
-  let dados = await resposta.json();
+  dados = await resposta.json();
 
   atualizarKPIs(dados);
   renderizarGraficos(dados);
@@ -113,3 +122,36 @@ function renderizarTabela(dados) {
 }
 
 botaoAtualizarPainel.addEventListener("click", carregarDashboard);
+
+botaoExportar.addEventListener("click", () => {
+  document.getElementById("modos-exportacao").style.display = "block";
+});
+
+botaoExportarCSV.addEventListener("click", () => {
+  document.getElementById("modos-exportacao").style.display = "none";
+  mensagemDashboard.innerText = "Exportando dados em CSV";
+  setTimeout(() => {
+      mensagemDashboard.innerText = "";
+  }, 2000);
+
+  exportarDadosCSV(dados);
+});
+
+botaoExportarPDF.addEventListener("click", () => {
+  document.getElementById("modos-exportacao").style.display = "none";
+  mensagemDashboard.innerText = "Exportando dados em PDF";
+  setTimeout(() => {
+      mensagemDashboard.innerText = "";
+  }, 2000);
+
+  exportarDadosPDF(dados, graficoConformidade);
+});
+
+botaoCancelarExportar.addEventListener("click", () => {
+  document.getElementById("modos-exportacao").style.display = "none";
+
+  mensagemDashboard.innerText = "Exportação cancelada";
+  setTimeout(() => {
+      mensagemDashboard.innerText = "";
+  }, 2000);
+});

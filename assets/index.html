@@ -357,6 +357,35 @@
           <svg class="ic" aria-hidden="true"><use href="icones.svg#atualizar" /></svg>
           Atualizar
         </button>
+
+        <button id="exportar" class="botao botao-primario">
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>
+          Exportar
+        </button>
+        <span id="mensagem-dashboard"></span>
+        <div id="modos-exportacao" style="display: none;">
+          <button id="cancelar-exportar" class="botao botao-perigo botao-pequeno">
+            <svg class="ic" aria-hidden="true"><use href="icones.svg#fechar" /></svg>
+            Fechar
+          </button>
+          <div class="icone-alerta-modal icone-modal-exportar">
+            <svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>
+          </div>
+          <h3>Exportar Relatório</h3>
+          <p class="instrucao-modal-exportar">
+            Escolha o formato desejado para baixar os dados do painel:
+          </p>
+          <div class="acoes-exportacao">
+            <button id="exportar-csv" class="botao botao-primario">
+              <svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>
+              Exportar CSV
+            </button>
+            <button id="exportar-pdf" class="botao botao-alerta">
+              <svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>
+              Exportar PDF
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -448,6 +477,8 @@
 
     <script src="libs/socket.io.min.js"></script>
     <script src="libs/chart.umd.min.js"></script>
+    <script src="libs/pdf/jspdf.umd.min.js"></script>
+    <script src="libs/pdf/jspdf.plugin.autotable.min.js"></script>
     <script src="libs/arduino.js"></script>
     <script type="module" src="js/app.js"></script>
   </body>

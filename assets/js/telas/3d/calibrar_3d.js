@@ -26,7 +26,7 @@ export async function iniciarCalibracao() {
 
         mensagemCalibracao.innerText = "Ative a detecção para calibrar";
         setTimeout(() => {
-            mensagemCalibracao.innerHTML = "";
+            mensagemCalibracao.innerText = "";
         }, 3000);
     };
     
