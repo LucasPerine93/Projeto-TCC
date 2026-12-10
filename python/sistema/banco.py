@@ -6,6 +6,7 @@ import config
 
 from collections import Counter
 import sqlite3
+import json
 import time
 import os
 
@@ -36,6 +37,7 @@ def inicializar_banco(caminho_banco: str) -> bool:
                 conf_pessoa REAL NULL,
                 conf_capacete REAL NULL,
                 conf_colete REAL NULL,
+                deteccoes_frame TEXT,
                 caminho_foto TEXT
             )
         """)
@@ -68,12 +70,14 @@ def salvar_ocorrencias(tipo_infracao: str, dados_ocorrencia):
     ( posicao_operario, 
       conf_pessoa, 
       conf_capacete, 
-      conf_colete, 
+      conf_colete,
+      lista_frame,
       frame ) = dados_ocorrencia
 
     servidor.enviar_log("[SUCESSO]: Pendrive conectado")
 
     nome_imagem = f"foto_{int(time.time())}_{tipo_infracao}_{posicao_operario}.jpg"
+    dados_frame = json.dumps(lista_frame)
     caminho_salvar = os.path.join(PASTA_FOTOS, nome_imagem)
     os.makedirs(PASTA_FOTOS, exist_ok=True)
 
@@ -93,17 +97,18 @@ def salvar_ocorrencias(tipo_infracao: str, dados_ocorrencia):
 
         sql = """
                 INSERT INTO ocorrencias (timestamp, 
-                                            tipo_infracao, 
-                                            posicao_x, posicao_y, 
-                                            conf_pessoa, 
-                                            conf_capacete, 
-                                            conf_colete, 
-                                            caminho_foto)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                                         tipo_infracao, 
+                                         posicao_x, posicao_y, 
+                                         conf_pessoa, 
+                                         conf_capacete, 
+                                         conf_colete, 
+                                         deteccoes_frame,
+                                         caminho_foto)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """
 
         px, py = (posicao_operario[0] + posicao_operario[2]) / 2, (posicao_operario[1] + posicao_operario[3]) / 2
-        cursor.execute(sql, (time.strftime("%Y-%m-%dT%H:%M:%S"), tipo_infracao, px, py, conf_pessoa, conf_capacete, conf_colete, caminho_salvar))
+        cursor.execute(sql, (time.strftime("%Y-%m-%dT%H:%M:%S"), tipo_infracao, px, py, conf_pessoa, conf_capacete, conf_colete, dados_frame, caminho_salvar))
 
         conexao.commit()
         
@@ -146,6 +151,7 @@ def dados_ocorrencias():
                      "conf_pessoa, " \
                      "conf_capacete, " \
                      "conf_colete, " \
+                     "deteccoes_frame, " \
                      "caminho_foto " \
                      "FROM ocorrencias " \
                      "ORDER BY id DESC"
@@ -162,7 +168,16 @@ def dados_ocorrencias():
                 arquivo para a interface web conseguir fazer o GET na
                 função pegar foto """
             
-            foto["caminho_foto"] = os.path.basename(foto["caminho_foto"]) 
+            foto["caminho_foto"] = os.path.basename(foto["caminho_foto"])
+
+            dados_frame = foto["deteccoes_frame"]
+            if dados_frame:
+                try:
+                    foto["deteccoes_frame"] = json.loads(dados_frame)
+                except (json.JSONDecodeError, TypeError):
+                    foto["deteccoes_frame"] = []
+            else:
+                foto["deteccoes_frame"] = []
 
     except sqlite3.Error as e:
         mensagem = f"[ERRO]: Falha no banco de dados | detalhes do erro: {e}"

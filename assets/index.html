@@ -391,7 +391,12 @@
 
     <!-- ================= MODAL DE DETALHES DA FOTO ================= -->
     <div id="mostrar-dados-imagem" style="display: none">
-      <img id="foto-ampliada" alt="Imagem ampliada"/>
+      <div class="container-foto-ampliada">
+        <div class="palco-foto-ampliada">
+          <img id="foto-ampliada" alt="Imagem ampliada" />
+          <div id="overlay-deteccoes"></div>
+        </div>
+      </div>
       <button id="fechar-dados-imagem" class="botao botao-perigo botao-pequeno">
         <svg class="ic" aria-hidden="true"><use href="icones.svg#fechar" /></svg>
         Fechar

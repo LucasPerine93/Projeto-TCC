@@ -21,6 +21,8 @@ deteccao = VideoObjectDetection(
 @dataclass
 class Operario:
     box_xyxy_operario: tuple | None = None
+    box_xyxy_capacete: tuple | None = None
+    box_xyxy_colete: tuple | None = None
 
     id: int | None = None
 
@@ -66,6 +68,7 @@ def organizar_dado(specs_frame: dict, box_area_risco: tuple, area_risco_ativa: b
         if melhor_operario is not None:
             melhor_operario.tem_capacete = True
             melhor_operario.conf_capacete = dados_capacete["confidence"]
+            melhor_operario.box_xyxy_capacete = box_capacete
 
     coletes_detectados = specs_frame.get("vest", [])
     for dados_colete in coletes_detectados:
@@ -86,6 +89,7 @@ def organizar_dado(specs_frame: dict, box_area_risco: tuple, area_risco_ativa: b
         if melhor_operario is not None:
             melhor_operario.tem_colete = True
             melhor_operario.conf_colete = dados_colete["confidence"]
+            melhor_operario.box_xyxy_colete = box_colete
 
     if area_risco_ativa == True:
         for operario in lista_operarios:
@@ -104,7 +108,7 @@ def analisar_seguranca(lista_de_operarios):
     tempo_atual = time.time()
     if abs(tempo_passado - tempo_atual) > TEMPO_ESPERA:
         for operario in lista_de_operarios:
-            if (operario.tem_colete is True and operario.tem_capacete is True and operario.risco_detectado is False):
+            if operario.tem_colete is True and operario.tem_capacete is True and operario.risco_detectado is False:
                 mensagem = "[OK]: Operario com todos os EPIs e seguro!"
                 print(mensagem)
                 servidor.enviar_log(mensagem)
@@ -126,34 +130,51 @@ def analisar_seguranca(lista_de_operarios):
 
         tempo_passado = tempo_atual
 
+def classificar_operario(operario) -> str:
+    if operario.risco_detectado == True:
+        return "Operario na area de risco"
+    
+    if operario.tem_colete == False and operario.tem_capacete == True:
+        return "Sem colete"
 
-def filtrar_salvamento(operario, frame):
+    if operario.tem_colete == True and operario.tem_capacete == False:
+        return "Sem capacete"
+
+    if operario.tem_colete == False and operario.tem_capacete == False:
+        return "Sem capacete e colete"
+    
+    return "Operario seguro"
+
+def filtrar_salvamento(operario, lista_operarios, frame):
+    status_operario = classificar_operario(operario)
+    if status_operario == "Operario seguro":
+        return False
+    
+    lista_frame = []
+    for op in lista_operarios:
+        dados_frame = {
+            "box_pessoa": list(op.box_xyxy_operario),
+            "box_capacete": list(op.box_xyxy_capacete) if op.box_xyxy_capacete else None,
+            "box_colete": list(op.box_xyxy_colete) if op.box_xyxy_colete else None,
+            "conf_pessoa": op.conf_pessoa,
+            "conf_capacete": op.conf_capacete,
+            "conf_colete": op.conf_colete,
+            "tipo_infracao": classificar_operario(op),
+            "principal": (op is operario) # Retorna True ou False
+        }
+        lista_frame.append(dados_frame)
+
     dados_deteccao = (
         operario.box_xyxy_operario,
         operario.conf_pessoa,
         operario.conf_capacete,
         operario.conf_colete,
+        lista_frame,
         frame
     )
 
-    if operario.risco_detectado == True:
-        banco.salvar_ocorrencias("Operario na area de risco", dados_deteccao)
-        return True
-
-    if operario.tem_colete == False and operario.tem_capacete == True:
-        banco.salvar_ocorrencias("Sem colete", dados_deteccao)
-        return True
-
-    if operario.tem_colete == True and operario.tem_capacete == False:
-        banco.salvar_ocorrencias("Sem capacete", dados_deteccao)
-        return True
-
-    if operario.tem_colete == False and operario.tem_capacete == False:
-        banco.salvar_ocorrencias("Sem capacete e colete", dados_deteccao)
-        return True
-
-    return False
-
+    banco.salvar_ocorrencias(status_operario, dados_deteccao)
+    return True
 
 dados_operarios = {}
 DISTANCIA_MAXIMA = 110
@@ -203,12 +224,12 @@ def rastrear_operarios(lista_operarios, frame):
         ids_ja_usados_neste_frame.add(operario.id)
 
         if dados_operarios[operario.id]["ultimo_salvamento"] == 0:
-            if filtrar_salvamento(operario, frame):
+            if filtrar_salvamento(operario, lista_operarios, frame):
                 dados_operarios[operario.id]["ultimo_salvamento"] = tempo_atual
                 print(dados_operarios)
 
         elif abs(dados_operarios[operario.id]["ultimo_salvamento"] - tempo_atual) > 20:
-            if filtrar_salvamento(operario, frame):
+            if filtrar_salvamento(operario, lista_operarios, frame):
                 dados_operarios[operario.id]["ultimo_salvamento"] = tempo_atual
                 print(dados_operarios)
 
