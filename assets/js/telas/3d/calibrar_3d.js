@@ -17,9 +17,15 @@ const canvas = document.getElementById("area-calibrar");
 const ctx = canvas.getContext("2d");
 
 export async function iniciarCalibracao() {
+    limparDados();
+
     imagemCalibracao.onload = () => {
-      imagemCalibracao.style.display = "block";
+        imagemCalibracao.style.display = "block";
+
+        canvas.width = imagemCalibracao.clientWidth;
+        canvas.height = imagemCalibracao.clientHeight;
     };
+
   
     imagemCalibracao.onerror = () => {
         imagemCalibracao.style.display = "none";
@@ -32,11 +38,6 @@ export async function iniciarCalibracao() {
     
     imagemCalibracao.src = "/foto_calibrar?t=" + Date.now();
 }
-
-imagemCalibracao.onload = () => {
-    canvas.width = imagemCalibracao.clientWidth;
-    canvas.height = imagemCalibracao.clientHeight;
-};
 
 function getMousePos(e) {
     rect = canvas.getBoundingClientRect();
@@ -106,13 +107,7 @@ botaoEnviarCalibracao.addEventListener("click", () => {
         return;
     }
 
-    mensagemCalibracao.innerText = "Sucesso, dados enviados!";
-    setTimeout(() => {
-        mensagemCalibracao.innerText = "";
-    }, 2500);
-
     ui.send_message("dados_calibracao", {pontos_foto: dados, largura, comprimento});
-    limparDados();
 
 });
 
@@ -123,7 +118,21 @@ function limparDados() {
     inputLargura.value = "";
     inputComprimento.value = "";
 }
-
+ui.on_message("dados_salvos", (dados) => {
+    if (dados.sucesso) {
+        limparDados();
+        mensagemCalibracao.innerText = "Sucesso, dados enviados!";
+        setTimeout(() => {
+            mensagemCalibracao.innerText = "";
+        }, 2500);
+    }
+    else {
+        mensagemCalibracao.innerText = "Falha ao salvar dados!";
+        setTimeout(() => {
+            mensagemCalibracao.innerText = "";
+        }, 2500);
+    }
+})
 botaoLimparCalibracao.addEventListener("click", () => limparDados());
 
 botaoVoltarCalibracao.addEventListener("click", () =>  navegarPara("tela3d"));

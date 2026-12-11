@@ -173,8 +173,7 @@ def filtrar_salvamento(operario, lista_operarios, frame):
         frame
     )
 
-    banco.salvar_ocorrencias(status_operario, dados_deteccao)
-    return True
+    return banco.salvar_ocorrencias(status_operario, dados_deteccao)
 
 dados_operarios = {}
 DISTANCIA_MAXIMA = 110

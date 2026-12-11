@@ -68,23 +68,6 @@ botaoCancelarSenha.addEventListener("click", () => {
   }, 2000);
 });
 
-ui.on_message("estado_camera_aprovado", () => {
-  campoSenhaMonitoramento.style.display = "none";
-  ui.send_message("retornar_estado_camera", {});
-});
-
-ui.on_message("estado_pausa", (dados) => {
-  const estado = dados.estado;
-
-  alterarVisualPausa(estado);
-
-  mensagemEstadoCamera.innerText = "Operação executada com sucesso";
-  setTimeout(() => {
-    mensagemEstadoCamera.innerHTML = "";
-  }, 2000);
-
-});
-
 function alterarVisualPausa(estado) {
   if (estado) {
     botaoPausaCamera.textContent = "Retomar câmera";
@@ -96,6 +79,16 @@ function alterarVisualPausa(estado) {
   }
 }
 
+ui.on_message("estado_camera_aprovado", (dados) => {
+  campoSenhaMonitoramento.style.display = "none";
+  alterarVisualPausa(dados.estado);
+
+  mensagemEstadoCamera.innerText = "Operação executada com sucesso";
+  setTimeout(() => {
+    mensagemEstadoCamera.innerHTML = "";
+  }, 2000);
+});
+
 ui.on_message("estado_camera_negada", () => {
   campoSenhaMonitoramento.style.display = "none";
 
@@ -104,6 +97,19 @@ ui.on_message("estado_camera_negada", () => {
   mensagemEstadoCamera.innerHTML = "";
   }, 2000);
 });
+
+ui.on_message("estado_camera_erro", () => {
+  campoSenhaMonitoramento.style.display = "none";
+
+  mensagemEstadoCamera.innerText = "Falha ao trocar estado da câmera";
+  setTimeout(() => {
+  mensagemEstadoCamera.innerHTML = "";
+  }, 2000);
+});
+
+ui.on_message("estado_camera", (dados) => {
+    alterarVisualPausa(dados.estado);
+  });
 
 
 botaoLimparLogs.addEventListener("click", () => mostrarLogs.innerHTML = "");

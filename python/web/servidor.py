@@ -48,7 +48,12 @@ def alternar_pausa(cliente, data):
 
     if aprovar:
         troca_estado = camera.camera_deteccao.alternar_pausa()
+        if troca_estado is None:
+            ui.send_message("estado_camera_erro", {}, room=cliente)
+            return
+        
         ui.send_message("estado_camera_aprovado", {"estado": troca_estado})
+        
     else:
         ui.send_message("estado_camera_negada", {}, room=cliente)
         return
@@ -60,17 +65,22 @@ def alternar_pausa(cliente, data):
         enviar_log("[SUCESSO]: Camera retomada")
 
 def retornar_estado_camera(*args):
-    ui.send_message("estado_pausa", {"estado": camera.camera_deteccao.pausada})
+    ui.send_message("estado_camera", {"estado": camera.camera_deteccao.pausada})
 
-def salvar_calibracao(_, data):
+def salvar_calibracao(cliente, data):
     pontos_foto = data.get("pontos_foto")
     largura = data.get("largura")
     comprimento = data.get("comprimento")
 
+    sucesso = None
+
     if homografia.salvar_calibracao(pontos_foto, largura, comprimento):
         enviar_log("[SUCESSO]: Pontos de configuração do 3D salvos")
+        sucesso = True
     else:
         enviar_log("[ERRO]: Falha ao salvar pontos de configuração do 3D")
+        sucesso = False
+    ui.send_message("dados_salvos", {"sucesso": sucesso}, room=cliente)
 
 def retornar_calibracao(*args):
     pontos_foto = homografia.pontos_foto_atual

@@ -61,11 +61,11 @@ def salvar_ocorrencias(tipo_infracao: str, dados_ocorrencia):
     
     if not pendrive.verificar_pendrive(config.CAMINHO_PENDRIVE):
         servidor.enviar_log("[ERRO]: Pendrive não encontrado")
-        return
+        return False
 
     if not inicializar_banco(CAMINHO_BANCO):
         servidor.enviar_log("[ERRO]: Banco de dados não iniciado")
-        return
+        return False
 
     ( posicao_operario, 
       conf_pessoa, 
@@ -79,7 +79,6 @@ def salvar_ocorrencias(tipo_infracao: str, dados_ocorrencia):
     nome_imagem = f"foto_{int(time.time())}_{tipo_infracao}_{posicao_operario}.jpg"
     dados_frame = json.dumps(lista_frame)
     caminho_salvar = os.path.join(PASTA_FOTOS, nome_imagem)
-    os.makedirs(PASTA_FOTOS, exist_ok=True)
 
     """ 
         "wb" | w = como vai salvar a imagem (w: write) cria 
@@ -87,9 +86,18 @@ def salvar_ocorrencias(tipo_infracao: str, dados_ocorrencia):
         "wb" | b = modo que o arquivo sera salvo (b: bytes) a 
             imagem (frame) ja são bytes e esses bytes vão ser salvos no banco
     """
-    with open(caminho_salvar, "wb") as arquivo:
-        arquivo.write(frame)
+    try:
+        os.makedirs(PASTA_FOTOS, exist_ok=True)
 
+        with open(caminho_salvar, "wb") as arquivo:
+            arquivo.write(frame)
+
+    except OSError:
+        mensagem = "[ERRO]: Falha ao abrir o arquivo para gravar a imagem"
+        print(mensagem)
+        servidor.enviar_log(mensagem)
+        return False
+    
     conexao = None
     try:
         conexao = sqlite3.connect(CAMINHO_BANCO)
@@ -111,19 +119,30 @@ def salvar_ocorrencias(tipo_infracao: str, dados_ocorrencia):
         cursor.execute(sql, (time.strftime("%Y-%m-%dT%H:%M:%S"), tipo_infracao, px, py, conf_pessoa, conf_capacete, conf_colete, dados_frame, caminho_salvar))
 
         conexao.commit()
+
+        mensagem = "[SUCESSO]: Imagem salva!"
+        print(mensagem)
+        servidor.enviar_log(mensagem)
         
     except sqlite3.Error as e:
         mensagem = f"[ERRO]: Falha no banco de dados | detalhes do erro: {e}"
         print(mensagem)
         servidor.enviar_log(mensagem)
 
+        if os.path.exists(caminho_salvar):
+            os.remove(caminho_salvar)
+
+        mensagem = "[AVISO]: Deletando imagem capturada do sistema"
+        print(mensagem)
+        servidor.enviar_log(mensagem)
+        
+        return False
+
     finally:
         if conexao:
             conexao.close()
 
-    mensagem = "[SUCESSO]: Imagem salva!"
-    print(mensagem)
-    servidor.enviar_log(mensagem)
+    return True
 
 def pegar_foto(nome_foto: str):
     caminho_foto = os.path.join(PASTA_FOTOS, os.path.basename(nome_foto))
@@ -195,7 +214,7 @@ def excluir_ocorrencias(imagem_deletar: str, id):
         esse dado """
 
     # Cria o caminho completo para a foto
-    caminho_ocorrencia = os.path.join(PASTA_FOTOS, imagem_deletar)
+    caminho_ocorrencia = os.path.join(PASTA_FOTOS, os.path.basename(imagem_deletar))
     if caminho_ocorrencia and os.path.isfile(caminho_ocorrencia):
         os.remove(caminho_ocorrencia)
 
