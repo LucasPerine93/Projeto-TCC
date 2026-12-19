@@ -1,27 +1,13 @@
-from arduino.app_peripherals.camera import Camera
-
-from web import servidor
+from collections.abc import Callable
 import threading
 import time
 
-"""
-    Essa linha: camera.first_connection_max_retries = 1 
-    garante que a camera ira tentar se reconectar a placa
-    apenas 1 vez, eliminando tempo necessario para executar
-    as 10 tentativas padrão e cair no except e a clase
-    CameraPausavel retornar None. Esse atributo é da 
-    biblioteca base_camera que é importada dentro de 
-    arduino.app_peripherals.camera
-"""
-
-camera = Camera(source=0, resolution=(640, 480), fps=10)
-camera.first_connection_max_retries = 1
-
 class CameraPausavel:
-    def __init__(self, camera):
+    def __init__(self, camera, log: Callable[[str], None]):
 
-        self._camera = camera
         self.pausada = False
+        self._camera = camera
+        self._log = log
         self._lock = threading.Lock()
 
     def start(self):
@@ -59,9 +45,7 @@ class CameraPausavel:
             except Exception:
                 mensagem = "[ERRO]: Falha ao alternar o estado da camera"
                 print(mensagem)
-                servidor.enviar_log(mensagem)
+                self._log(mensagem)
                 return None
                 
         return self.pausada
-
-camera_deteccao = CameraPausavel(camera)

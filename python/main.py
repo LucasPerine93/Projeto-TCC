@@ -1,6 +1,8 @@
 from arduino.app_utils import App
+from arduino.app_peripherals.camera import Camera
+
+from visao.camera import CameraPausavel
 from visao import detector
-from visao import camera
 from visao import homografia
 from web import seguranca
 from web import servidor
@@ -8,6 +10,19 @@ from sistema import banco
 from sistema import telemetria
 from sistema import pendrive
 import config
+
+camera = Camera(source=0, resolution=(640, 480), fps=10)
+"""
+    Essa linha: camera.first_connection_max_retries = 1 
+    garante que a camera ira tentar se reconectar a placa
+    apenas 1 vez, eliminando tempo necessario para executar
+    as 10 tentativas padrão e cair no except e a clase
+    CameraPausavel retornar None. Esse atributo é da 
+    biblioteca base_camera que é importada dentro de 
+    arduino.app_peripherals.camera
+"""
+camera.first_connection_max_retries = 1
+camera_deteccao = CameraPausavel(camera=camera, log=servidor.enviar_log)
 
 
 # Calibrar o ambiente 3D
