@@ -58,7 +58,16 @@ class Deteccao:
         self._proximo_id = 0
         self._tempo_passado = 0
 
-        self._modelo_deteccao.on_detect_all(self._operario_detectado)
+        """
+            A biblioteca da Arduino espera uma função do tipo FunctionType,
+            se passar algum metodo da classe Deteccao a biblioteca de inferencia
+            retorna erro, pois funções da classe são do tipo MethodType, passando
+            uma função lambda como callback o problema é resolvido
+        """
+
+        self._modelo_deteccao.on_detect_all(
+            lambda specs_frame, frame=None : self._operario_detectado(specs_frame, frame)
+        )
         
     def _organizar_dado(self, specs_frame: dict, box_area_risco: tuple, area_risco_ativa: bool, frame):
         lista_operarios = []
