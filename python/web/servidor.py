@@ -1,122 +1,144 @@
 from arduino.app_bricks.web_ui import WebUI
-from fastapi.responses import Response
+from fastapi.responses import Response, FileResponse
 
-from sistema import banco
-from sistema import telemetria
-from web import seguranca
-from visao import camera
-from visao import detector
-from visao import homografia
+class Servidor:
+    def __init__(self):
+        
+        self.box_risco = None
+        self.risco = False
 
-box_risco = None
-risco = False
+        self._ui = WebUI()
+        
+        self._telemetria = None
+        self._homografia = None
+        self._seguranca = None
+        self._detector = None
+        self._camera = None
+        self._banco = None
 
-ui = WebUI()
+    def calcular_area(self, _, data):
+        self.box_risco = [data["x1"], data["y1"], data["x2"], data["y2"]]
+        self.risco = True
 
-def calcular_area(_, data):
-    global box_risco, risco
-    box_risco = [data["x1"], data["y1"], data["x2"], data["y2"]]
-    risco = True
+    def limpar_box_risco(self, *args):
+        self.box_risco = None
+        self.risco = False
 
-def limpar_box_risco(*args):
-    global box_risco, risco
-    box_risco = None
-    risco = False
+    def obter_area_risco(self):
+        return (self.risco, self.box_risco)
 
-def verificar_senha(cliente, data):
-    senha = data.get("senha")
+    def verificar_senha(self, cliente, data):
+        senha = data.get("senha")
 
-    """ room=cliente direciona a ação apenas
-        para o cliente que a executou, evitando
-        que outro usuario na tela de login tenha
-        a interface desbloqueada """
-    acesso = seguranca.validar_senha(senha)
-    
-    if acesso == True: 
-        ui.send_message("liberado", {}, room=cliente)
+        """ room=cliente direciona a ação apenas
+            para o cliente que a executou, evitando
+            que outro usuario na tela de login tenha
+            a interface desbloqueada """
+        acesso = self._seguranca.validar_senha(senha)
+        
+        if acesso == True: 
+            self._ui.send_message("liberado", {}, room=cliente)
 
-    else:
-        ui.send_message("rejeitado", {}, room=cliente)
+        else:
+            self._ui.send_message("rejeitado", {}, room=cliente)
 
-def enviar_log(mensagem):
-    ui.send_message("log_deteccao", mensagem)
+    def enviar_log(self, mensagem):
+        self._ui.send_message("log_deteccao", mensagem)
 
-def alternar_pausa(cliente, data):
-    senha = data.get("senha")
+    def enviar_imagem_jpeg(self, nome_foto: str):
+        caminho_imagem = self._banco.pegar_foto(nome_foto)
+        if caminho_imagem is not None:
+            return FileResponse(caminho_imagem, media_type="image/jpeg") # Envia a foto
+        
+        return "Foto não encontrada"
 
-    aprovar = seguranca.validar_senha(senha)
+    def alternar_pausa(self, cliente, data):
+        senha = data.get("senha")
 
-    if aprovar:
-        troca_estado = camera.camera_deteccao.alternar_pausa()
-        if troca_estado is None:
-            ui.send_message("estado_camera_erro", {}, room=cliente)
+        aprovar = self._seguranca.validar_senha(senha)
+
+        if aprovar:
+            troca_estado = self._camera.alternar_pausa()
+            if troca_estado is None:
+                self._ui.send_message("estado_camera_erro", {}, room=cliente)
+                return
+            
+            self._ui.send_message("estado_camera_aprovado", {"estado": troca_estado})
+            
+        else:
+            self._ui.send_message("estado_camera_negada", {}, room=cliente)
             return
-        
-        ui.send_message("estado_camera_aprovado", {"estado": troca_estado})
-        
-    else:
-        ui.send_message("estado_camera_negada", {}, room=cliente)
-        return
 
-    estado = camera.camera_deteccao.pausada
-    if estado:
-        enviar_log("[SUCESSO]: Camera pausada")
-    else:
-        enviar_log("[SUCESSO]: Camera retomada")
+        estado = self._camera.pausada
+        if estado:
+            self.enviar_log("[SUCESSO]: Camera pausada")
+        else:
+            self.enviar_log("[SUCESSO]: Camera retomada")
 
-def retornar_estado_camera(*args):
-    ui.send_message("estado_camera", {"estado": camera.camera_deteccao.pausada})
+    def retornar_estado_camera(self, *args):
+        self._ui.send_message("estado_camera", {"estado": self._camera.pausada})
 
-def salvar_calibracao(cliente, data):
-    pontos_foto = data.get("pontos_foto")
-    largura = data.get("largura")
-    comprimento = data.get("comprimento")
+    def salvar_calibracao(self, cliente, data):
+        pontos_foto = data.get("pontos_foto")
+        largura = data.get("largura")
+        comprimento = data.get("comprimento")
 
-    sucesso = None
+        sucesso = None
 
-    if homografia.salvar_calibracao(pontos_foto, largura, comprimento):
-        enviar_log("[SUCESSO]: Pontos de configuração do 3D salvos")
-        sucesso = True
-    else:
-        enviar_log("[ERRO]: Falha ao salvar pontos de configuração do 3D")
-        sucesso = False
-    ui.send_message("dados_salvos", {"sucesso": sucesso}, room=cliente)
+        if self._homografia.salvar_calibracao(pontos_foto, largura, comprimento):
+            self.enviar_log("[SUCESSO]: Pontos de configuração do 3D salvos")
+            sucesso = True
+        else:
+            self.enviar_log("[ERRO]: Falha ao salvar pontos de configuração do 3D")
+            sucesso = False
+        self._ui.send_message("dados_salvos", {"sucesso": sucesso}, room=cliente)
 
-def retornar_calibracao(*args):
-    pontos_foto = homografia.pontos_foto_atual
-    largura = homografia.largura_atual
-    comprimento = homografia.comprimento_atual
+    def retornar_calibracao(self, *args):
+        calibracao = self._homografia.obter_calibracao()
 
-    if pontos_foto is None or largura is None or comprimento is None:
-        enviar_log("[AVISO]: Sem configurações salvas para o 3D")
-        return
+        if calibracao is None:
+            self.enviar_log("[AVISO]: Sem configurações salvas para o 3D")
+            return
 
-    ui.send_message("calibracao_3d", {"pontos_foto": pontos_foto, "largura": largura, "comprimento": comprimento})
+        self._ui.send_message("calibracao_3d", calibracao)
 
 
-def pegar_imagem_bytes():
-    imagemBytes = detector.capturar_imagem()
-    if imagemBytes is None:
-        return Response(status_code=503)
+    def pegar_imagem_bytes(self):
+        imagemBytes = self._detector.capturar_imagem()
+        if imagemBytes is None:
+            return Response(status_code=503)
 
-    return Response(content=imagemBytes, media_type="image/jpeg")
+        return Response(content=imagemBytes, media_type="image/jpeg")
 
-def enviar_operarios_3d(lista_3d):
-    ui.send_message("operarios_3d", lista_3d)
+    def enviar_operarios_3d(self, lista_3d):
+        self._ui.send_message("operarios_3d", lista_3d)
 
-ui.on_message("senha", verificar_senha)
-ui.on_message("area_marcada", calcular_area)
-ui.on_message("limpar_box_risco", limpar_box_risco)
-ui.on_message("retornar_box_risco", lambda *args : ui.send_message("box_risco", box_risco))
-ui.on_message("dados_calibracao", salvar_calibracao)
-ui.on_message("retornar_calibracao", retornar_calibracao)
-ui.on_message("alternar_estado_camera", alternar_pausa)
-ui.on_message("retornar_estado_camera", retornar_estado_camera)
+    def conectar_rotas(self, telemetria, homografia, seguranca, detector, camera, banco):
+        self._telemetria = telemetria
+        self._homografia = homografia
+        self._seguranca = seguranca
+        self._detector = detector
+        self._camera = camera
+        self._banco = banco
 
-# O FastAPI entende que {nome_foto} recebe o nome do arquivo da foto
-ui.expose_api("GET", "/foto/{nome_foto}", banco.pegar_foto)
-ui.expose_api("GET", "/listar_ocorrencias", banco.dados_ocorrencias)
-ui.expose_api("GET", "/foto_calibrar", pegar_imagem_bytes)
-ui.expose_api("GET", "/dashboard_dados", banco.calcular_dados_dashboard)
-ui.expose_api("GET", "/telemetria_placa", telemetria.coletar_telemetria)
-ui.expose_api("DELETE", "/excluir_ocorrencias", banco.excluir_ocorrencias)
+        self._registrar_websockets()
+        self._registrar_rotas_http()
+
+    def _registrar_websockets(self):
+        self._ui.on_message("senha", self.verificar_senha)
+        self._ui.on_message("area_marcada", self.calcular_area)
+        self._ui.on_message("limpar_box_risco", self.limpar_box_risco)
+        self._ui.on_message("retornar_box_risco", lambda *args : self._ui.send_message("box_risco", self.box_risco))
+        self._ui.on_message("dados_calibracao", self.salvar_calibracao)
+        self._ui.on_message("retornar_calibracao", self.retornar_calibracao)
+        self._ui.on_message("alternar_estado_camera", self.alternar_pausa)
+        self._ui.on_message("retornar_estado_camera", self.retornar_estado_camera)
+
+    def _registrar_rotas_http(self):
+        # O FastAPI entende que {nome_foto} recebe o nome do arquivo da foto
+        self._ui.expose_api("GET", "/foto/{nome_foto}", self.enviar_imagem_jpeg)
+        self._ui.expose_api("GET", "/listar_ocorrencias", self._banco.dados_ocorrencias)
+        self._ui.expose_api("GET", "/foto_calibrar", self.pegar_imagem_bytes)
+        self._ui.expose_api("GET", "/dashboard_dados", self._banco.calcular_dados_dashboard)
+        self._ui.expose_api("GET", "/telemetria_placa", self._telemetria.coletar_telemetria)
+        self._ui.expose_api("DELETE", "/excluir_ocorrencias", self._banco.excluir_ocorrencias)

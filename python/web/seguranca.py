@@ -1,22 +1,26 @@
 import hashlib
 import secrets
 
-import config
+class Seguranca:
+    def __init__(self, salt_salvo: bytes, hash_salvo: bytes):
 
-salt_base_bytes = config.SALT_SALVO
-hash_salvo = config.HASH_SALVO
+        self.__salt_salvo = salt_salvo
+        self.__hash_salvo = hash_salvo
 
-"""
-    n = quantidade de iterações que a CPU vai fazer
-    r = tamanho do bloco de memoria sequencial que vai ser utilizado
-    p = quantidade de threads podem rodar para executar o hash
-"""
+    """
+        n = quantidade de iterações que a CPU vai fazer
+        r = tamanho do bloco de memoria sequencial que vai ser utilizado
+        p = quantidade de threads podem rodar para executar o hash
+    """
 
-def validar_senha(senha_digitada: str) -> bool:
-    hash_tentativa = hashlib.scrypt(
-        senha_digitada.encode('utf-8'),
-        salt=salt_base_bytes,
-        n=16384, r=8, p=1
-    )
+    def validar_senha(self, senha_digitada) -> bool:
+        if not isinstance(senha_digitada, str):
+            return False
 
-    return secrets.compare_digest(hash_tentativa, hash_salvo)
+        hash_tentativa = hashlib.scrypt(
+            senha_digitada.encode('utf-8'),
+            salt=self.__salt_salvo,
+            n=16384, r=8, p=1
+        )
+
+        return secrets.compare_digest(hash_tentativa, self.__hash_salvo)
