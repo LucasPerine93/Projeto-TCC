@@ -6,7 +6,7 @@ from visao.camera import CameraPausavel
 from visao.detector import Deteccao
 from visao.homografia import Homografia
 from web.seguranca import Seguranca
-from web import servidor
+from web.servidor import Servidor
 from sistema.banco import Banco
 from sistema.telemetria import Telemetria
 from sistema import pendrive
@@ -20,6 +20,9 @@ telemetria = Telemetria(caminho_pendrive=config.CAMINHO_PENDRIVE, verificar_pend
 
 # Mapeia os sensores de temperatura da CPU
 telemetria.mapear_sensores_cpu()
+
+# ----- INICIA O SERVIDOR DO SISTEMA ------ #
+servidor = Servidor()
 
 # ----- INICIA A CAMERA DE DETECÇÃO ------ #
 camera = Camera(source=0, resolution=(640, 480), fps=10)
@@ -75,5 +78,14 @@ deteccao = Deteccao(
 
 # Calibrar o ambiente 3D
 homografia.carregar_calibracao()
+
+# Conecta os objetos e rotas do sistema ao servidor
+servidor.conectar_rotas(
+    telemetria=telemetria, 
+    homografia=homografia, 
+    seguranca=seguranca, 
+    detector=deteccao, 
+    camera=camera_deteccao, 
+    banco=banco)
 
 App.run()
