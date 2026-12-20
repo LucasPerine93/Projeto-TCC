@@ -1,5 +1,5 @@
 from arduino.app_bricks.web_ui import WebUI
-from fastapi.responses import Response
+from fastapi.responses import Response, FileResponse
 
 from sistema import banco
 from sistema import telemetria
@@ -40,6 +40,13 @@ def verificar_senha(cliente, data):
 
 def enviar_log(mensagem):
     ui.send_message("log_deteccao", mensagem)
+
+def enviar_imagem_jpeg():
+    caminho_imagem = retornar_caminho_imagem()
+    if caminho_imagem is not None:
+        return FileResponse(caminho_imagem, media_type="image/jpeg") # Envia a foto
+    
+    return "Foto não encontrada"
 
 def alternar_pausa(cliente, data):
     senha = data.get("senha")
@@ -83,15 +90,13 @@ def salvar_calibracao(cliente, data):
     ui.send_message("dados_salvos", {"sucesso": sucesso}, room=cliente)
 
 def retornar_calibracao(*args):
-    pontos_foto = homografia.pontos_foto_atual
-    largura = homografia.largura_atual
-    comprimento = homografia.comprimento_atual
+    calibracao = obter_calibracao()
 
-    if pontos_foto is None or largura is None or comprimento is None:
+    if calibracao is None:
         enviar_log("[AVISO]: Sem configurações salvas para o 3D")
         return
 
-    ui.send_message("calibracao_3d", {"pontos_foto": pontos_foto, "largura": largura, "comprimento": comprimento})
+    ui.send_message("calibracao_3d", calibracao)
 
 
 def pegar_imagem_bytes():
