@@ -1,15 +1,25 @@
 from arduino.app_utils import App
+from arduino.app_bricks.video_objectdetection import VideoObjectDetection
 from arduino.app_peripherals.camera import Camera
 
 from visao.camera import CameraPausavel
-from visao import detector
+from visao.detector import Deteccao
 from visao.homografia import Homografia
-from web import seguranca
+from web.seguranca import Seguranca
 from web import servidor
 from sistema.banco import Banco
-from sistema import telemetria
+from sistema.telemetria import Telemetria
 from sistema import pendrive
 import config
+
+# ----- INICIA O MOTOR DE SEGURANÇA ------ #
+seguranca = Seguranca(salt_salvo=config.SALT_SALVO, hash_salvo=config.HASH_SALVO)
+
+# ----- INICIA O MOTOR DE TELEMETRIA ------ #
+telemetria = Telemetria(caminho_pendrive=config.CAMINHO_PENDRIVE, verificar_pendrive=pendrive.verificar_pendrive)
+
+# Mapeia os sensores de temperatura da CPU
+telemetria.mapear_sensores_cpu()
 
 # ----- INICIA A CAMERA DE DETECÇÃO ------ #
 camera = Camera(source=0, resolution=(640, 480), fps=10)
@@ -38,13 +48,32 @@ banco = Banco(
     verificar_pendrive=pendrive.verificar_pendrive,
     )
 
+# ------ INSTANCIA O MODELO DE DETCÇÃO (YOLO) ------ #
+modelo_yolo = VideoObjectDetection(
+    camera=camera_deteccao,
+    debounce_sec=0,
+    confidence=0.5,
+    camera_preview=True,
+)
 
+# ------ INSTANCIA O MOTOR DE DETECÇÃO ------ #
+deteccao = Deteccao(
+    regiao_cabeca=config.CABECA,
+    regiao_tronco=config.TRONCO,
+    regiao_testa_operario=config.TESTA_OPERARIO,
+    regiao_peito=config.PEITO,
+
+    camera=camera_deteccao,
+    modelo_deteccao=modelo_yolo,
+    homografia=homografia,
+    banco=banco,
+    log=servidor.enviar_log,
+    enviar_operarios_3d=servidor.enviar_operarios_3d,
+    obter_area_risco=servidor.obter_area_risco
+)
 
 
 # Calibrar o ambiente 3D
 homografia.carregar_calibracao()
-
-# Mapeia os sensores de temperatura da CPU
-telemetria.mapear_sensores_cpu()
 
 App.run()

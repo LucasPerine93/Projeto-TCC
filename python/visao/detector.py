@@ -1,22 +1,8 @@
-from arduino.app_bricks.video_objectdetection import VideoObjectDetection
-from arduino.app_utils.image import compress_to_jpeg
-
 from dataclasses import dataclass
+from collections.abc import Callable
 import math
 import time
-
-from web import servidor
-from sistema import banco
-from visao import homografia
-from visao import camera
-import config
-
-deteccao = VideoObjectDetection(
-    camera=camera.camera_deteccao,
-    debounce_sec=0,
-    confidence=0.5,
-    camera_preview=True,
-)
+import cv2
 
 @dataclass
 class Operario:
@@ -35,284 +21,315 @@ class Operario:
     conf_capacete: float | None = None
     conf_colete: float | None = None
 
-def organizar_dado(specs_frame: dict, box_area_risco: tuple, area_risco_ativa: bool, frame):
-    lista_operarios = []
+class Deteccao:
+    def __init__(
+            self, 
+            regiao_cabeca: tuple,
+            regiao_tronco: tuple,
+            regiao_testa_operario: float,
+            regiao_peito: float,
 
-    pessoas_detectadas = specs_frame.get("person", [])
-    if pessoas_detectadas == []:
-        return
+            camera,
+            modelo_deteccao,
+            homografia,
+            banco,
+            log: Callable[[str], None],
+            enviar_operarios_3d: Callable[[list], None],
+            obter_area_risco: Callable[[], tuple[bool, list | None]]
+            ):
 
-    for dados_pessoa in pessoas_detectadas:
-        novo_operario = Operario(
-            box_xyxy_operario=dados_pessoa["bounding_box_xyxy"],
-            conf_pessoa=dados_pessoa["confidence"]
-        )
-        lista_operarios.append(novo_operario)
+        self._regiao_cabeca = regiao_cabeca
+        self._regiao_tronco = regiao_tronco
+        self._regiao_testa_operario = regiao_testa_operario
+        self._regiao_peito = regiao_peito
 
-    capacetes_detectados = specs_frame.get("helmet", [])
-    for dados_capacete in capacetes_detectados:
-        melhor_operario = None
-        menor_distancia = float("inf")
-        box_capacete = dados_capacete["bounding_box_xyxy"]
+        self._camera = camera
+        self._modelo_deteccao = modelo_deteccao
+        self._homografia = homografia
+        self._banco = banco
+        self._log = log
+        self._enviar_operarios_3d = enviar_operarios_3d
+        self._obter_area_risco = obter_area_risco
 
-        for operario in lista_operarios:
-            # Região do topo a 35% do corpo fica o capacete.
-            if verificar_epi(box_capacete, operario.box_xyxy_operario, config.CABECA):
-                # Posiciona o centro na testa do operario
-                centro_cabeca_operario, centro_capacete = calcular_centro_com_regiao(operario.box_xyxy_operario, box_capacete, config.TESTA_OPERARIO)
-                dist = math.dist(centro_capacete, centro_cabeca_operario)
-                if dist < menor_distancia:
-                    menor_distancia = dist
-                    melhor_operario = operario
+        self._TEMPO_ESPERA = 5
+        self._DISTANCIA_MAXIMA = 120
 
-        if melhor_operario is not None:
-            melhor_operario.tem_capacete = True
-            melhor_operario.conf_capacete = dados_capacete["confidence"]
-            melhor_operario.box_xyxy_capacete = box_capacete
+        self._dados_operario = {}
+        self._proximo_id = 0
+        self._tempo_passado = 0
 
-    coletes_detectados = specs_frame.get("vest", [])
-    for dados_colete in coletes_detectados:
-        melhor_operario = None
-        menor_distancia = float("inf")
-        box_colete = dados_colete["bounding_box_xyxy"]
+        self._modelo_deteccao.on_detect_all(self._operario_detectado)
+        
+    def _organizar_dado(self, specs_frame: dict, box_area_risco: tuple, area_risco_ativa: bool, frame):
+        lista_operarios = []
 
-        for operario in lista_operarios:
-            # Região de 36% a 80% do corpo fica o colete.
-            if verificar_epi(box_colete, operario.box_xyxy_operario, config.TRONCO):
-                # Posiciona o centro no tronco do operario
-                centro_tronco_operario, centro_colete = calcular_centro_com_regiao(operario.box_xyxy_operario, box_colete, config.PEITO)
-                dist = math.dist(centro_colete, centro_tronco_operario)
-                if dist < menor_distancia:
-                    menor_distancia = dist
-                    melhor_operario = operario
+        pessoas_detectadas = specs_frame.get("person", [])
+        if pessoas_detectadas == []:
+            return
 
-        if melhor_operario is not None:
-            melhor_operario.tem_colete = True
-            melhor_operario.conf_colete = dados_colete["confidence"]
-            melhor_operario.box_xyxy_colete = box_colete
+        for dados_pessoa in pessoas_detectadas:
+            novo_operario = Operario(
+                box_xyxy_operario=dados_pessoa["bounding_box_xyxy"],
+                conf_pessoa=dados_pessoa["confidence"]
+            )
+            lista_operarios.append(novo_operario)
 
-    if area_risco_ativa == True:
-        for operario in lista_operarios:
-            if verificar_area_risco(box_area_risco, operario.box_xyxy_operario):
-                operario.risco_detectado = True
+        capacetes_detectados = specs_frame.get("helmet", [])
+        for dados_capacete in capacetes_detectados:
+            melhor_operario = None
+            menor_distancia = float("inf")
+            box_capacete = dados_capacete["bounding_box_xyxy"]
 
-    analisar_seguranca(lista_operarios)
-    rastrear_operarios(lista_operarios, frame)
-    enviar_dados_3d(lista_operarios)
+            for operario in lista_operarios:
+                # Região do topo a 35% do corpo fica o capacete.
+                if self._verificar_epi(box_capacete, operario.box_xyxy_operario, self._regiao_cabeca):
+                    # Posiciona o centro na testa do operario
+                    centro_cabeca_operario, centro_capacete = self._calcular_centro_com_regiao(operario.box_xyxy_operario, box_capacete, self._regiao_testa_operario)
+                    dist = math.dist(centro_capacete, centro_cabeca_operario)
+                    if dist < menor_distancia:
+                        menor_distancia = dist
+                        melhor_operario = operario
 
-TEMPO_ESPERA = 5
-tempo_passado = 0
-def analisar_seguranca(lista_de_operarios):
-    global tempo_passado
+            if melhor_operario is not None:
+                melhor_operario.tem_capacete = True
+                melhor_operario.conf_capacete = dados_capacete["confidence"]
+                melhor_operario.box_xyxy_capacete = box_capacete
 
-    tempo_atual = time.time()
-    if abs(tempo_passado - tempo_atual) > TEMPO_ESPERA:
-        for operario in lista_de_operarios:
-            if operario.tem_colete is True and operario.tem_capacete is True and operario.risco_detectado is False:
-                mensagem = "[OK]: Operario com todos os EPIs e seguro!"
-                print(mensagem)
-                servidor.enviar_log(mensagem)
+        coletes_detectados = specs_frame.get("vest", [])
+        for dados_colete in coletes_detectados:
+            melhor_operario = None
+            menor_distancia = float("inf")
+            box_colete = dados_colete["bounding_box_xyxy"]
 
-            if operario.tem_colete is False:
-                mensagem = f"[ALERTA]: Operario na posição {operario.box_xyxy_operario} identificado sem colete!"
-                print(mensagem)
-                servidor.enviar_log(mensagem)
+            for operario in lista_operarios:
+                # Região de 36% a 80% do corpo fica o colete.
+                if self._verificar_epi(box_colete, operario.box_xyxy_operario, self._regiao_tronco):
+                    # Posiciona o centro no tronco do operario
+                    centro_tronco_operario, centro_colete = self._calcular_centro_com_regiao(operario.box_xyxy_operario, box_colete, self._regiao_peito)
+                    dist = math.dist(centro_colete, centro_tronco_operario)
+                    if dist < menor_distancia:
+                        menor_distancia = dist
+                        melhor_operario = operario
 
-            if operario.tem_capacete is False:
-                mensagem = f"[ALERTA]: Operario na posição {operario.box_xyxy_operario} identificado sem capacete!"
-                print(mensagem)
-                servidor.enviar_log(mensagem)
+            if melhor_operario is not None:
+                melhor_operario.tem_colete = True
+                melhor_operario.conf_colete = dados_colete["confidence"]
+                melhor_operario.box_xyxy_colete = box_colete
 
-            if operario.risco_detectado is True:
-                mensagem = f"[ALERTA]: Operario na posição {operario.box_xyxy_operario} está em área de risco!"
-                print(mensagem)
-                servidor.enviar_log(mensagem)
+        if area_risco_ativa == True:
+            for operario in lista_operarios:
+                if self._verificar_area_risco(box_area_risco, operario.box_xyxy_operario):
+                    operario.risco_detectado = True
 
-        tempo_passado = tempo_atual
+        self._analisar_seguranca(lista_operarios)
+        self._rastrear_operarios(lista_operarios, frame)
+        self._enviar_dados_3d(lista_operarios)
 
-def classificar_operario(operario) -> str:
-    if operario.risco_detectado == True:
-        return "Operario na area de risco"
-    
-    if operario.tem_colete == False and operario.tem_capacete == True:
-        return "Sem colete"
+    def _analisar_seguranca(self, lista_de_operarios):
+        tempo_atual = time.time()
+        if abs(self._tempo_passado - tempo_atual) > self._TEMPO_ESPERA:
+            for operario in lista_de_operarios:
+                if operario.tem_colete is True and operario.tem_capacete is True and operario.risco_detectado is False:
+                    mensagem = "[OK]: Operario com todos os EPIs e seguro!"
+                    print(mensagem)
+                    self._log(mensagem)
 
-    if operario.tem_colete == True and operario.tem_capacete == False:
-        return "Sem capacete"
+                if operario.tem_colete is False:
+                    mensagem = f"[ALERTA]: Operario na posição {operario.box_xyxy_operario} identificado sem colete!"
+                    print(mensagem)
+                    self._log(mensagem)
 
-    if operario.tem_colete == False and operario.tem_capacete == False:
-        return "Sem capacete e colete"
-    
-    return "Operario seguro"
+                if operario.tem_capacete is False:
+                    mensagem = f"[ALERTA]: Operario na posição {operario.box_xyxy_operario} identificado sem capacete!"
+                    print(mensagem)
+                    self._log(mensagem)
 
-def filtrar_salvamento(operario, lista_operarios, frame):
-    status_operario = classificar_operario(operario)
-    if status_operario == "Operario seguro":
-        return False
-    
-    lista_frame = []
-    for op in lista_operarios:
-        dados_frame = {
-            "box_pessoa": list(op.box_xyxy_operario),
-            "box_capacete": list(op.box_xyxy_capacete) if op.box_xyxy_capacete else None,
-            "box_colete": list(op.box_xyxy_colete) if op.box_xyxy_colete else None,
-            "conf_pessoa": op.conf_pessoa,
-            "conf_capacete": op.conf_capacete,
-            "conf_colete": op.conf_colete,
-            "tipo_infracao": classificar_operario(op),
-            "principal": (op is operario) # Retorna True ou False
-        }
-        lista_frame.append(dados_frame)
+                if operario.risco_detectado is True:
+                    mensagem = f"[ALERTA]: Operario na posição {operario.box_xyxy_operario} está em área de risco!"
+                    print(mensagem)
+                    self._log(mensagem)
 
-    dados_deteccao = (
-        operario.box_xyxy_operario,
-        operario.conf_pessoa,
-        operario.conf_capacete,
-        operario.conf_colete,
-        lista_frame,
-        frame
-    )
+            self._tempo_passado = tempo_atual
 
-    return banco.salvar_ocorrencias(status_operario, dados_deteccao)
+    def _classificar_operario(self, operario) -> str:
+        if operario.risco_detectado == True:
+            return "Operario na area de risco"
+        
+        if operario.tem_colete == False and operario.tem_capacete == True:
+            return "Sem colete"
 
-dados_operarios = {}
-DISTANCIA_MAXIMA = 110
-proximo_id = 0
-def rastrear_operarios(lista_operarios, frame):
-    global dados_operarios, proximo_id
+        if operario.tem_colete == True and operario.tem_capacete == False:
+            return "Sem capacete"
 
-    ids_ja_usados_neste_frame = set()
-    tempo_atual = time.time()
+        if operario.tem_colete == False and operario.tem_capacete == False:
+            return "Sem capacete e colete"
+        
+        return "Operario seguro"
 
-    ids_para_remover = []
-    for id_cadastrado, dado_operario in dados_operarios.items():
-        if abs(dado_operario["visto_por_ultimo"] - tempo_atual) > 20:
-            ids_para_remover.append(id_cadastrado)
-    
-    for id_remover in ids_para_remover:
-        del dados_operarios[id_remover]
-
-    for operario in lista_operarios:
-        x1, y1, x2, y2 = operario.box_xyxy_operario
-        centro_op_detectado = ((x1 + x2) / 2, (y1 + y2) / 2)
-        id_encontrado = None
-
-        for id_cadastrado, dado_operario in dados_operarios.items():
-            if id_cadastrado in ids_ja_usados_neste_frame:
-                continue
-
-            distancia = math.dist(dado_operario["centro"], centro_op_detectado)
-            if distancia < DISTANCIA_MAXIMA:
-                id_encontrado = id_cadastrado
-                break
-
-        if id_encontrado is not None:
-            operario.id = id_encontrado
-            dados_operarios[id_encontrado]["centro"] = centro_op_detectado
-            dados_operarios[id_encontrado]["visto_por_ultimo"] = tempo_atual
-
-        else:
-            operario.id = proximo_id
-            dados_operarios[proximo_id] = {
-                "centro": centro_op_detectado,
-                "visto_por_ultimo": tempo_atual,
-                "ultimo_salvamento": 0
+    def _filtrar_salvamento(self, operario, lista_operarios, frame):
+        status_operario = self._classificar_operario(operario)
+        if status_operario == "Operario seguro":
+            return False
+        
+        lista_frame = []
+        for op in lista_operarios:
+            dados_frame = {
+                "box_pessoa": list(op.box_xyxy_operario),
+                "box_capacete": list(op.box_xyxy_capacete) if op.box_xyxy_capacete else None,
+                "box_colete": list(op.box_xyxy_colete) if op.box_xyxy_colete else None,
+                "conf_pessoa": op.conf_pessoa,
+                "conf_capacete": op.conf_capacete,
+                "conf_colete": op.conf_colete,
+                "tipo_infracao": self._classificar_operario(op),
+                "principal": (op is operario) # Retorna True ou False
             }
-            proximo_id += 1
+            lista_frame.append(dados_frame)
 
-        ids_ja_usados_neste_frame.add(operario.id)
+        dados_deteccao = (
+            operario.box_xyxy_operario,
+            operario.conf_pessoa,
+            operario.conf_capacete,
+            operario.conf_colete,
+            lista_frame,
+            frame
+        )
 
-        if dados_operarios[operario.id]["ultimo_salvamento"] == 0:
-            if filtrar_salvamento(operario, lista_operarios, frame):
-                dados_operarios[operario.id]["ultimo_salvamento"] = tempo_atual
-                print(dados_operarios)
+        return self._banco.salvar_ocorrencias(status_operario, dados_deteccao)
 
-        elif abs(dados_operarios[operario.id]["ultimo_salvamento"] - tempo_atual) > 20:
-            if filtrar_salvamento(operario, lista_operarios, frame):
-                dados_operarios[operario.id]["ultimo_salvamento"] = tempo_atual
-                print(dados_operarios)
+    def _rastrear_operarios(self, lista_operarios, frame):
 
-def enviar_dados_3d(lista_operarios):
-    if homografia.matriz_atual is None:
-        return
-    
-    dados_3d = []
+        ids_ja_usados_neste_frame = set()
+        tempo_atual = time.time()
 
-    for operario in lista_operarios:
-        x1, y1, x2, y2 = operario.box_xyxy_operario
-
-        base_operario = ((x1 + x2) / 2, y2)
-        pixel_para_metro = homografia.pixel_para_metro(homografia.matriz_atual, base_operario)
-
-        if pixel_para_metro is None:
-            continue
+        ids_para_remover = []
+        for id_cadastrado, dado_operario in self._dados_operario.items():
+            if abs(dado_operario["visto_por_ultimo"] - tempo_atual) > 20:
+                ids_para_remover.append(id_cadastrado)
         
-        x, z = pixel_para_metro
+        for id_remover in ids_para_remover:
+            del self._dados_operario[id_remover]
 
-        dados_3d.append({
-            "id": operario.id,
-            "x": round(x, 2),
-            "z": round(z, 2),
-            "tem_capacete": operario.tem_capacete,
-            "tem_colete": operario.tem_colete,
-            "risco": operario.risco_detectado
-        })
+        for operario in lista_operarios:
+            x1, y1, x2, y2 = operario.box_xyxy_operario
+            centro_op_detectado = ((x1 + x2) / 2, (y1 + y2) / 2)
+            id_encontrado = None
 
-    servidor.enviar_operarios_3d(dados_3d)
+            for id_cadastrado, dado_operario in self._dados_operario.items():
+                if id_cadastrado in ids_ja_usados_neste_frame:
+                    continue
 
-def verificar_area_risco(box_risco, box_pessoa) -> bool:
-    if not box_risco or not box_pessoa:
-        return False
+                distancia = math.dist(dado_operario["centro"], centro_op_detectado)
+                if distancia < self._DISTANCIA_MAXIMA:
+                    id_encontrado = id_cadastrado
+                    break
 
-    px1, py1, px2, py2 = box_pessoa
-    rx1, ry1, rx2, ry2 = box_risco
-    centro_x = (px1 + px2) / 2
-    centro_y = (py1 + py2) / 2
-    return rx1 <= centro_x <= rx2 and ry1 <= centro_y <= ry2
+            if id_encontrado is not None:
+                operario.id = id_encontrado
+                self._dados_operario[id_encontrado]["centro"] = centro_op_detectado
+                self._dados_operario[id_encontrado]["visto_por_ultimo"] = tempo_atual
 
+            else:
+                operario.id = self._proximo_id
+                self._dados_operario[self._proximo_id] = {
+                    "centro": centro_op_detectado,
+                    "visto_por_ultimo": tempo_atual,
+                    "ultimo_salvamento": 0
+                }
+                self._proximo_id += 1
 
-def verificar_epi(box_epi, box_operario, local_corpo) -> bool:
-    ox1, oy1, ox2, oy2 = box_operario
-    ex1, ey1, ex2, ey2 = box_epi
-    altura = abs(oy1 - oy2)
-    centro_x_epi = (ex1 + ex2) / 2
-    centro_y_epi = (ey1 + ey2) / 2
-    zona_topo = oy1 + local_corpo[0] * altura
-    zona_base = oy1 + local_corpo[1] * altura
-    return ox1 <= centro_x_epi <= ox2 and zona_topo <= centro_y_epi <= zona_base
-    
+            ids_ja_usados_neste_frame.add(operario.id)
 
-def calcular_centro_com_regiao(box_operario, box_epi, regiao) -> tuple:
-    ox1, oy1, ox2, oy2 = box_operario
-    ex1, ey1, ex2, ey2 = box_epi
-    altura = abs(oy2 - oy1)
-    y_epi = oy1 + altura * regiao
-    centro_operario = ((ox1 + ox2) / 2, y_epi)
-    centro_epi = ((ex1 + ex2) / 2, (ey1 + ey2) / 2)
-    return centro_operario, centro_epi
+            if self._dados_operario[operario.id]["ultimo_salvamento"] == 0:
+                if self._filtrar_salvamento(operario, lista_operarios, frame):
+                    self._dados_operario[operario.id]["ultimo_salvamento"] = tempo_atual
+                    print(self._dados_operario)
 
+            elif abs(self._dados_operario[operario.id]["ultimo_salvamento"] - tempo_atual) > 20:
+                if self._filtrar_salvamento(operario, lista_operarios, frame):
+                    self._dados_operario[operario.id]["ultimo_salvamento"] = tempo_atual
+                    print(self._dados_operario)
 
-def operario_detectado(specs_frame, frame=None):
-    if frame == None:
-        return
-
-    if camera.camera_deteccao.pausada: 
-        return
-
-    risco = servidor.risco
-    box_risco = servidor.box_risco
-    organizar_dado(specs_frame, box_risco, risco, frame)
-
-def capturar_imagem():
-    imagem = camera.camera_deteccao.capture()
-    if imagem is not None:
-        imagemJpeg = compress_to_jpeg(frame=imagem, quality=85)
+    def _enviar_dados_3d(self, lista_operarios):
         
-        if imagemJpeg is not None:
-            imagemBytes = imagemJpeg.tobytes()
+        dados_3d = []
 
-            return imagemBytes
+        for operario in lista_operarios:
+            x1, y1, x2, y2 = operario.box_xyxy_operario
+
+            base_operario = ((x1 + x2) / 2, y2)
+            pixel_para_metro = self._homografia.pixel_para_metro(base_operario)
+
+            if pixel_para_metro is None:
+                continue
+            
+            x, z = pixel_para_metro
+
+            dados_3d.append({
+                "id": operario.id,
+                "x": round(x, 2),
+                "z": round(z, 2),
+                "tem_capacete": operario.tem_capacete,
+                "tem_colete": operario.tem_colete,
+                "risco": operario.risco_detectado
+            })
+
+        if not dados_3d:
+            return
+        
+        self._enviar_operarios_3d(dados_3d)
+
+    def _verificar_area_risco(self, box_risco, box_pessoa) -> bool:
+        if not box_risco or not box_pessoa:
+            return False
+
+        px1, py1, px2, py2 = box_pessoa
+        rx1, ry1, rx2, ry2 = box_risco
+        centro_x = (px1 + px2) / 2
+        centro_y = (py1 + py2) / 2
+        return rx1 <= centro_x <= rx2 and ry1 <= centro_y <= ry2
+
+
+    def _verificar_epi(self, box_epi, box_operario, local_corpo) -> bool:
+        ox1, oy1, ox2, oy2 = box_operario
+        ex1, ey1, ex2, ey2 = box_epi
+        altura = abs(oy1 - oy2)
+        centro_x_epi = (ex1 + ex2) / 2
+        centro_y_epi = (ey1 + ey2) / 2
+        zona_topo = oy1 + local_corpo[0] * altura
+        zona_base = oy1 + local_corpo[1] * altura
+        return ox1 <= centro_x_epi <= ox2 and zona_topo <= centro_y_epi <= zona_base
+        
+
+    def _calcular_centro_com_regiao(self, box_operario, box_epi, regiao) -> tuple:
+        ox1, oy1, ox2, oy2 = box_operario
+        ex1, ey1, ex2, ey2 = box_epi
+        altura = abs(oy2 - oy1)
+        y_epi = oy1 + altura * regiao
+        centro_operario = ((ox1 + ox2) / 2, y_epi)
+        centro_epi = ((ex1 + ex2) / 2, (ey1 + ey2) / 2)
+        return centro_operario, centro_epi
+
+    def capturar_imagem(self):
+        imagem = self._camera.capture()
+        if imagem is not None:
+            sucesso, imagemJpeg = cv2.imencode('.jpeg', imagem, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+
+            if not sucesso:
+                return None
+            
+            if imagemJpeg is not None:
+                imagemBytes = imagemJpeg.tobytes()
+
+                return imagemBytes
+        
+        return None
     
-    return None
+    def _operario_detectado(self, specs_frame, frame=None):
+        if frame is None:
+            return
 
-deteccao.on_detect_all(operario_detectado)
+        if self._camera.pausada: 
+            return
+
+        risco, box_risco = self._obter_area_risco()
+        self._organizar_dado(specs_frame, box_risco, risco, frame)
