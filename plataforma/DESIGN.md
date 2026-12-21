@@ -1,0 +1,202 @@
+---
+name: Plataforma SST Edge
+description: Do pixel ao piso. Instrumento técnico sóbrio para observar, localizar e tratar.
+colors:
+  grafite: "#0E1011"
+  superficie: "#16191B"
+  elevada: "#1E2225"
+  linha: "#2A2F32"
+  borda-controle: "#6B7377"
+  texto: "#ECEAE4"
+  texto-secundario: "#9BA1A3"
+  sinal: "#F2A900"
+  estado-conforme: "#3FA66B"
+  estado-parcial: "#E5A019"
+  estado-risco: "#D9473F"
+  estado-risco-texto: "#E5645C"
+  estado-desconhecido: "#8E9599"
+typography:
+  display:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(2.75rem, 6.5vw, 6rem)"
+    fontWeight: 400
+    lineHeight: 1.02
+    letterSpacing: "-0.02em"
+  headline:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(2rem, 3.6vw, 3.25rem)"
+    fontWeight: 400
+    lineHeight: 1.1
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 600
+    lineHeight: 1.35
+  body:
+    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.6
+  body-portal:
+    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
+    fontSize: "0.75rem"
+    fontWeight: 400
+    lineHeight: 1.4
+rounded:
+  none: "0px"
+  sm: "2px"
+  md: "4px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
+  xl: "48px"
+  secao: "160px"
+components:
+  botao-site:
+    backgroundColor: "{colors.sinal}"
+    textColor: "{colors.grafite}"
+    rounded: "{rounded.sm}"
+    padding: "14px 24px"
+  botao-portal:
+    backgroundColor: "{colors.texto}"
+    textColor: "{colors.grafite}"
+    rounded: "{rounded.sm}"
+    padding: "8px 14px"
+  botao-secundario:
+    backgroundColor: "{colors.grafite}"
+    textColor: "{colors.texto}"
+    rounded: "{rounded.sm}"
+    padding: "8px 14px"
+  campo:
+    backgroundColor: "{colors.grafite}"
+    textColor: "{colors.texto}"
+    rounded: "{rounded.sm}"
+    height: "36px"
+  painel:
+    backgroundColor: "{colors.superficie}"
+    textColor: "{colors.texto}"
+    rounded: "{rounded.md}"
+    padding: "16px"
+---
+
+# Design System: Plataforma SST Edge
+
+## Overview
+
+**Norte criativo: "Do pixel ao piso".** A interface se comporta como uma planta técnica viva. O espaço é medido em metros, as linhas são finas e cada marca na tela tem função. O ornamento é a própria medida: coordenadas, grade, vértices, instantes.
+
+O site persuade pela explicação. Uma única cena 3D acompanha a leitura e cada movimento demonstra um passo do sistema. O portal é uma ferramenta de trabalho: denso, calmo, previsível.
+
+**Características**
+- Quase monocromático: grafite e off-white, com muito espaço vazio no site.
+- Título serifado grande, texto grotesco neutro, dado em monoespaçada.
+- Linha de 1 px no lugar de sombra.
+- Cor viva significa sinal ou estado. Nunca decoração.
+
+## Colors
+
+### Neutros
+- **Grafite** (`grafite`): fundo da página e da cena.
+- **Superfície** e **Elevada**: painéis; menus e diálogos.
+- **Linha**: divisórias e grade. Decorativa, contraste baixo de propósito.
+- **Borda de controle**: contorno de campos e botões (3,3:1 ou mais em qualquer fundo).
+- **Texto** (14,7:1 sobre superfície) e **Texto secundário** (6,7:1).
+
+### Acento
+- **Sinal** (`sinal`): âmbar de segurança. **Só no site**: botão principal, pontos de calibração, link ativo.
+
+### Estados de EPI
+
+| Token | Significado | Ícone | Texto |
+|---|---|---|---|
+| `estado-conforme` | EPIs exigidos presentes | círculo com visto | Conforme |
+| `estado-parcial` | Um EPI exigido não detectado | triângulo | Capacete (ou colete) não detectado |
+| `estado-risco` | Zona de risco sem EPI exigido | octógono | Zona de risco sem EPI exigido |
+| `estado-desconhecido` | Não foi possível verificar | círculo tracejado | Não foi possível verificar |
+
+`estado-risco` preenche formas e a cena 3D. Em texto, use `estado-risco-texto` (5,3:1), porque o preenchimento fica abaixo de 4,5:1.
+
+**Regra do âmbar.** No portal, âmbar é só estado, e a interação usa off-white. No site, âmbar é acento, e a cena de zonas mostra apenas verde, vermelho e cinza.
+
+**Regra dos três sinais.** Todo estado aparece com cor, forma e palavra.
+
+**Regra da origem.** Dado do simulador leva o selo "dados simulados" na mesma tela. Resultado não medido aparece como "aguardando ensaios".
+
+## Typography
+
+Fontes locais, licença OFL, sem CDN: **Newsreader** (títulos), **Hanken Grotesk** (texto e interface), **IBM Plex Mono** (coordenadas, instantes, IDs).
+
+- **Display:** uma vez por página, no máximo 12 palavras.
+- **Headline:** abre seção no site. No portal, só no título da página, em 1,75rem.
+- **Title / Body / Body-portal:** medida de texto de 60 a 70 caracteres.
+- **Label:** só para dado técnico. Nunca como sobretítulo decorativo.
+- Caixa normal. Nada de título em caixa-alta espaçada.
+- Números em tabela usam `font-variant-numeric: tabular-nums`. Coordenadas com duas casas e unidade: `x 2,45 m`.
+
+## Layout
+
+- **Site:** 12 colunas, largura máxima de 1440 px, margem de 24 px (celular) a 64 px. Texto em 5 colunas, cena no restante. Entre seções, `secao`; no celular, 96 px.
+- **Portal:** navegação lateral de 220 px, conteúdo fluido, múltiplos de 4 px, linhas de tabela de 36 px. Abaixo de 900 px a navegação vira menu; as tabelas viram listas.
+- **Gêmeo:** a cena ocupa a área toda, com painel de 320 px à direita e barra de estado embaixo.
+- Alinhamento à esquerda. Sem grade de cartões iguais como solução padrão: preferir tabela, lista ou medida.
+
+## Elevation & Depth
+
+Sem sombra e sem desfoque. A profundidade vem do tom (grafite, superfície, elevada) e de linhas de 1 px. Diálogos usam fundo escurecido a 70%.
+
+### Cena 3D
+- Unidade = metro. Origem no primeiro ponto de calibração; X = largura, Z = comprimento.
+- **Piso:** plano grafite com grade de 1 m em `linha` e subdivisão de 0,25 m só no editor.
+- **Trabalhador:** cápsula abstrata, raio de 0,25 m e altura de 1,70 m, com anel no ponto dos pés. Sem rosto, sem roupa, sem nome.
+- **Rastro:** linha que some em até 10 s.
+- **Zona:** contorno de 1 px e volume extrudado a 12% de opacidade. Neutra em repouso; ganha cor de estado só durante um evento. A severidade aparece no rótulo e na altura do volume.
+- **Câmera física:** frustum em linhas finas.
+- **Luz:** uma ambiente e uma direcional, materiais foscos. Sem bloom; pós-processamento só para antisserrilhado.
+- **Limites:** ângulo polar máximo de 85°, distância entre 2 m e 2,5 vezes o maior lado do piso.
+- **Orçamento:** até 100 chamadas de desenho, dpr de 1 a 2, geometria instanciada para cápsulas e células de calor.
+
+## Shapes
+
+Cantos retos ou quase (2 px em controles, 4 px em painéis). Nada em pílula, exceto o indicador "LIVE". Ícones de traço com 1,5 px, em uma família só.
+
+## Motion
+
+Cada animação explica um passo. Se tirar o movimento não muda o entendimento, ele sai.
+
+- **Interface:** 120 a 180 ms, `cubic-bezier(0.2, 0, 0, 1)`.
+- **Narrativa:** ligada ao scroll, sem quique e sem elástico. O texto está sempre legível, mesmo no meio da transição.
+- **Posição ao vivo:** suavização exponencial independente da taxa de quadros. Sem dado há mais de 1,5 s, a cápsula sai de cena.
+- **Movimento reduzido ou sem WebGL:** a mesma narrativa em ilustrações SVG, com o texto completo.
+
+## Components
+
+- **Botões:** principal preenchido, secundário com `borda-controle`. Um principal por tela.
+- **Foco:** contorno de 2 px em off-white, afastado 2 px. Nunca removido.
+- **Campos:** rótulo sempre visível acima; erro em texto, ligado ao campo.
+- **Tabela:** linhas de 1 px, cabeçalho em texto secundário, ação na linha ao focar ou passar o ponteiro.
+- **Etiqueta de estado:** ícone, palavra e cor, sem fundo colorido.
+- **Quadro de câmera (assinatura):** cantos marcados, `CAM-01`, instante em UTC e caixas estilizadas. No site, sempre com "ilustração".
+- **Selo de origem (assinatura):** "dados simulados", fixo, com `borda-controle`.
+- **Estados vazios:** dizem o que falta e o próximo passo.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** mostrar unidade, instante e origem junto do número.
+- **Do** escrever "eventos observados", "apoio" e "sinalização demonstrativa".
+- **Do** adaptar todo componente do shadcn ou do React Bits a estes tokens; no máximo três efeitos do React Bits no site inteiro.
+
+### Don't:
+- **Don't** usar gradiente roxo, texto em gradiente, brilho neon, vidro fosco, blobs ou partículas.
+- **Don't** usar emoji como ícone, selo "Novo", depoimento ou logotipo de cliente.
+- **Don't** usar foto de pessoa nem silhueta identificável.
+- **Don't** dizer ou sugerir que o sistema evita acidentes, para máquinas ou é certificado.
+- **Don't** exibir a nota do `/jury` nem resultado não medido.

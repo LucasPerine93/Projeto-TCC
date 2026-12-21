@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+apps/api/src/gerado/
+*.log
+test-results/
+playwright-report/
+.jury/

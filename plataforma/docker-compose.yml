@@ -1,0 +1,20 @@
+name: sst-edge
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sst
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-sst-edge}
+      POSTGRES_DB: sst_edge
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sst -d sst_edge"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:

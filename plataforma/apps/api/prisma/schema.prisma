@@ -1,0 +1,372 @@
+// Modelo do portal: Tabela 13 do TCC, mais as entidades de apoio registradas em docs/DECISOES.md (D-08).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/gerado/prisma"
+  runtime      = "nodejs"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EpiAssessment {
+  PRESENT
+  NOT_DETECTED
+  UNKNOWN
+}
+
+enum EventType {
+  PPE_MISSING
+  ZONE_INTRUSION
+  EVENT_RESOLVED
+  INDETERMINATE
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum Role {
+  ADMIN
+  TECNICO_SST
+  OPERADOR
+}
+
+enum IncidentStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+enum ActionKind {
+  GUIDANCE
+  INSPECTION
+  MAINTENANCE
+  TRAINING
+  OTHER
+}
+
+enum ActionStatus {
+  PENDING
+  DONE
+  CANCELLED
+}
+
+/// Motivos previstos na seção 3.6.6 do TCC.
+enum ReviewReason {
+  OCCLUSION
+  WRONG_ASSOCIATION
+  REFLECTION
+  SIMILAR_CLOTHING
+  OTHER
+}
+
+model Site {
+  id          String  @id @default(uuid()) @db.Uuid
+  name        String  @unique
+  description String?
+  timezone    String  @default("America/Sao_Paulo")
+  areas       Area[]
+  zones       Zone[]
+  devices     Device[]
+}
+
+/// Piso calibrado, com origem no primeiro ponto de calibração e dimensões em metros.
+model Area {
+  id          String   @id @default(uuid()) @db.Uuid
+  siteId      String   @db.Uuid
+  name        String
+  description String?
+  widthM      Float
+  lengthM     Float
+  site        Site     @relation(fields: [siteId], references: [id])
+  zones       Zone[]
+  devices     Device[]
+
+  @@unique([siteId, name])
+}
+
+model Device {
+  id              String    @id
+  siteId          String    @db.Uuid
+  areaId          String    @db.Uuid
+  name            String
+  /// SHA-256 do token. O token em si nunca é gravado.
+  tokenHash       String    @unique
+  active          Boolean   @default(true)
+  /// Verdadeiro para o edge-sim: a interface rotula tudo o que vier dele como "dados simulados".
+  simulated       Boolean   @default(false)
+  lastSeenAt      DateTime? @db.Timestamptz(3)
+  firmwareVersion String?
+  modelVersion    String?
+  site            Site      @relation(fields: [siteId], references: [id])
+  area            Area      @relation(fields: [areaId], references: [id])
+  events          DetectionEvent[]
+  metrics         DeviceMetric[]
+  observations    ObservationAggregate[]
+  tracks          TrackSample[]
+  calibrations    Calibration[]
+}
+
+/// Versões da homografia. Eventos antigos não são reinterpretados com calibração posterior.
+model Calibration {
+  deviceId    String
+  version     Int
+  /// Quatro pixels [{x,y}] na ordem (0,0), (L,0), (L,C), (0,C).
+  imagePoints Json
+  imageWidth  Int
+  imageHeight Int
+  widthM      Float
+  lengthM     Float
+  /// Pose para desenhar o frustum: { position: {x,y,z}, target: {x,z}, fovDeg }. Metros e graus.
+  cameraPose  Json?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  device      Device   @relation(fields: [deviceId], references: [id])
+
+  @@id([deviceId, version])
+}
+
+/// Estado vigente da zona. Cada edição cria uma linha imutável em ZoneVersion.
+model Zone {
+  id           String   @id
+  siteId       String   @db.Uuid
+  areaId       String   @db.Uuid
+  name         String
+  /// Vértices [{x,z}] em metros, no plano do piso.
+  polygonXZ    Json
+  severity     Severity
+  restricted   Boolean  @default(false)
+  active       Boolean  @default(true)
+  version      Int      @default(1)
+  site         Site     @relation(fields: [siteId], references: [id])
+  area         Area     @relation(fields: [areaId], references: [id])
+  versions     ZoneVersion[]
+  events       DetectionEvent[]
+  observations ObservationAggregate[]
+}
+
+model ZoneVersion {
+  zoneId      String
+  version     Int
+  name        String
+  polygonXZ   Json
+  severity    Severity
+  restricted  Boolean
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  createdById String?  @db.Uuid
+  zone        Zone     @relation(fields: [zoneId], references: [id])
+  createdBy   User?    @relation(fields: [createdById], references: [id])
+  rules       ZoneEpiRule[]
+
+  @@id([zoneId, version])
+}
+
+model ZoneEpiRule {
+  id            String      @id @default(uuid()) @db.Uuid
+  zoneId        String
+  version       Int
+  epiTypeId     String
+  required      Boolean     @default(true)
+  effectiveFrom DateTime    @default(now()) @db.Timestamptz(3)
+  zoneVersion   ZoneVersion @relation(fields: [zoneId, version], references: [zoneId, version])
+  epiType       EpiType     @relation(fields: [epiTypeId], references: [id])
+
+  @@unique([zoneId, version, epiTypeId])
+}
+
+model EpiType {
+  id          String        @id @default(uuid())
+  code        String        @unique
+  label       String
+  /// Classe correspondente no modelo de detecção (helmet, vest).
+  className   String        @unique
+  description String?
+  rules       ZoneEpiRule[]
+  deliveries  EpiDelivery[]
+}
+
+/// Registro imutável do que foi observado. Depois de criado, só muda o vínculo com o incidente.
+model DetectionEvent {
+  /// UUID gerado uma única vez na borda: a chave primária é a garantia final de idempotência.
+  eventId           String        @id @db.Uuid
+  deviceId          String
+  eventType         EventType
+  capturedAt        DateTime      @db.Timestamptz(3)
+  receivedAt        DateTime      @default(now()) @db.Timestamptz(3)
+  zoneId            String?
+  zoneVersion       Int?
+  homographyVersion Int?
+  modelVersion      String?
+  xMeters           Float?
+  zMeters           Float?
+  helmet            EpiAssessment @default(UNKNOWN)
+  vest              EpiAssessment @default(UNKNOWN)
+  personConfidence  Float?
+  helmetConfidence  Float?
+  vestConfidence    Float?
+  /// Sem chave estrangeira: o evento de origem pode chegar em um lote posterior.
+  relatedEventId    String?       @db.Uuid
+  trackRef          String?
+  /// Só o hash sai da borda; a imagem não é enviada (mini-RIPD, item 6).
+  evidenceSha256    String?
+  incidentId        String?       @db.Uuid
+  device            Device        @relation(fields: [deviceId], references: [id])
+  zone              Zone?         @relation(fields: [zoneId], references: [id])
+  incident          Incident?     @relation("EventosDoIncidente", fields: [incidentId], references: [id])
+  opensIncident     Incident?     @relation("PrimeiroEvento")
+  review            EventReview?
+
+  @@index([deviceId, capturedAt])
+  @@index([zoneId, capturedAt])
+  @@index([relatedEventId])
+  @@index([incidentId])
+}
+
+/// Marcação humana de "detecção incorreta". Alimenta revisão, nunca retreinamento automático.
+model EventReview {
+  eventId    String         @id @db.Uuid
+  reason     ReviewReason
+  note       String?
+  reviewedBy String         @db.Uuid
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+  event      DetectionEvent @relation(fields: [eventId], references: [eventId])
+  user       User           @relation(fields: [reviewedBy], references: [id])
+}
+
+model Incident {
+  id           String           @id @default(uuid()) @db.Uuid
+  firstEventId String           @unique @db.Uuid
+  title        String
+  status       IncidentStatus   @default(OPEN)
+  severity     Severity
+  openedAt     DateTime         @default(now()) @db.Timestamptz(3)
+  dueAt        DateTime?        @db.Timestamptz(3)
+  closedAt     DateTime?        @db.Timestamptz(3)
+  assignedToId String?          @db.Uuid
+  firstEvent   DetectionEvent   @relation("PrimeiroEvento", fields: [firstEventId], references: [eventId])
+  events       DetectionEvent[] @relation("EventosDoIncidente")
+  assignedTo   User?            @relation(fields: [assignedToId], references: [id])
+  actions      CorrectiveAction[]
+
+  @@index([status, openedAt])
+}
+
+model CorrectiveAction {
+  id          String       @id @default(uuid()) @db.Uuid
+  incidentId  String       @db.Uuid
+  kind        ActionKind
+  description String
+  ownerId     String       @db.Uuid
+  dueAt       DateTime?    @db.Timestamptz(3)
+  status      ActionStatus @default(PENDING)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  completedAt DateTime?    @db.Timestamptz(3)
+  incident    Incident     @relation(fields: [incidentId], references: [id])
+  owner       User         @relation(fields: [ownerId], references: [id])
+
+  @@index([incidentId])
+}
+
+/// Denominador da taxa de conformidade: TC = compliant / (total - unknown).
+model ObservationAggregate {
+  deviceId         String
+  zoneId           String
+  zoneVersion      Int
+  periodStart      DateTime @db.Timestamptz(3)
+  periodSeconds    Int
+  totalSamples     Int
+  compliantSamples Int
+  unknownSamples   Int
+  device           Device   @relation(fields: [deviceId], references: [id])
+  zone             Zone     @relation(fields: [zoneId], references: [id])
+
+  @@id([deviceId, zoneId, zoneVersion, periodStart])
+  @@index([zoneId, periodStart])
+}
+
+/// Posições temporárias, sem identidade e com retenção curta (gêmeo ao vivo e replay).
+model TrackSample {
+  deviceId   String
+  trackRef   String
+  capturedAt DateTime      @db.Timestamptz(3)
+  xMeters    Float
+  zMeters    Float
+  helmet     EpiAssessment
+  vest       EpiAssessment
+  zoneId     String?
+  device     Device        @relation(fields: [deviceId], references: [id])
+
+  @@id([deviceId, trackRef, capturedAt])
+  @@index([deviceId, capturedAt])
+}
+
+model DeviceMetric {
+  deviceId      String
+  capturedAt    DateTime @db.Timestamptz(3)
+  cpuPct        Float
+  tempC         Float?
+  ramUsedGiB    Float
+  diskFreeGiB   Float
+  fps           Float?
+  outboxPending Int
+  device        Device   @relation(fields: [deviceId], references: [id])
+
+  @@id([deviceId, capturedAt])
+}
+
+model User {
+  id           String             @id @default(uuid()) @db.Uuid
+  email        String             @unique
+  name         String
+  passwordHash String
+  role         Role
+  active       Boolean            @default(true)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  sessions     Session[]
+  incidents    Incident[]
+  actions      CorrectiveAction[]
+  reviews      EventReview[]
+  zoneVersions ZoneVersion[]
+  audit        AuditLog[]
+}
+
+model Session {
+  /// SHA-256 do identificador guardado no cookie httpOnly.
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  userId    String?  @db.Uuid
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+/// Opcional: registro administrativo de fornecimento, separado da detecção visual. Sem tela prevista.
+model EpiDelivery {
+  id                 String   @id @default(uuid()) @db.Uuid
+  epiTypeId          String
+  employeeReference  String
+  caNumber           String
+  deliveredAt        DateTime @db.Timestamptz(3)
+  quantity           Int
+  signatureReference String?
+  epiType            EpiType  @relation(fields: [epiTypeId], references: [id])
+}
