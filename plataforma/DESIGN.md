@@ -43,6 +43,21 @@ typography:
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
+  page-title-portal:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "1.75rem"
+    fontWeight: 400
+    lineHeight: 1.2
+  title-portal:
+    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 600
+    lineHeight: 1.4
+  caption-portal:
+    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.45
   label:
     fontFamily: "IBM Plex Mono, ui-monospace, monospace"
     fontSize: "0.75rem"
@@ -138,6 +153,7 @@ Fontes locais, licença OFL, sem CDN: **Newsreader** (títulos), **Hanken Grotes
 - **Headline:** abre seção no site. No portal, só no título da página, em 1,75rem.
 - **Title / Body / Body-portal:** medida de texto de 60 a 70 caracteres.
 - **Label:** só para dado técnico. Nunca como sobretítulo decorativo.
+- **Portal, escala densa:** `page-title-portal` no título da página (e no título de painéis laterais), `title-portal` no título de painel, `caption-portal` em cabeçalho de tabela, rótulo de filtro e texto de apoio. Valores, contagens e porcentagens usam Hanken com `tabular-nums`; a mono fica para instantes, coordenadas, IDs e fórmulas.
 - Caixa normal. Nada de título em caixa-alta espaçada.
 - Números em tabela usam `font-variant-numeric: tabular-nums`. Coordenadas com duas casas e unidade: `x 2,45 m`.
 

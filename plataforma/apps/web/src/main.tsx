@@ -1,22 +1,28 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { RouterProvider } from 'react-router/dom';
+import { ErroApi } from './api/cliente.ts';
+import { roteador } from './rotas.tsx';
+import { Toaster } from './ui/sonner.tsx';
 import './estilo.css';
 
-// Página técnica provisória da Fase 1: nenhuma tela é desenhada antes da aprovação do DESIGN.md.
-function Fundacao() {
-  const [saude, setSaude] = useState('verificando…');
-  useEffect(() => {
-    fetch('/api/v1/health')
-      .then((r) => r.json())
-      .then((s: { status: string; database: string }) => setSaude(`API ${s.status}, banco ${s.database}`))
-      .catch(() => setSaude('API indisponível'));
-  }, []);
-  return (
-    <main className="p-8">
-      <h1>Plataforma SST Edge: fundação</h1>
-      <p role="status">{saude}</p>
-    </main>
-  );
-}
+const qc = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 10_000,
+      // Erros de permissão ou ausência não melhoram com nova tentativa.
+      retry: (n, e) => !(e instanceof ErroApi && [401, 403, 404].includes(e.status)) && n < 2,
+      refetchOnWindowFocus: true,
+    },
+  },
+});
 
-createRoot(document.getElementById('raiz')!).render(<StrictMode><Fundacao /></StrictMode>);
+createRoot(document.getElementById('raiz')!).render(
+  <StrictMode>
+    <QueryClientProvider client={qc}>
+      <RouterProvider router={roteador} />
+      <Toaster />
+    </QueryClientProvider>
+  </StrictMode>,
+);

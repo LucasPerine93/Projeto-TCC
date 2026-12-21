@@ -1,1 +1,190 @@
 @import "tailwindcss";
+@import "@fontsource-variable/hanken-grotesk";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+/* Tokens do plataforma/DESIGN.md. Nenhuma cor fora desta lista. */
+@theme {
+  --color-grafite: #0e1011;
+  --color-superficie: #16191b;
+  --color-elevada: #1e2225;
+  --color-linha: #2a2f32;
+  --color-borda-controle: #6b7377;
+  --color-texto: #eceae4;
+  --color-texto-secundario: #9ba1a3;
+  --color-sinal: #f2a900;
+  --color-conforme: #3fa66b;
+  --color-parcial: #e5a019;
+  --color-risco: #d9473f;
+  --color-risco-texto: #e5645c;
+  --color-desconhecido: #8e9599;
+
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --ease-interface: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Nomes que os componentes do shadcn esperam, apontando para os mesmos tokens. */
+  --color-background: var(--color-grafite);
+  --color-foreground: var(--color-texto);
+  --color-card: var(--color-superficie);
+  --color-card-foreground: var(--color-texto);
+  --color-popover: var(--color-elevada);
+  --color-popover-foreground: var(--color-texto);
+  --color-primary: var(--color-texto);
+  --color-primary-foreground: var(--color-grafite);
+  --color-secondary: var(--color-grafite);
+  --color-secondary-foreground: var(--color-texto);
+  --color-muted: var(--color-superficie);
+  --color-muted-foreground: var(--color-texto-secundario);
+  --color-accent: var(--color-elevada);
+  --color-accent-foreground: var(--color-texto);
+  --color-destructive: var(--color-risco);
+  --color-border: var(--color-linha);
+  --color-input: var(--color-borda-controle);
+  --color-ring: var(--color-texto);
+}
+
+:root {
+  --radius: 2px;
+  color-scheme: dark;
+  accent-color: var(--color-texto);
+}
+
+@layer base {
+  html {
+    background: var(--color-grafite);
+    color: var(--color-texto);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  * {
+    border-color: var(--color-linha);
+  }
+  ::selection {
+    background: var(--color-texto);
+    color: var(--color-grafite);
+  }
+  /* Foco: 2 px em off-white, afastado 2 px. Nunca removido. */
+  :focus-visible {
+    outline: 2px solid var(--color-texto);
+    outline-offset: 2px;
+  }
+  input,
+  textarea {
+    caret-color: var(--color-texto);
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  * {
+    scrollbar-color: var(--color-borda-controle) transparent;
+    scrollbar-width: thin;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility dado {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tabela do portal: linhas de 36 px e 1 px; abaixo de 900 px vira lista (DESIGN.md, Layout). */
+@layer components {
+  .tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .tabela th {
+    height: 36px;
+    padding: 0 12px;
+    text-align: left;
+    font-weight: 500;
+    font-size: 0.8125rem;
+    color: var(--color-texto-secundario);
+    border-bottom: 1px solid var(--color-linha);
+    white-space: nowrap;
+  }
+  .tabela td {
+    height: 36px;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--color-linha);
+    vertical-align: middle;
+  }
+  .tabela tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .tabela tbody tr[data-clicavel] {
+    cursor: pointer;
+  }
+  .tabela tbody tr[data-clicavel]:hover,
+  .tabela tbody tr[data-selecionada] {
+    background: var(--color-elevada);
+  }
+  .tabela .direita {
+    text-align: right;
+  }
+  @media (max-width: 899px) {
+    .tabela thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .tabela tbody tr {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--color-linha);
+    }
+    .tabela tbody tr:last-child {
+      border-bottom: 0;
+    }
+    .tabela td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: auto;
+      min-height: 24px;
+      padding: 0;
+      border: 0;
+      text-align: right;
+    }
+    .tabela td[data-rotulo]::before {
+      content: attr(data-rotulo);
+      font-family: var(--font-sans);
+      font-weight: 400;
+      color: var(--color-texto-secundario);
+      font-size: 0.8125rem;
+      text-align: left;
+    }
+    .tabela td.principal {
+      justify-content: flex-start;
+      text-align: left;
+      font-weight: 500;
+    }
+  }
+}

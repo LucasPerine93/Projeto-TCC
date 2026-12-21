@@ -1,0 +1,56 @@
+/** Erro de API com o código estável que o servidor devolve em { error }. */
+export class ErroApi extends Error {
+  constructor(readonly status: number, readonly codigo: string, readonly detalhe?: unknown) {
+    super(codigo);
+  }
+}
+
+const MENSAGENS: Record<string, string> = {
+  INVALID_CREDENTIALS: 'E-mail ou senha não conferem.',
+  RATE_LIMITED: 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.',
+  UNAUTHENTICATED: 'Sua sessão terminou. Entre de novo para continuar.',
+  FORBIDDEN: 'Seu papel não tem acesso a esta informação.',
+  ORIGIN_REJECTED: 'Pedido recusado por segurança. Recarregue a página e tente de novo.',
+  ACTIONS_PENDING: 'Conclua ou cancele as ações pendentes antes de encerrar o incidente.',
+  EVENT_ALREADY_LINKED: 'Um dos eventos já pertence a outro incidente.',
+  INCIDENT_CLOSED: 'O incidente está encerrado. Reabra-o para fazer alterações.',
+  USER_UNKNOWN: 'O responsável escolhido não está mais ativo.',
+  EVENT_UNKNOWN: 'Um dos eventos não foi encontrado.',
+  PERIOD_INVALID: 'O início do período precisa ser anterior ao fim, em no máximo 92 dias.',
+  SCHEMA_INVALID: 'Algum campo está fora do formato esperado.',
+  NOT_FOUND: 'Não encontrado.',
+  INTERNAL_ERROR: 'O servidor não respondeu como esperado. Tente de novo em instantes.',
+  REDE: 'Sem conexão com o servidor. Confira se a API está no ar.',
+};
+
+export function mensagemErro(e: unknown): string {
+  if (e instanceof ErroApi) return MENSAGENS[e.codigo] ?? `Erro ${e.status} (${e.codigo}).`;
+  return MENSAGENS.REDE!;
+}
+
+export async function api<T>(caminho: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  const { json, headers, ...resto } = init;
+  let r: Response;
+  try {
+    r = await fetch(`/api/v1${caminho}`, {
+      credentials: 'same-origin',
+      ...resto,
+      headers: { Accept: 'application/json', ...(json !== undefined && { 'Content-Type': 'application/json' }), ...headers },
+      ...(json !== undefined && { body: JSON.stringify(json) }),
+    });
+  } catch {
+    throw new ErroApi(0, 'REDE');
+  }
+  if (r.status === 204) return undefined as T;
+  const corpo = await r.json().catch(() => null);
+  if (!r.ok) throw new ErroApi(r.status, corpo?.error ?? 'INTERNAL_ERROR', corpo?.detail);
+  return corpo as T;
+}
+
+/** Monta a query string a partir de um objeto, ignorando vazios. */
+export function consulta(params: Record<string, string | number | undefined | null>) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
+  const s = q.toString();
+  return s ? `?${s}` : '';
+}

@@ -4,22 +4,19 @@ import {
   type CodigoEpi,
 } from '@sst/contracts';
 import express, { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
-import type { z } from 'zod';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import type { Banco } from '../banco.ts';
 import { ErroHttp } from '../erros.ts';
+import type { Barramento } from '../tempo-real/barramento.ts';
+import { validar } from '../validar.ts';
+import { INCLUIR_RESUMO, resumoEvento } from '../portal/projecao.ts';
+import { saudeDispositivo } from '../portal/visao-geral.ts';
 import { autenticarDispositivo, conferirDeviceId } from './autenticacao.ts';
 import { ingerirLote } from './ingestao.ts';
 
 export type OpcoesBorda = { limitePorMinuto?: number };
 
-function validar<T extends z.ZodType>(schema: T, corpo: unknown): z.infer<T> {
-  const r = schema.safeParse(corpo);
-  if (!r.success) throw new ErroHttp(400, 'SCHEMA_INVALID', r.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })));
-  return r.data;
-}
-
-export function rotasBorda(banco: Banco, { limitePorMinuto = 600 }: OpcoesBorda = {}) {
+export function rotasBorda(banco: Banco, barramento: Barramento, { limitePorMinuto = 600 }: OpcoesBorda = {}) {
   const r = Router();
   // Limite por token (ou IP, sem token). Conta inclusive as tentativas com token inválido.
   r.use(rateLimit({
@@ -27,7 +24,7 @@ export function rotasBorda(banco: Banco, { limitePorMinuto = 600 }: OpcoesBorda 
     limit: limitePorMinuto,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    keyGenerator: (req) => createHash('sha256').update(req.get('authorization') ?? `ip:${req.ip}`).digest('hex'),
+    keyGenerator: (req) => createHash('sha256').update(req.get('authorization') ?? `ip:${ipKeyGenerator(req.ip ?? '')}`).digest('hex'),
     handler: (_req, res) => void res.status(429).json({ error: 'RATE_LIMITED' }),
   }));
   r.use(express.json({ limit: LIMITE_BYTES_POR_LOTE }));
@@ -45,6 +42,11 @@ export function rotasBorda(banco: Banco, { limitePorMinuto = 600 }: OpcoesBorda 
     req.log.info({ batchId: lote.batchId, requestId: resposta.requestId, aceitos: resposta.acceptedEventIds.length,
       duplicados: resposta.duplicateEventIds.length, rejeitados: resposta.rejectedEvents.length }, 'lote recebido');
     res.json(resposta);
+    // Depois do commit e da resposta: o portal só vê o que já está gravado.
+    if (resposta.acceptedEventIds.length) {
+      const novos = await banco.detectionEvent.findMany({ where: { eventId: { in: resposta.acceptedEventIds } }, include: INCLUIR_RESUMO, orderBy: { capturedAt: 'asc' } });
+      for (const e of novos) barramento.publicar({ tipo: 'evento', dados: resumoEvento(e) });
+    }
   });
 
   r.post('/telemetry', async (req, res) => {
@@ -54,6 +56,10 @@ export function rotasBorda(banco: Banco, { limitePorMinuto = 600 }: OpcoesBorda 
     // Chave (dispositivo, instante): reenviar a mesma leitura não duplica.
     const { count } = await banco.deviceMetric.createMany({ data: [{ deviceId, capturedAt: new Date(capturedAt), ...medidas }], skipDuplicates: true });
     res.json({ stored: count === 1, duplicate: count === 0 });
+    if (count === 1) {
+      const d = await banco.device.findUniqueOrThrow({ where: { id: deviceId } });
+      barramento.publicar({ tipo: 'dispositivo', dados: saudeDispositivo(d, { deviceId, capturedAt: new Date(capturedAt), ...medidas }) });
+    }
   });
 
   r.post('/heartbeat', async (req, res) => {

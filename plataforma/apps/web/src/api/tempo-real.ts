@@ -1,0 +1,53 @@
+import type { DispositivoSaude, EventoResumo, VisaoGeral } from '@sst/contracts';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { create } from 'zustand';
+import { chaves } from './consultas.ts';
+
+export type EstadoCanal = 'conectando' | 'ao-vivo' | 'reconectando';
+
+type TempoReal = {
+  canal: EstadoCanal;
+  /** Eventos chegados pelo canal desde a abertura da página, mais novos primeiro (até 50). */
+  chegados: EventoResumo[];
+  definirCanal: (c: EstadoCanal) => void;
+  receber: (e: EventoResumo) => void;
+};
+
+export const useTempoReal = create<TempoReal>((set) => ({
+  canal: 'conectando',
+  chegados: [],
+  definirCanal: (canal) => set({ canal }),
+  receber: (e) => set((s) => ({ chegados: [e, ...s.chegados.filter((x) => x.eventId !== e.eventId)].slice(0, 50) })),
+}));
+
+/** Abre o canal SSE uma vez, dentro do portal. O navegador reconecta sozinho. */
+export function useCanalTempoReal(ativo: boolean) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!ativo) return;
+    const { definirCanal, receber } = useTempoReal.getState();
+    const fonte = new EventSource('/api/v1/portal/tempo-real');
+    fonte.onopen = () => definirCanal('ao-vivo');
+    fonte.onerror = () => definirCanal('reconectando');
+    fonte.addEventListener('evento', (m) => {
+      const e = JSON.parse(m.data) as EventoResumo;
+      receber(e);
+      if (e.eventType !== 'EVENT_RESOLVED') qc.setQueryData<VisaoGeral>(chaves.visao, (v) => v && { ...v, recentes: [e, ...v.recentes.filter((x) => x.eventId !== e.eventId)].slice(0, 12) });
+    });
+    fonte.addEventListener('dispositivo', (m) => {
+      const d = JSON.parse(m.data) as DispositivoSaude;
+      const trocar = (lista: DispositivoSaude[]) => lista.map((x) => (x.id === d.id ? d : x));
+      qc.setQueryData<VisaoGeral>(chaves.visao, (v) => v && { ...v, dispositivos: trocar(v.dispositivos) });
+      qc.setQueryData<DispositivoSaude[]>(chaves.dispositivos, (l) => l && trocar(l));
+    });
+    fonte.addEventListener('incidente', () => {
+      void qc.invalidateQueries({ queryKey: ['incidentes'] });
+      void qc.invalidateQueries({ queryKey: ['incidente'] });
+    });
+    return () => {
+      fonte.close();
+      definirCanal('conectando');
+    };
+  }, [ativo, qc]);
+}

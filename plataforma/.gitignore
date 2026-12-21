@@ -6,3 +6,5 @@ apps/api/src/gerado/
 test-results/
 playwright-report/
 .jury/
+**/.impeccable/review/
+**/.impeccable/mocks/

@@ -19,9 +19,12 @@ O comando cria o `.env`, sobe o PostgreSQL (porta 5433), aplica migrações, car
 ```bash
 npm test
 npm run typecheck
+npm run e2e -w @sst/web   # portal no navegador (Playwright)
 ```
 
 Os testes da API precisam do Docker no ar e usam um banco separado. A comparação da homografia com o código da borda precisa de Python com numpy; sem ele, esse teste é pulado.
+
+O `e2e` sobe sozinho a API na porta 4010 (banco `sst_edge_test`), a web na 5180 e o simulador com controle na 4110, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-4/`. As portas de desenvolvimento ficam livres.
 
 ## Estado
 
@@ -29,13 +32,38 @@ Os testes da API precisam do Docker no ar e usam um banco separado. A comparaç�
 |---|---|
 | 1. Fundação | Concluída |
 | 2. Ingestão | Concluída |
-| 3. Simulador da borda | Pronta para revisão |
-| 4. Portal núcleo | Pendente |
+| 3. Simulador da borda | Concluída |
+| 4. Portal núcleo | Pronta para revisão |
 | 5. Portal 3D | Pendente |
 | 6. Site | Pendente |
 | 7. Demonstração | Pendente |
 
-A página atual da web é técnica e provisória: nenhuma tela é desenhada antes da aprovação do [DESIGN.md](DESIGN.md).
+A página inicial em `/` é provisória; o site é a Fase 6.
+
+## Portal
+
+Em `http://localhost:5173/app`. Entre com um dos usuários de `.env.example`.
+
+| Tela | Rota | Operador | Técnico SST | Admin |
+|---|---|---|---|---|
+| Visão geral | `/app` | sim | sim | sim |
+| Linha do tempo e evento | `/app/eventos`, `/app/eventos/:id` | sim, sem evidência | sim | sim |
+| Incidentes e ações corretivas | `/app/incidentes` | não | sim | sim |
+| Indicadores | `/app/indicadores` | sim | sim | sim |
+| Relatórios PDF e CSV | `/app/relatorios` | não | sim | sim |
+| Auditoria | `/app/auditoria` | não | não | sim |
+
+A permissão é decidida na API; o menu só esconde o que a API recusaria. A evidência (hash e metadados, nunca imagem) é consultada sob demanda, e toda consulta ou tentativa negada vai para a auditoria. A tela atualiza ao vivo por SSE (`/api/v1/portal/tempo-real`).
+
+Na linha do tempo, marque eventos e use **Abrir incidente**. No incidente, registre ações corretivas; ele só encerra quando nenhuma ação está pendente. Um evento pode ser marcado como **detecção incorreta**, com motivo, sem ser apagado.
+
+Indicadores (definições em [docs/DECISOES.md](docs/DECISOES.md), D-23):
+
+- **TC** = amostras conformes ÷ (amostras − indeterminadas).
+- **Ocorrências** = EPI exigido não detectado + entrada em zona de risco + não foi possível verificar.
+- **Por hora observada** = ocorrências ÷ horas em que a placa enviou janelas de observação.
+
+Tudo o que vem do simulador aparece com o selo **dados simulados**, inclusive no PDF.
 
 ## Simulador da borda
 
@@ -76,6 +104,10 @@ Todas as rotas exigem `Authorization: Bearer <token-do-dispositivo>`, e o `devic
 Respostas de erro: `401 DEVICE_UNAUTHORIZED`, `403 DEVICE_MISMATCH`, `400 SCHEMA_INVALID` ou `INVALID_JSON`, `413 BATCH_TOO_LARGE` ou `PAYLOAD_TOO_LARGE`, `422 ZONE_UNKNOWN`, `429 RATE_LIMITED` e `503` em falha interna. Em qualquer erro, a borda deve manter os eventos pendentes.
 
 Para receber a placa real pela rede local, defina `API_HOST=0.0.0.0` no `.env`. A comunicação é HTTP sem TLS; use só em rede local confiável.
+
+## API do portal
+
+Sessão em cookie `sst_sessao` (httpOnly, SameSite=Strict, 12 h). Rotas em `/api/v1/auth` (`login`, `logout`, `me`) e `/api/v1/portal` (`visao-geral`, `dispositivos`, `planta`, `eventos`, `incidentes`, `acoes`, `usuarios`, `indicadores`, `relatorios/eventos.csv`, `relatorios/periodo.pdf`, `auditoria`, `tempo-real`). Erros: `401 UNAUTHENTICATED` ou `INVALID_CREDENTIALS`, `403 FORBIDDEN` ou `ORIGIN_REJECTED`, `409 EVENT_ALREADY_LINKED`, `ACTIONS_PENDING` ou `INCIDENT_CLOSED`, `422 EVENT_UNKNOWN` ou `USER_UNKNOWN`, `429 RATE_LIMITED`.
 
 ## Documentos
 

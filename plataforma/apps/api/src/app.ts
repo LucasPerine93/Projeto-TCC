@@ -5,10 +5,23 @@ import { pinoHttp } from 'pino-http';
 import type { Banco } from './banco.ts';
 import { rotasBorda, type OpcoesBorda } from './edge/rotas.ts';
 import { ErroHttp } from './erros.ts';
+import { rotasAuth } from './portal/auth.ts';
+import { rotasPortal } from './portal/rotas.ts';
+import { Barramento } from './tempo-real/barramento.ts';
 
-export type OpcoesApp = { banco: Banco; log: Logger; borda?: OpcoesBorda };
+export type OpcoesApp = {
+  banco: Banco;
+  log: Logger;
+  borda?: OpcoesBorda;
+  barramento?: Barramento;
+  /** Origens aceitas em pedidos do portal que alteram estado. Padrão: WEB_ORIGIN. */
+  origens?: readonly string[];
+  tentativasLogin?: number;
+  pulsoSseMs?: number;
+};
 
-export function criarApp({ banco, log, borda }: OpcoesApp) {
+export function criarApp({ banco, log, borda, barramento = new Barramento(), origens, tentativasLogin, pulsoSseMs }: OpcoesApp) {
+  const origensPortal = origens ?? [process.env.WEB_ORIGIN ?? 'http://localhost:5173'];
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -24,7 +37,9 @@ export function criarApp({ banco, log, borda }: OpcoesApp) {
       res.status(503).json({ status: 'degraded', database: 'unavailable' });
     }
   });
-  app.use('/api/v1/edge', rotasBorda(banco, borda));
+  app.use('/api/v1/edge', rotasBorda(banco, barramento, borda));
+  app.use('/api/v1/auth', rotasAuth(banco, { origens: origensPortal, ...(tentativasLogin && { tentativasLogin }) }));
+  app.use('/api/v1/portal', rotasPortal(banco, barramento, { origens: origensPortal, ...(pulsoSseMs && { pulsoSseMs }) }));
 
   app.use((_req, res) => void res.status(404).json({ error: 'NOT_FOUND' }));
   const tratarErro: ErrorRequestHandler = (erro, req, res, _next) => {

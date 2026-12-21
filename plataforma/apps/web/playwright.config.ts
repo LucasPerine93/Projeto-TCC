@@ -1,0 +1,46 @@
+import os from 'node:os';
+import path from 'node:path';
+import { defineConfig, devices } from '@playwright/test';
+import '@sst/api/ambiente';
+
+// Portas próprias, para não colidir com "npm run dev". A API usa o banco de teste.
+const API = 4010;
+const WEB = 5180;
+const origem = `http://localhost:${WEB}`;
+const banco = process.env.TEST_DATABASE_URL!;
+
+export default defineConfig({
+  testDir: './e2e',
+  globalSetup: './e2e/preparar.ts',
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  timeout: 60_000,
+  reporter: [['list']],
+  use: { baseURL: origem, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', trace: 'retain-on-failure', colorScheme: 'dark' },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--lang=pt-BR'] } } }],
+  webServer: [
+    {
+      command: 'node --import tsx ../api/src/servidor.ts',
+      url: `http://127.0.0.1:${API}/api/v1/health`,
+      env: { DATABASE_URL: banco, API_PORT: String(API), API_HOST: '127.0.0.1', WEB_ORIGIN: origem, LOG_LEVEL: 'warn' },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: `npx vite --port ${WEB} --strictPort`,
+      url: origem,
+      env: { API_PORT: String(API) },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      // A placa simulada ao vivo, contra a mesma API: o portal recebe eventos pelo canal SSE durante os testes.
+      command: 'node --import tsx ../edge-sim/src/principal.ts',
+      url: 'http://127.0.0.1:4110/estado',
+      env: { SIM_API: `http://127.0.0.1:${API}`, SIM_CONTROL_PORT: '4110', SIM_DATA_DIR: path.join(os.tmpdir(), `sst-e2e-sim-${Date.now()}`) },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
+});
