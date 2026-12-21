@@ -1,20 +1,15 @@
 import { pino } from 'pino';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { semear } from '../prisma/seed.ts';
 import { exigir } from '../src/ambiente.ts';
 import { criarApp } from '../src/app.ts';
 import { criarBanco } from '../src/banco.ts';
 import { conferirSenha, hashToken } from '../src/cripto.ts';
+import { banco, bancoLimpo, criarAppTeste } from './auxiliar.ts';
 
-const banco = criarBanco(exigir('TEST_DATABASE_URL'));
-const app = criarApp({ banco, log: pino({ level: 'silent' }) });
-
-beforeAll(async () => {
-  await banco.$executeRaw`TRUNCATE "Site", "User", "EpiType" CASCADE`;
-  await semear(banco);
-});
-afterAll(() => banco.$disconnect());
+const app = criarAppTeste();
+beforeAll(bancoLimpo);
 
 describe('seed', () => {
   it('cria um site, uma área, três zonas com regras e um usuário por papel', async () => {

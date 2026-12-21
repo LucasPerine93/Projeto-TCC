@@ -15,6 +15,9 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 | D-09 | `Zone.restricted` separado da severidade | A Figura 7 distingue "EPI em zona" de "zona de risco" | Tabela 13: acrescentar o campo |
 | D-10 | Mesmo `eventId` vindo de outro dispositivo é `EVENT_ID_CONFLICT` | Não pode ser confirmado como duplicata, ou a borda descartaria um evento não salvo | 3.6.3: listar os motivos de rejeição |
 | D-11 | Limite de 100 eventos e 256 KB por lote | Valor inicial de engenharia, **não** otimizado por ensaio | 3.6.2: tamanho do lote |
+| D-13 | Observações são aceitas por lote inteiro (422 `ZONE_UNKNOWN` se alguma zona não existir) e regravadas pela chave dispositivo + zona + versão + janela | Aceitar parte de uma janela distorceria o denominador; o reenvio substitui em vez de somar | 3.6.3: descrever a rota |
+| D-14 | Erro inesperado no servidor responde 503, nunca 200 parcial | A borda trata 5xx como falha transitória e mantém tudo pendente | 3.6.2: classificação de falhas |
+| D-15 | Token da placa: Bearer, guardado como SHA-256, com limite de 600 requisições por minuto por token. A API escuta só em 127.0.0.1, salvo `API_HOST` | Credencial separada da senha do painel local (3.6.9). Sem TLS na rede local: limitação a declarar | 3.6.9 e 5.1.4 |
 | D-12 | Homografia da plataforma resolvida com h33 = 1 por eliminação de Gauss | Com quatro pontos equivale à SVD da borda; um teste compara os dois resultados | Nenhum |
 
 ## Pendentes de validação pela dupla

@@ -6,13 +6,14 @@ import { criarBanco } from './banco.ts';
 const log = pino({ level: process.env.LOG_LEVEL ?? 'info' });
 const banco = criarBanco(exigir('DATABASE_URL'));
 const porta = Number(process.env.API_PORT ?? 4000);
-// Só na própria máquina. Abrir para a rede local (placa real) será uma opção explícita na Fase 2.
-const servidor = criarApp({ banco, log }).listen(porta, '127.0.0.1', (erro?: Error) => {
+// Padrão: só esta máquina. Para receber a placa real pela rede local, defina API_HOST=0.0.0.0.
+const host = process.env.API_HOST ?? '127.0.0.1';
+const servidor = criarApp({ banco, log }).listen(porta, host, (erro?: Error) => {
   if (erro) {
     log.fatal({ erro }, `não foi possível abrir a porta ${porta}`);
     process.exit(1);
   }
-  log.info(`API em http://127.0.0.1:${porta}`);
+  log.info(`API em http://${host}:${porta}`);
 });
 
 for (const sinal of ['SIGINT', 'SIGTERM'] as const) {

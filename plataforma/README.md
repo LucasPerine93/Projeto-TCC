@@ -27,8 +27,8 @@ Os testes da API precisam do Docker no ar e usam um banco separado. A comparaç�
 
 | Fase | Situação |
 |---|---|
-| 1. Fundação | Pronta para revisão |
-| 2. Ingestão | Pendente |
+| 1. Fundação | Concluída |
+| 2. Ingestão | Pronta para revisão |
 | 3. Simulador da borda | Pendente |
 | 4. Portal núcleo | Pendente |
 | 5. Portal 3D | Pendente |
@@ -36,6 +36,23 @@ Os testes da API precisam do Docker no ar e usam um banco separado. A comparaç�
 | 7. Demonstração | Pendente |
 
 A página atual da web é técnica e provisória: nenhuma tela é desenhada antes da aprovação do [DESIGN.md](DESIGN.md).
+
+## API da borda
+
+Todas as rotas exigem `Authorization: Bearer <token-do-dispositivo>`, e o `deviceId` do corpo precisa ser o do token.
+
+| Rota | O que faz | Repetir a chamada |
+|---|---|---|
+| `POST /api/v1/edge/events/batch` | Até 100 eventos e 256 KB. Responde `acceptedEventIds`, `duplicateEventIds` e `rejectedEvents` | Não cria linha nova |
+| `POST /api/v1/edge/telemetry` | CPU, temperatura, RAM, disco, FPS e fila da Outbox | Não duplica (chave: instante) |
+| `POST /api/v1/edge/heartbeat` | Marca a placa como vista e devolve a hora do servidor | — |
+| `GET /api/v1/edge/config` | Zonas vigentes, regras, piso e `configVersion` | — |
+| `POST /api/v1/edge/observations` | Agregados por janela, denominador da conformidade | Substitui a janela |
+| `POST /api/v1/edge/tracks` | Posições temporárias sem identidade | Não duplica |
+
+Respostas de erro: `401 DEVICE_UNAUTHORIZED`, `403 DEVICE_MISMATCH`, `400 SCHEMA_INVALID` ou `INVALID_JSON`, `413 BATCH_TOO_LARGE` ou `PAYLOAD_TOO_LARGE`, `422 ZONE_UNKNOWN`, `429 RATE_LIMITED` e `503` em falha interna. Em qualquer erro, a borda deve manter os eventos pendentes.
+
+Para receber a placa real pela rede local, defina `API_HOST=0.0.0.0` no `.env`. A comunicação é HTTP sem TLS; use só em rede local confiável.
 
 ## Documentos
 

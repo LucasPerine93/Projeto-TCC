@@ -3,10 +3,15 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import type { Banco } from './banco.ts';
+import { rotasBorda, type OpcoesBorda } from './edge/rotas.ts';
+import { ErroHttp } from './erros.ts';
 
-export function criarApp({ banco, log }: { banco: Banco; log: Logger }) {
+export type OpcoesApp = { banco: Banco; log: Logger; borda?: OpcoesBorda };
+
+export function criarApp({ banco, log, borda }: OpcoesApp) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 'loopback');
   app.use(pinoHttp({ logger: log, redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'] }));
   app.use(helmet());
 
@@ -19,11 +24,20 @@ export function criarApp({ banco, log }: { banco: Banco; log: Logger }) {
       res.status(503).json({ status: 'degraded', database: 'unavailable' });
     }
   });
+  app.use('/api/v1/edge', rotasBorda(banco, borda));
 
   app.use((_req, res) => void res.status(404).json({ error: 'NOT_FOUND' }));
-  const tratarErro: ErrorRequestHandler = (erro, _req, res, _next) => {
-    log.error({ erro }, 'erro não tratado');
-    res.status(500).json({ error: 'INTERNAL_ERROR' });
+  const tratarErro: ErrorRequestHandler = (erro, req, res, _next) => {
+    if (erro instanceof ErroHttp) {
+      res.status(erro.status).json({ error: erro.codigo, ...(erro.detalhe !== undefined && { detail: erro.detalhe }) });
+      return;
+    }
+    // Erros do body-parser: corpo grande demais ou JSON malformado. Nada foi gravado.
+    if (erro?.type === 'entity.too.large') return void res.status(413).json({ error: 'PAYLOAD_TOO_LARGE' });
+    if (erro?.type === 'entity.parse.failed') return void res.status(400).json({ error: 'INVALID_JSON' });
+    req.log.error({ erro }, 'erro não tratado');
+    // 503: a borda trata como falha transitória e mantém tudo pendente para reenviar.
+    res.status(503).json({ error: 'INTERNAL_ERROR' });
   };
   app.use(tratarErro);
   return app;
