@@ -1,0 +1,509 @@
+7767517
+507 627
+Input                    in0                      0 1 in0
+Permute                  permute_157              1 1 in0 1 0=4
+Convolution              padconv_0                1 1 1 2 0=32 1=3 11=3 12=1 13=2 14=0 15=1 16=1 2=1 3=2 4=0 5=1 6=864
+Split                    splitncnn_0              1 2 2 3 4
+Sigmoid                  sigmoid_80               1 1 4 5
+BinaryOp                 mul_0                    2 1 3 5 6 0=2
+BinaryOp                 min_1                    1 1 6 7 0=5 1=1 2=6.0
+Convolution              padconv_1                1 1 7 8 0=64 1=3 11=3 12=1 13=2 14=0 15=1 16=1 2=1 3=2 4=0 5=1 6=18432
+Split                    splitncnn_1              1 2 8 9 10
+Sigmoid                  sigmoid_81               1 1 10 11
+BinaryOp                 mul_2                    2 1 9 11 12 0=2
+BinaryOp                 min_3                    1 1 12 13 0=5 1=1 2=6.0
+Convolution              conv_2                   1 1 13 14 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=4096
+Split                    splitncnn_2              1 2 14 15 16
+Sigmoid                  sigmoid_82               1 1 16 17
+BinaryOp                 mul_4                    2 1 15 17 18 0=2
+BinaryOp                 min_5                    1 1 18 19 0=5 1=1 2=6.0
+Permute                  permute_158              1 1 19 20 0=3
+Slice                    split_0                  1 2 20 21 22 -23300=2,32,32 1=2
+Permute                  permute_159              1 1 22 23 0=4
+Split                    splitncnn_3              1 3 23 24 25 26
+Convolution              conv_3                   1 1 26 27 0=32 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=9216
+Split                    splitncnn_4              1 2 27 28 29
+Sigmoid                  sigmoid_83               1 1 29 30
+BinaryOp                 mul_6                    2 1 28 30 31 0=2
+BinaryOp                 min_7                    1 1 31 32 0=5 1=1 2=6.0
+Convolution              conv_4                   1 1 32 33 0=32 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=9216
+Split                    splitncnn_5              1 2 33 34 35
+Sigmoid                  sigmoid_84               1 1 35 36
+BinaryOp                 mul_8                    2 1 34 36 37 0=2
+BinaryOp                 min_9                    1 1 37 38 0=5 1=1 2=6.0
+BinaryOp                 add_10                   2 1 25 38 39 0=0
+Permute                  permute_160              1 1 21 40 0=4
+Concat                   cat_0                    3 1 40 24 39 41 0=0
+Convolution              conv_5                   1 1 41 42 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=6144
+Split                    splitncnn_6              1 2 42 43 44
+Sigmoid                  sigmoid_85               1 1 44 45
+BinaryOp                 mul_11                   2 1 43 45 46 0=2
+BinaryOp                 min_12                   1 1 46 47 0=5 1=1 2=6.0
+Convolution              padconv_2                1 1 47 48 0=128 1=3 11=3 12=1 13=2 14=0 15=1 16=1 2=1 3=2 4=0 5=1 6=73728
+Split                    splitncnn_7              1 2 48 49 50
+Sigmoid                  sigmoid_86               1 1 50 51
+BinaryOp                 mul_13                   2 1 49 51 52 0=2
+BinaryOp                 min_14                   1 1 52 53 0=5 1=1 2=6.0
+Convolution              conv_7                   1 1 53 54 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=16384
+Split                    splitncnn_8              1 2 54 55 56
+Sigmoid                  sigmoid_87               1 1 56 57
+BinaryOp                 mul_15                   2 1 55 57 58 0=2
+BinaryOp                 min_16                   1 1 58 59 0=5 1=1 2=6.0
+Permute                  permute_161              1 1 59 60 0=3
+Slice                    split_1                  1 2 60 61 62 -23300=2,64,64 1=2
+Permute                  permute_162              1 1 62 63 0=4
+Split                    splitncnn_9              1 3 63 64 65 66
+Convolution              conv_8                   1 1 66 67 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=36864
+Split                    splitncnn_10             1 2 67 68 69
+Sigmoid                  sigmoid_88               1 1 69 70
+BinaryOp                 mul_17                   2 1 68 70 71 0=2
+BinaryOp                 min_18                   1 1 71 72 0=5 1=1 2=6.0
+Convolution              conv_9                   1 1 72 73 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=36864
+Split                    splitncnn_11             1 2 73 74 75
+Sigmoid                  sigmoid_89               1 1 75 76
+BinaryOp                 mul_19                   2 1 74 76 77 0=2
+BinaryOp                 min_20                   1 1 77 78 0=5 1=1 2=6.0
+BinaryOp                 add_21                   2 1 65 78 79 0=0
+Split                    splitncnn_12             1 3 79 80 81 82
+Convolution              conv_10                  1 1 82 83 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=36864
+Split                    splitncnn_13             1 2 83 84 85
+Sigmoid                  sigmoid_90               1 1 85 86
+BinaryOp                 mul_22                   2 1 84 86 87 0=2
+BinaryOp                 min_23                   1 1 87 88 0=5 1=1 2=6.0
+Convolution              conv_11                  1 1 88 89 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=36864
+Split                    splitncnn_14             1 2 89 90 91
+Sigmoid                  sigmoid_91               1 1 91 92
+BinaryOp                 mul_24                   2 1 90 92 93 0=2
+BinaryOp                 min_25                   1 1 93 94 0=5 1=1 2=6.0
+BinaryOp                 add_26                   2 1 81 94 95 0=0
+Permute                  permute_163              1 1 61 96 0=4
+Concat                   cat_1                    4 1 96 64 80 95 97 0=0
+Convolution              conv_12                  1 1 97 98 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=32768
+Split                    splitncnn_15             1 2 98 99 100
+Sigmoid                  sigmoid_92               1 1 100 101
+BinaryOp                 mul_27                   2 1 99 101 102 0=2
+BinaryOp                 min_28                   1 1 102 103 0=5 1=1 2=6.0
+Split                    splitncnn_16             1 2 103 104 105
+Convolution              conv_13                  1 1 105 106 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=32768
+Split                    splitncnn_17             1 2 106 107 108
+Sigmoid                  sigmoid_93               1 1 108 109
+BinaryOp                 mul_29                   2 1 107 109 110 0=2
+BinaryOp                 min_30                   1 1 110 111 0=5 1=1 2=6.0
+ConvolutionDepthWise     padconvdw_0              1 1 111 112 0=256 1=3 11=3 12=1 13=2 14=0 15=1 16=1 2=1 3=2 4=0 5=1 6=2304 7=256
+Convolution              conv_14                  1 1 112 113 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=65536
+Split                    splitncnn_18             1 2 113 114 115
+Sigmoid                  sigmoid_94               1 1 115 116
+BinaryOp                 mul_31                   2 1 114 116 117 0=2
+BinaryOp                 min_32                   1 1 117 118 0=5 1=1 2=6.0
+Permute                  permute_164              1 1 118 119 0=3
+Slice                    split_2                  1 2 119 120 121 -23300=2,128,128 1=2
+Permute                  permute_165              1 1 121 122 0=4
+Split                    splitncnn_19             1 3 122 123 124 125
+Convolution              conv_15                  1 1 125 126 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=147456
+Split                    splitncnn_20             1 2 126 127 128
+Sigmoid                  sigmoid_95               1 1 128 129
+BinaryOp                 mul_33                   2 1 127 129 130 0=2
+BinaryOp                 min_34                   1 1 130 131 0=5 1=1 2=6.0
+Convolution              conv_16                  1 1 131 132 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=147456
+Split                    splitncnn_21             1 2 132 133 134
+Sigmoid                  sigmoid_96               1 1 134 135
+BinaryOp                 mul_35                   2 1 133 135 136 0=2
+BinaryOp                 min_36                   1 1 136 137 0=5 1=1 2=6.0
+BinaryOp                 add_37                   2 1 124 137 138 0=0
+Split                    splitncnn_22             1 3 138 139 140 141
+Convolution              conv_17                  1 1 141 142 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=147456
+Split                    splitncnn_23             1 2 142 143 144
+Sigmoid                  sigmoid_97               1 1 144 145
+BinaryOp                 mul_38                   2 1 143 145 146 0=2
+BinaryOp                 min_39                   1 1 146 147 0=5 1=1 2=6.0
+Convolution              conv_18                  1 1 147 148 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=147456
+Split                    splitncnn_24             1 2 148 149 150
+Sigmoid                  sigmoid_98               1 1 150 151
+BinaryOp                 mul_40                   2 1 149 151 152 0=2
+BinaryOp                 min_41                   1 1 152 153 0=5 1=1 2=6.0
+BinaryOp                 add_42                   2 1 140 153 154 0=0
+Permute                  permute_166              1 1 120 155 0=4
+Concat                   cat_2                    4 1 155 123 139 154 156 0=0
+Convolution              conv_19                  1 1 156 157 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=131072
+Split                    splitncnn_25             1 2 157 158 159
+Sigmoid                  sigmoid_99               1 1 159 160
+BinaryOp                 mul_43                   2 1 158 160 161 0=2
+BinaryOp                 min_44                   1 1 161 162 0=5 1=1 2=6.0
+Split                    splitncnn_26             1 2 162 163 164
+Convolution              conv_20                  1 1 164 165 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=131072
+Split                    splitncnn_27             1 2 165 166 167
+Sigmoid                  sigmoid_100              1 1 167 168
+BinaryOp                 mul_45                   2 1 166 168 169 0=2
+BinaryOp                 min_46                   1 1 169 170 0=5 1=1 2=6.0
+ConvolutionDepthWise     padconvdw_1              1 1 170 171 0=512 1=3 11=3 12=1 13=2 14=0 15=1 16=1 2=1 3=2 4=0 5=1 6=4608 7=512
+Convolution              conv_21                  1 1 171 172 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=262144
+Split                    splitncnn_28             1 2 172 173 174
+Sigmoid                  sigmoid_101              1 1 174 175
+BinaryOp                 mul_47                   2 1 173 175 176 0=2
+BinaryOp                 min_48                   1 1 176 177 0=5 1=1 2=6.0
+Permute                  permute_167              1 1 177 178 0=3
+Slice                    split_3                  1 2 178 179 180 -23300=2,256,256 1=2
+Permute                  permute_168              1 1 180 181 0=4
+Split                    splitncnn_29             1 3 181 182 183 184
+ConvolutionDepthWise     convdw_212               1 1 184 185 0=256 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=2304 7=256
+Split                    splitncnn_30             1 2 185 186 187
+Sigmoid                  sigmoid_102              1 1 187 188
+BinaryOp                 mul_49                   2 1 186 188 189 0=2
+BinaryOp                 min_50                   1 1 189 190 0=5 1=1 2=6.0
+Convolution              conv_22                  1 1 190 191 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=131072
+Split                    splitncnn_31             1 2 191 192 193
+Sigmoid                  sigmoid_103              1 1 193 194
+BinaryOp                 mul_51                   2 1 192 194 195 0=2
+BinaryOp                 min_52                   1 1 195 196 0=5 1=1 2=6.0
+ConvolutionDepthWise     convdw_213               1 1 196 197 0=512 1=7 11=7 12=1 13=1 14=3 2=1 3=1 4=3 5=1 6=25088 7=512
+Split                    splitncnn_32             1 2 197 198 199
+Sigmoid                  sigmoid_104              1 1 199 200
+BinaryOp                 mul_53                   2 1 198 200 201 0=2
+BinaryOp                 min_54                   1 1 201 202 0=5 1=1 2=6.0
+Convolution              conv_23                  1 1 202 203 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=131072
+Split                    splitncnn_33             1 2 203 204 205
+Sigmoid                  sigmoid_105              1 1 205 206
+BinaryOp                 mul_55                   2 1 204 206 207 0=2
+BinaryOp                 min_56                   1 1 207 208 0=5 1=1 2=6.0
+ConvolutionDepthWise     convdw_214               1 1 208 209 0=256 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=2304 7=256
+Split                    splitncnn_34             1 2 209 210 211
+Sigmoid                  sigmoid_106              1 1 211 212
+BinaryOp                 mul_57                   2 1 210 212 213 0=2
+BinaryOp                 min_58                   1 1 213 214 0=5 1=1 2=6.0
+BinaryOp                 add_59                   2 1 214 183 215 0=0
+Permute                  permute_169              1 1 179 216 0=4
+Concat                   cat_3                    3 1 216 182 215 217 0=0
+Convolution              conv_24                  1 1 217 218 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=393216
+Split                    splitncnn_35             1 2 218 219 220
+Sigmoid                  sigmoid_107              1 1 220 221
+BinaryOp                 mul_60                   2 1 219 221 222 0=2
+BinaryOp                 min_61                   1 1 222 223 0=5 1=1 2=6.0
+Convolution              conv_25                  1 1 223 224 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=131072
+Split                    splitncnn_36             1 2 224 225 226
+Sigmoid                  sigmoid_108              1 1 226 227
+BinaryOp                 mul_62                   2 1 225 227 228 0=2
+BinaryOp                 min_63                   1 1 228 229 0=5 1=1 2=6.0
+Split                    splitncnn_37             1 2 229 230 231
+Pooling                  maxpool2d_70             1 1 231 232 0=0 1=5 11=5 12=1 13=2 2=1 3=2 5=1
+Split                    splitncnn_38             1 2 232 233 234
+Pooling                  maxpool2d_71             1 1 234 235 0=0 1=5 11=5 12=1 13=2 2=1 3=2 5=1
+Split                    splitncnn_39             1 2 235 236 237
+Pooling                  maxpool2d_72             1 1 237 238 0=0 1=5 11=5 12=1 13=2 2=1 3=2 5=1
+Concat                   cat_4                    4 1 230 233 236 238 239 0=0
+Convolution              conv_26                  1 1 239 240 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=524288
+Split                    splitncnn_40             1 2 240 241 242
+Sigmoid                  sigmoid_109              1 1 242 243
+BinaryOp                 mul_64                   2 1 241 243 244 0=2
+BinaryOp                 min_65                   1 1 244 245 0=5 1=1 2=6.0
+Convolution              conv_27                  1 1 245 246 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=262144
+Split                    splitncnn_41             1 2 246 247 248
+Sigmoid                  sigmoid_110              1 1 248 249
+BinaryOp                 mul_66                   2 1 247 249 250 0=2
+BinaryOp                 min_67                   1 1 250 251 0=5 1=1 2=6.0
+Permute                  permute_170              1 1 251 252 0=3
+Slice                    split_4                  1 2 252 253 254 -23300=2,256,256 1=2
+Permute                  permute_171              1 1 254 255 0=4
+Split                    splitncnn_42             1 2 255 256 257
+Convolution              conv_28                  1 1 257 258 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=131072
+Permute                  permute_172              1 1 258 259 0=3
+Reshape                  reshape_198              1 1 259 260 0=256 1=2 2=100
+Slice                    split_5                  1 3 260 261 262 263 -23300=3,64,64,128 1=2
+Permute                  permute_173              1 1 263 264 0=3
+Permute                  permute_174              1 1 262 265 0=3
+Permute                  permute_175              1 1 261 266 0=2
+MatMul                   matmul_207               2 1 266 265 267
+BinaryOp                 mul_68                   1 1 267 268 0=2 1=1 2=0.125
+Softmax                  softmax_155              1 1 268 269 0=2 1=1
+MatMul                   matmultransb_0           2 1 264 269 270 0=1
+Permute                  permute_177              1 1 270 271 0=4
+Reshape                  reshape_199              1 1 271 272 0=256 1=10 2=10
+Permute                  permute_178              1 1 272 273 0=4
+Split                    splitncnn_43             1 2 273 274 275
+ConvolutionDepthWise     convdw_215               1 1 275 276 0=256 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=2304 7=256
+BinaryOp                 add_69                   2 1 274 276 277 0=0
+BinaryOp                 add_70                   2 1 256 277 278 0=0
+Split                    splitncnn_44             1 2 278 279 280
+Convolution              conv_29                  1 1 280 281 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=131072
+Split                    splitncnn_45             1 2 281 282 283
+Sigmoid                  sigmoid_111              1 1 283 284
+BinaryOp                 mul_71                   2 1 282 284 285 0=2
+BinaryOp                 min_72                   1 1 285 286 0=5 1=1 2=6.0
+Convolution              conv_30                  1 1 286 287 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=131072
+BinaryOp                 add_73                   2 1 279 287 288 0=0
+Permute                  permute_179              1 1 253 289 0=4
+Concat                   cat_5                    2 1 289 288 290 0=0
+Convolution              conv_31                  1 1 290 291 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=262144
+Split                    splitncnn_46             1 2 291 292 293
+Sigmoid                  sigmoid_112              1 1 293 294
+BinaryOp                 mul_74                   2 1 292 294 295 0=2
+BinaryOp                 min_75                   1 1 295 296 0=5 1=1 2=6.0
+Split                    splitncnn_47             1 2 296 297 298
+Interp                   interpolate_68           1 1 298 299 0=2 1=2.0 2=2.0 6=0
+Concat                   cat_6                    2 1 299 163 300 0=0
+Convolution              conv_32                  1 1 300 301 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=196608
+Split                    splitncnn_48             1 2 301 302 303
+Sigmoid                  sigmoid_113              1 1 303 304
+BinaryOp                 mul_76                   2 1 302 304 305 0=2
+BinaryOp                 min_77                   1 1 305 306 0=5 1=1 2=6.0
+Permute                  permute_180              1 1 306 307 0=3
+Slice                    split_6                  1 2 307 308 309 -23300=2,128,128 1=2
+Permute                  permute_181              1 1 309 310 0=4
+Split                    splitncnn_49             1 3 310 311 312 313
+Convolution              conv_33                  1 1 313 314 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=147456
+Split                    splitncnn_50             1 2 314 315 316
+Sigmoid                  sigmoid_114              1 1 316 317
+BinaryOp                 mul_78                   2 1 315 317 318 0=2
+BinaryOp                 min_79                   1 1 318 319 0=5 1=1 2=6.0
+Convolution              conv_34                  1 1 319 320 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=147456
+Split                    splitncnn_51             1 2 320 321 322
+Sigmoid                  sigmoid_115              1 1 322 323
+BinaryOp                 mul_80                   2 1 321 323 324 0=2
+BinaryOp                 min_81                   1 1 324 325 0=5 1=1 2=6.0
+BinaryOp                 add_82                   2 1 312 325 326 0=0
+Permute                  permute_182              1 1 308 327 0=4
+Concat                   cat_7                    3 1 327 311 326 328 0=0
+Convolution              conv_35                  1 1 328 329 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=98304
+Split                    splitncnn_52             1 2 329 330 331
+Sigmoid                  sigmoid_116              1 1 331 332
+BinaryOp                 mul_83                   2 1 330 332 333 0=2
+BinaryOp                 min_84                   1 1 333 334 0=5 1=1 2=6.0
+Split                    splitncnn_53             1 2 334 335 336
+Interp                   interpolate_69           1 1 336 337 0=2 1=2.0 2=2.0 6=0
+Concat                   cat_8                    2 1 337 104 338 0=0
+Convolution              conv_36                  1 1 338 339 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=49152
+Split                    splitncnn_54             1 2 339 340 341
+Sigmoid                  sigmoid_117              1 1 341 342
+BinaryOp                 mul_85                   2 1 340 342 343 0=2
+BinaryOp                 min_86                   1 1 343 344 0=5 1=1 2=6.0
+Permute                  permute_183              1 1 344 345 0=3
+Slice                    split_7                  1 2 345 346 347 -23300=2,64,64 1=2
+Permute                  permute_184              1 1 347 348 0=4
+Split                    splitncnn_55             1 3 348 349 350 351
+Convolution              conv_37                  1 1 351 352 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=36864
+Split                    splitncnn_56             1 2 352 353 354
+Sigmoid                  sigmoid_118              1 1 354 355
+BinaryOp                 mul_87                   2 1 353 355 356 0=2
+BinaryOp                 min_88                   1 1 356 357 0=5 1=1 2=6.0
+Convolution              conv_38                  1 1 357 358 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=36864
+Split                    splitncnn_57             1 2 358 359 360
+Sigmoid                  sigmoid_119              1 1 360 361
+BinaryOp                 mul_89                   2 1 359 361 362 0=2
+BinaryOp                 min_90                   1 1 362 363 0=5 1=1 2=6.0
+BinaryOp                 add_91                   2 1 350 363 364 0=0
+Permute                  permute_185              1 1 346 365 0=4
+Concat                   cat_9                    3 1 365 349 364 366 0=0
+Convolution              conv_39                  1 1 366 367 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=24576
+Split                    splitncnn_58             1 2 367 368 369
+Sigmoid                  sigmoid_120              1 1 369 370
+BinaryOp                 mul_92                   2 1 368 370 371 0=2
+BinaryOp                 min_93                   1 1 371 372 0=5 1=1 2=6.0
+Split                    splitncnn_59             1 3 372 373 374 375
+Convolution              padconv_3                1 1 374 376 0=128 1=3 11=3 12=1 13=2 14=0 15=1 16=1 2=1 3=2 4=0 5=1 6=147456
+Split                    splitncnn_60             1 2 376 377 378
+Sigmoid                  sigmoid_121              1 1 378 379
+BinaryOp                 mul_94                   2 1 377 379 380 0=2
+BinaryOp                 min_95                   1 1 380 381 0=5 1=1 2=6.0
+Concat                   cat_10                   2 1 381 335 382 0=0
+Convolution              conv_41                  1 1 382 383 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=98304
+Split                    splitncnn_61             1 2 383 384 385
+Sigmoid                  sigmoid_122              1 1 385 386
+BinaryOp                 mul_96                   2 1 384 386 387 0=2
+BinaryOp                 min_97                   1 1 387 388 0=5 1=1 2=6.0
+Permute                  permute_186              1 1 388 389 0=3
+Slice                    split_8                  1 2 389 390 391 -23300=2,128,128 1=2
+Permute                  permute_187              1 1 391 392 0=4
+Split                    splitncnn_62             1 3 392 393 394 395
+Convolution              conv_42                  1 1 395 396 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=147456
+Split                    splitncnn_63             1 2 396 397 398
+Sigmoid                  sigmoid_123              1 1 398 399
+BinaryOp                 mul_98                   2 1 397 399 400 0=2
+BinaryOp                 min_99                   1 1 400 401 0=5 1=1 2=6.0
+Convolution              conv_43                  1 1 401 402 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=147456
+Split                    splitncnn_64             1 2 402 403 404
+Sigmoid                  sigmoid_124              1 1 404 405
+BinaryOp                 mul_100                  2 1 403 405 406 0=2
+BinaryOp                 min_101                  1 1 406 407 0=5 1=1 2=6.0
+BinaryOp                 add_102                  2 1 394 407 408 0=0
+Permute                  permute_188              1 1 390 409 0=4
+Concat                   cat_11                   3 1 409 393 408 410 0=0
+Convolution              conv_44                  1 1 410 411 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=98304
+Split                    splitncnn_65             1 2 411 412 413
+Sigmoid                  sigmoid_125              1 1 413 414
+BinaryOp                 mul_103                  2 1 412 414 415 0=2
+BinaryOp                 min_104                  1 1 415 416 0=5 1=1 2=6.0
+Split                    splitncnn_66             1 3 416 417 418 419
+Convolution              conv_45                  1 1 418 420 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=65536
+Split                    splitncnn_67             1 2 420 421 422
+Sigmoid                  sigmoid_126              1 1 422 423
+BinaryOp                 mul_105                  2 1 421 423 424 0=2
+BinaryOp                 min_106                  1 1 424 425 0=5 1=1 2=6.0
+ConvolutionDepthWise     padconvdw_2              1 1 425 426 0=256 1=3 11=3 12=1 13=2 14=0 15=1 16=1 2=1 3=2 4=0 5=1 6=2304 7=256
+Concat                   cat_12                   2 1 426 297 427 0=0
+Convolution              conv_46                  1 1 427 428 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=393216
+Split                    splitncnn_68             1 2 428 429 430
+Sigmoid                  sigmoid_127              1 1 430 431
+BinaryOp                 mul_107                  2 1 429 431 432 0=2
+BinaryOp                 min_108                  1 1 432 433 0=5 1=1 2=6.0
+Permute                  permute_189              1 1 433 434 0=3
+Slice                    split_9                  1 2 434 435 436 -23300=2,256,256 1=2
+Permute                  permute_190              1 1 436 437 0=4
+Split                    splitncnn_69             1 3 437 438 439 440
+ConvolutionDepthWise     convdw_217               1 1 440 441 0=256 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=2304 7=256
+Split                    splitncnn_70             1 2 441 442 443
+Sigmoid                  sigmoid_128              1 1 443 444
+BinaryOp                 mul_109                  2 1 442 444 445 0=2
+BinaryOp                 min_110                  1 1 445 446 0=5 1=1 2=6.0
+Convolution              conv_47                  1 1 446 447 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=131072
+Split                    splitncnn_71             1 2 447 448 449
+Sigmoid                  sigmoid_129              1 1 449 450
+BinaryOp                 mul_111                  2 1 448 450 451 0=2
+BinaryOp                 min_112                  1 1 451 452 0=5 1=1 2=6.0
+ConvolutionDepthWise     convdw_218               1 1 452 453 0=512 1=7 11=7 12=1 13=1 14=3 2=1 3=1 4=3 5=1 6=25088 7=512
+Split                    splitncnn_72             1 2 453 454 455
+Sigmoid                  sigmoid_130              1 1 455 456
+BinaryOp                 mul_113                  2 1 454 456 457 0=2
+BinaryOp                 min_114                  1 1 457 458 0=5 1=1 2=6.0
+Convolution              conv_48                  1 1 458 459 0=256 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=131072
+Split                    splitncnn_73             1 2 459 460 461
+Sigmoid                  sigmoid_131              1 1 461 462
+BinaryOp                 mul_115                  2 1 460 462 463 0=2
+BinaryOp                 min_116                  1 1 463 464 0=5 1=1 2=6.0
+ConvolutionDepthWise     convdw_219               1 1 464 465 0=256 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=2304 7=256
+Split                    splitncnn_74             1 2 465 466 467
+Sigmoid                  sigmoid_132              1 1 467 468
+BinaryOp                 mul_117                  2 1 466 468 469 0=2
+BinaryOp                 min_118                  1 1 469 470 0=5 1=1 2=6.0
+BinaryOp                 add_119                  2 1 470 439 471 0=0
+Permute                  permute_191              1 1 435 472 0=4
+Concat                   cat_13                   3 1 472 438 471 473 0=0
+Convolution              conv_49                  1 1 473 474 0=512 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=393216
+Split                    splitncnn_75             1 2 474 475 476
+Sigmoid                  sigmoid_133              1 1 476 477
+BinaryOp                 mul_120                  2 1 475 477 478 0=2
+BinaryOp                 min_121                  1 1 478 479 0=5 1=1 2=6.0
+Split                    splitncnn_76             1 2 479 480 481
+ConvolutionDepthWise     convdw_220               1 1 481 482 0=512 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=4608 7=512
+Split                    splitncnn_77             1 2 482 483 484
+Sigmoid                  sigmoid_134              1 1 484 485
+BinaryOp                 mul_122                  2 1 483 485 486 0=2
+BinaryOp                 min_123                  1 1 486 487 0=5 1=1 2=6.0
+Convolution              conv_50                  1 1 487 488 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=65536
+Split                    splitncnn_78             1 2 488 489 490
+Sigmoid                  sigmoid_135              1 1 490 491
+BinaryOp                 mul_124                  2 1 489 491 492 0=2
+BinaryOp                 min_125                  1 1 492 493 0=5 1=1 2=6.0
+ConvolutionDepthWise     convdw_221               1 1 493 494 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=1152 7=128
+Split                    splitncnn_79             1 2 494 495 496
+Sigmoid                  sigmoid_136              1 1 496 497
+BinaryOp                 mul_126                  2 1 495 497 498 0=2
+BinaryOp                 min_127                  1 1 498 499 0=5 1=1 2=6.0
+Convolution              conv_51                  1 1 499 500 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=16384
+Split                    splitncnn_80             1 2 500 501 502
+Sigmoid                  sigmoid_137              1 1 502 503
+BinaryOp                 mul_128                  2 1 501 503 504 0=2
+BinaryOp                 min_129                  1 1 504 505 0=5 1=1 2=6.0
+Convolution              convsigmoid_0            1 1 505 506 0=3 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=384 9=4
+Permute                  permute_192              1 1 506 507 0=3
+Reshape                  reshape_200              1 1 507 508 0=3 1=100
+Convolution              conv_53                  1 1 480 509 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=294912
+Split                    splitncnn_81             1 2 509 510 511
+Sigmoid                  sigmoid_139              1 1 511 512
+BinaryOp                 mul_130                  2 1 510 512 513 0=2
+BinaryOp                 min_131                  1 1 513 514 0=5 1=1 2=6.0
+Convolution              conv_54                  1 1 514 515 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=36864
+Split                    splitncnn_82             1 2 515 516 517
+Sigmoid                  sigmoid_140              1 1 517 518
+BinaryOp                 mul_132                  2 1 516 518 519 0=2
+BinaryOp                 min_133                  1 1 519 520 0=5 1=1 2=6.0
+Convolution              conv_55                  1 1 520 521 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=4096
+Permute                  permute_193              1 1 521 522 0=3
+Reshape                  reshape_201              1 1 522 523 0=64 1=100
+ConvolutionDepthWise     convdw_222               1 1 419 524 0=256 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=2304 7=256
+Split                    splitncnn_83             1 2 524 525 526
+Sigmoid                  sigmoid_141              1 1 526 527
+BinaryOp                 mul_134                  2 1 525 527 528 0=2
+BinaryOp                 min_135                  1 1 528 529 0=5 1=1 2=6.0
+Convolution              conv_56                  1 1 529 530 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=32768
+Split                    splitncnn_84             1 2 530 531 532
+Sigmoid                  sigmoid_142              1 1 532 533
+BinaryOp                 mul_136                  2 1 531 533 534 0=2
+BinaryOp                 min_137                  1 1 534 535 0=5 1=1 2=6.0
+ConvolutionDepthWise     convdw_223               1 1 535 536 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=1152 7=128
+Split                    splitncnn_85             1 2 536 537 538
+Sigmoid                  sigmoid_143              1 1 538 539
+BinaryOp                 mul_138                  2 1 537 539 540 0=2
+BinaryOp                 min_139                  1 1 540 541 0=5 1=1 2=6.0
+Convolution              conv_57                  1 1 541 542 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=16384
+Split                    splitncnn_86             1 2 542 543 544
+Sigmoid                  sigmoid_144              1 1 544 545
+BinaryOp                 mul_140                  2 1 543 545 546 0=2
+BinaryOp                 min_141                  1 1 546 547 0=5 1=1 2=6.0
+Convolution              convsigmoid_1            1 1 547 548 0=3 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=384 9=4
+Permute                  permute_194              1 1 548 549 0=3
+Reshape                  reshape_202              1 1 549 550 0=3 1=400
+Convolution              conv_59                  1 1 417 551 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=147456
+Split                    splitncnn_87             1 2 551 552 553
+Sigmoid                  sigmoid_146              1 1 553 554
+BinaryOp                 mul_142                  2 1 552 554 555 0=2
+BinaryOp                 min_143                  1 1 555 556 0=5 1=1 2=6.0
+Convolution              conv_60                  1 1 556 557 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=36864
+Split                    splitncnn_88             1 2 557 558 559
+Sigmoid                  sigmoid_147              1 1 559 560
+BinaryOp                 mul_144                  2 1 558 560 561 0=2
+BinaryOp                 min_145                  1 1 561 562 0=5 1=1 2=6.0
+Convolution              conv_61                  1 1 562 563 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=4096
+Permute                  permute_195              1 1 563 564 0=3
+Reshape                  reshape_203              1 1 564 565 0=64 1=400
+ConvolutionDepthWise     convdw_224               1 1 375 566 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=1152 7=128
+Split                    splitncnn_89             1 2 566 567 568
+Sigmoid                  sigmoid_148              1 1 568 569
+BinaryOp                 mul_146                  2 1 567 569 570 0=2
+BinaryOp                 min_147                  1 1 570 571 0=5 1=1 2=6.0
+Convolution              conv_62                  1 1 571 572 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=16384
+Split                    splitncnn_90             1 2 572 573 574
+Sigmoid                  sigmoid_149              1 1 574 575
+BinaryOp                 mul_148                  2 1 573 575 576 0=2
+BinaryOp                 min_149                  1 1 576 577 0=5 1=1 2=6.0
+ConvolutionDepthWise     convdw_225               1 1 577 578 0=128 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=1152 7=128
+Split                    splitncnn_91             1 2 578 579 580
+Sigmoid                  sigmoid_150              1 1 580 581
+BinaryOp                 mul_150                  2 1 579 581 582 0=2
+BinaryOp                 min_151                  1 1 582 583 0=5 1=1 2=6.0
+Convolution              conv_63                  1 1 583 584 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=16384
+Split                    splitncnn_92             1 2 584 585 586
+Sigmoid                  sigmoid_151              1 1 586 587
+BinaryOp                 mul_152                  2 1 585 587 588 0=2
+BinaryOp                 min_153                  1 1 588 589 0=5 1=1 2=6.0
+Convolution              convsigmoid_2            1 1 589 590 0=3 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=384 9=4
+Permute                  permute_196              1 1 590 591 0=3
+Reshape                  reshape_204              1 1 591 592 0=3 1=1600
+Concat                   cat_14                   3 1 592 550 508 593 0=0
+Convolution              conv_65                  1 1 373 594 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=73728
+Split                    splitncnn_93             1 2 594 595 596
+Sigmoid                  sigmoid_153              1 1 596 597
+BinaryOp                 mul_154                  2 1 595 597 598 0=2
+BinaryOp                 min_155                  1 1 598 599 0=5 1=1 2=6.0
+Convolution              conv_66                  1 1 599 600 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=1 6=36864
+Split                    splitncnn_94             1 2 600 601 602
+Sigmoid                  sigmoid_154              1 1 602 603
+BinaryOp                 mul_156                  2 1 601 603 604 0=2
+BinaryOp                 min_157                  1 1 604 605 0=5 1=1 2=6.0
+Convolution              conv_67                  1 1 605 606 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=4096
+Permute                  permute_197              1 1 606 607 0=3
+Reshape                  reshape_205              1 1 607 608 0=64 1=1600
+Concat                   cat_15                   3 1 608 565 523 609 0=0
+Reshape                  reshape_206              1 1 609 610 0=16 1=4 2=2100
+Softmax                  softmax_156              1 1 610 611 0=2 1=1
+MemoryData               arith.constant169        0 1 612 0=16
+Reshape                  mul_158_ncnnreshape0     1 1 612 613 0=16 1=1 2=1
+BinaryOp                 mul_158                  2 1 611 613 614 0=2
+Reduction                sum_209                  1 1 614 615 0=0 1=0 -23303=0 4=0 5=1
+Slice                    split_10                 1 2 615 616 617
+MemoryData               arith.constant183        0 1 618 0=2 1=2100
+Split                    splitncnn_0              1 2 618 619 620
+BinaryOp                 sub_159                  2 1 619 616 621 0=1
+BinaryOp                 add_160                  2 1 617 620 622 0=0
+Concat                   cat_16                   2 1 621 622 623 0=1
+MemoryData               arith.constant184        0 1 624 0=1 1=2100
+BinaryOp                 mul_161                  2 1 623 624 625 0=2
+Concat                   cat_17                   2 1 625 593 out0 0=1
