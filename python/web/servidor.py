@@ -42,6 +42,9 @@ class Servidor:
         else:
             self._ui.send_message("rejeitado", {}, room=cliente)
 
+    def enviar_frame_camera(self, payload: dict):
+        self._ui.send_message("frame_camera", payload)
+
     def enviar_log(self, mensagem):
         self._ui.send_message("log_deteccao", mensagem)
 

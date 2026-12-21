@@ -497,8 +497,8 @@ Softmax                  softmax_156              1 1 610 611 0=2 1=1
 MemoryData               arith.constant169        0 1 612 0=16
 Reshape                  mul_158_ncnnreshape0     1 1 612 613 0=16 1=1 2=1
 BinaryOp                 mul_158                  2 1 611 613 614 0=2
-Reduction                sum_209                  1 1 614 615 0=0 1=0 -23303=0 4=0 5=1
-Slice                    split_10                 1 2 615 616 617
+Reduction                sum_209                  1 1 614 615 0=0 1=0 -23303=1,2 4=0 5=1
+Slice                    split_10                 1 2 615 616 617 -23300=2,2,2 1=1
 MemoryData               arith.constant183        0 1 618 0=2 1=2100
 Split                    splitncnn_0              1 2 618 619 620
 BinaryOp                 sub_159                  2 1 619 616 621 0=1

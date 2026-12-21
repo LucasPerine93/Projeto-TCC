@@ -23,6 +23,7 @@ class ModeloYoloNCNN:
 
         self._modelo = ncnn.Net()
         self._modelo.opt.num_threads = self._num_threads
+        self._modelo.opt.lightmode = True
         self._modelo.load_param(self._caminho_param)
         self._modelo.load_model(self._caminho_bin)
 
@@ -129,4 +130,3 @@ class ModeloYoloNCNN:
                 })
 
         return resultado
-

@@ -1,10 +1,8 @@
 import { navegarPara } from "../../app.js";
 import { ui } from "../../core/conexao_ui.js";
 
-const ipUnoq = window.location.hostname;
-
-const videoIframe = document.getElementById("video");
-videoIframe.src = `http://${ipUnoq}:4912/embed`;
+const videoDeteccao = document.getElementById("video");
+const camadaBoxes = document.getElementById("overlay-camera");
 
 const botaoNavCamera = document.getElementById("nav-camera");
 const botaoLimparLogs = document.getElementById("limpar-logs");
@@ -20,6 +18,79 @@ const inputSenha = document.getElementById("caixa-senha-camera");
 const botaoConfirmarSenha = document.getElementById("confirmar-senha");
 const botaoCancelarSenha = document.getElementById("cancelar-senha");
 const mensagemEstadoCamera = document.getElementById("mensagem-camera");
+
+let renderizando = false;
+
+ui.on_message("frame_camera", (dados) => {
+  if (renderizando) return;
+  renderizando = true;
+
+  videoDeteccao.onload = () => {
+    try {
+      atualizarCaixasOverlay(dados.operarios);
+
+    } catch(erro) {
+      console.error("[ERRO]: ", erro);
+      
+    } finally {
+    renderizando = false;
+    }
+  }
+
+  videoDeteccao.onerror = () => {
+    renderizando = false;
+  }
+
+  videoDeteccao.src = `data:image/jpeg;base64,${dados.frame}`;
+});
+
+function atualizarCaixasOverlay(listaOperarios) {
+  camadaBoxes.innerHTML = "";
+
+  for (const op of listaOperarios) {
+    if (op.box_pessoa) {
+      const boxPessoa = document.createElement("div");
+
+      if (op.tipo_infracao === "Operario seguro") {
+        boxPessoa.className = "box-camera-operario seguro";
+      } else if (op.tipo_infracao === "Operario na area de risco") {
+        boxPessoa.className = "box-camera-operario perigo";
+      } else {
+        boxPessoa.className = "box-camera-operario alerta";
+      }
+
+      const boxId = document.createElement("span");
+      boxId.className = "box-camera-badge";
+      boxId.textContent = `#${op.id}`;
+      boxPessoa.appendChild(boxId);
+
+      aplicarPosicaoPercentual(boxPessoa, op.box_pessoa);
+      camadaBoxes.appendChild(boxPessoa)
+    }
+
+    if (op.box_capacete) {
+      const boxCapacete = document.createElement("div");
+      boxCapacete.className = "box-camera-epi box-camera-capacete";
+      aplicarPosicaoPercentual(boxCapacete, op.box_capacete);
+      camadaBoxes.appendChild(boxCapacete);
+    }
+
+    if (op.box_colete) {
+      const boxColete = document.createElement("div");
+      boxColete.className = "box-camera-epi box-camera-colete";
+      aplicarPosicaoPercentual(boxColete, op.box_colete);
+      camadaBoxes.appendChild(boxColete);
+    }
+  }
+}
+
+function aplicarPosicaoPercentual(elemento, box) {
+  const [x1, y1, x2, y2] = box;
+  elemento.style.left = `${(x1 / 640) * 100}%`;
+  elemento.style.top = `${(y1 / 480) * 100}%`;
+  elemento.style.width = `${((x2 - x1) / 640) * 100}%`;
+  elemento.style.height = `${((y2 - y1) / 480) * 100}%`; 
+}
 
 ui.on_message("log_deteccao", (log) => {
   const novoLog = document.createElement("span");
