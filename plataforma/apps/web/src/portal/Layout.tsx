@@ -1,6 +1,6 @@
 import { ROTULO_PAPEL } from '@sst/contracts';
 import { cn } from 'cn';
-import { ChartColumn, ClipboardList, FileDown, Gauge, LogOut, Menu, Rows3, ScrollText, type LucideIcon } from 'lucide-react';
+import { Box, ChartColumn, ClipboardList, FileDown, Gauge, LogOut, Menu, Rows3, ScrollText, Shapes, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useDispositivos, useSair, useSessao } from '@/api/consultas.ts';
@@ -53,9 +53,11 @@ export function Layout() {
 
   const itens: Item[] = [
     { para: '/app', rotulo: 'Visão geral', Icone: Gauge, fim: true },
+    { para: '/app/gemeo', rotulo: 'Gêmeo digital', Icone: Box },
     { para: '/app/eventos', rotulo: 'Linha do tempo', Icone: Rows3 },
     ...(podeTratar(usuario) ? [{ para: '/app/incidentes', rotulo: 'Incidentes', Icone: ClipboardList }] : []),
     { para: '/app/indicadores', rotulo: 'Indicadores', Icone: ChartColumn },
+    ...(podeTratar(usuario) ? [{ para: '/app/zonas', rotulo: 'Zonas', Icone: Shapes }] : []),
     ...(podeTratar(usuario) ? [{ para: '/app/relatorios', rotulo: 'Relatórios', Icone: FileDown }] : []),
     ...(ehAdmin(usuario) ? [{ para: '/app/auditoria', rotulo: 'Auditoria', Icone: ScrollText }] : []),
   ];

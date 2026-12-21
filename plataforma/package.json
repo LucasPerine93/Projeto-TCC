@@ -11,7 +11,7 @@
   ],
   "scripts": {
     "preparar": "node scripts/preparar.mjs",
-    "dev": "npm run preparar && concurrently -k -n api,web,sim -c yellow,cyan,magenta \"npm run dev -w @sst/api\" \"npm run dev -w @sst/web\" \"npm run dev -w @sst/edge-sim\"",
+    "dev": "npm run preparar && concurrently -k -n api,web,sim,torre -c yellow,cyan,magenta,green \"npm run dev -w @sst/api\" \"npm run dev -w @sst/web\" \"npm run dev -w @sst/edge-sim\" \"npm run dev -w @sst/signal-sim\"",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose stop",
     "db:migrar": "npm run migrar -w @sst/api",
@@ -19,6 +19,7 @@
     "test": "npm run test -w @sst/contracts && npm run test -w @sst/api && npm run test -w @sst/edge-sim",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "sim": "npm run dev -w @sst/edge-sim",
+    "torre": "npm run dev -w @sst/signal-sim",
     "sim:cenario": "npm run cenario -w @sst/edge-sim --"
   },
   "devDependencies": {

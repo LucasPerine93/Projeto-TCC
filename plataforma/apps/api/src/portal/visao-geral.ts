@@ -1,10 +1,11 @@
-import { TIPOS_OCORRENCIA, type DispositivoSaude, type Planta, type VisaoGeral } from '@sst/contracts';
+import { TIPOS_OCORRENCIA, type DispositivoSaude, type VisaoGeral } from '@sst/contracts';
 import { Router } from 'express';
 import type { Banco } from '../banco.ts';
 import type { Device, DeviceMetric } from '../gerado/prisma/client.ts';
 import { calcularIndicadores } from './indicadores.ts';
 import { INCLUIR_RESUMO, iso, resumoEvento } from './projecao.ts';
 import { ORDEM_EVENTOS } from './eventos.ts';
+import { lerPlanta } from './planta.ts';
 
 /** Sem nenhuma requisição da placa nesse intervalo, ela aparece offline. A placa manda heartbeat a cada 5 s. */
 export const LIMITE_ONLINE_MS = 20_000;
@@ -45,14 +46,7 @@ export function rotasVisaoGeral(banco: Banco) {
   r.get('/dispositivos', async (_req, res) => void res.json(await listarDispositivos(banco)));
   // Planta do piso: dimensões e zonas vigentes, para desenhar onde um evento aconteceu.
   r.get('/planta', async (_req, res) => {
-    const area = await banco.area.findFirstOrThrow({ orderBy: { name: 'asc' }, include: { zones: { orderBy: { id: 'asc' } } } });
-    const planta: Planta = {
-      piso: { widthM: area.widthM, lengthM: area.lengthM },
-      zonas: area.zones.map((z) => ({
-        id: z.id, name: z.name, severity: z.severity, restricted: z.restricted, version: z.version, active: z.active, polygonXZ: z.polygonXZ as { x: number; z: number }[],
-      })),
-    };
-    res.json(planta);
+    res.json(await lerPlanta(banco));
   });
   return r;
 }

@@ -1,5 +1,5 @@
 import { ROTULO_MOTIVO, ROTULO_STATUS_ACAO, ROTULO_STATUS_INCIDENTE, ROTULO_TIPO_ACAO, type MotivoRevisao, type StatusAcao, type StatusIncidente, type TipoAcao } from '@sst/contracts';
-import { data } from './formato.ts';
+import { data, dataHora, hora } from './formato.ts';
 
 export const ROTULO_ACAO_AUDITORIA: Record<string, string> = {
   LOGIN: 'Entrou no portal',
@@ -15,6 +15,11 @@ export const ROTULO_ACAO_AUDITORIA: Record<string, string> = {
   ACTION_CREATE: 'Registrou ação corretiva',
   ACTION_UPDATE: 'Atualizou ação corretiva',
   REPORT_EXPORT: 'Exportou relatório',
+  ZONE_CREATE: 'Criou zona',
+  ZONE_UPDATE: 'Salvou nova versão de zona',
+  ZONE_ACTIVATE: 'Reativou zona',
+  ZONE_DEACTIVATE: 'Desativou zona',
+  REPLAY_VIEW: 'Abriu o replay de trajetórias',
 };
 
 /** Resumo legível dos detalhes gravados na auditoria. Nunca mostra dado pessoal: só o que a ação registrou. */
@@ -33,6 +38,9 @@ export function resumoMetadados(acao: string, m: unknown): string {
   if (acao === 'EVENT_REVIEW' && o.reason) partes.push(ROTULO_MOTIVO[o.reason as MotivoRevisao]);
   if (typeof o.eventos === 'number') partes.push(`${o.eventos} ${o.eventos === 1 ? 'evento' : 'eventos'}`);
   if (typeof o.linhas === 'number') partes.push(`${o.linhas} linhas`);
+  if (acao === 'ZONE_UPDATE' && typeof o.de === 'number') return `versão ${o.de} → ${o.para}`;
+  if ((acao === 'ZONE_CREATE' || acao === 'ZONE_ACTIVATE' || acao === 'ZONE_DEACTIVATE') && typeof o.versao === 'number') partes.push(`versão ${o.versao}`);
+  if (acao === 'REPLAY_VIEW' && o.de && o.ate) return `${dataHora(String(o.de))} a ${hora(String(o.ate))} · ${o.trilhas} ${o.trilhas === 1 ? 'trilha' : 'trilhas'}`;
   if (o.de && o.ate) partes.push(`${data(String(o.de))} a ${data(String(o.ate))}`);
   return partes.join(' · ');
 }

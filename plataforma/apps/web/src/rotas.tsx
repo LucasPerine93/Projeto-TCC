@@ -23,6 +23,11 @@ export const roteador = createBrowserRouter([
       { path: 'indicadores', lazy: tela(() => import('./portal/Indicadores.tsx'), 'Indicadores') },
       { path: 'relatorios', lazy: tela(() => import('./portal/Relatorios.tsx'), 'Relatorios') },
       { path: 'auditoria', lazy: tela(() => import('./portal/Auditoria.tsx'), 'Auditoria') },
+      // Fase 5: as telas 3D ficam em pedaços próprios; three e R3F só carregam quando alguém abre o gêmeo.
+      { path: 'gemeo', lazy: tela(() => import('./portal/gemeo/AoVivo.tsx'), 'GemeoAoVivo') },
+      { path: 'gemeo/calor', lazy: tela(() => import('./portal/gemeo/MapaCalor.tsx'), 'MapaCalor') },
+      { path: 'gemeo/replay', lazy: tela(() => import('./portal/gemeo/Replay.tsx'), 'Replay') },
+      { path: 'zonas', lazy: tela(() => import('./portal/Zonas.tsx'), 'Zonas') },
       { path: '*', element: <Navigate to="/app" replace /> },
     ],
   },

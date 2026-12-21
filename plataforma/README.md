@@ -24,7 +24,7 @@ npm run e2e -w @sst/web   # portal no navegador (Playwright)
 
 Os testes da API precisam do Docker no ar e usam um banco separado. A comparação da homografia com o código da borda precisa de Python com numpy; sem ele, esse teste é pulado.
 
-O `e2e` sobe sozinho a API na porta 4010 (banco `sst_edge_test`), a web na 5180 e o simulador com controle na 4110, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-4/`. As portas de desenvolvimento ficam livres.
+O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-4/` e `fase-5/`. As portas de desenvolvimento ficam livres.
 
 ## Estado
 
@@ -33,8 +33,8 @@ O `e2e` sobe sozinho a API na porta 4010 (banco `sst_edge_test`), a web na 5180 
 | 1. Fundação | Concluída |
 | 2. Ingestão | Concluída |
 | 3. Simulador da borda | Concluída |
-| 4. Portal núcleo | Pronta para revisão |
-| 5. Portal 3D | Pendente |
+| 4. Portal núcleo | Concluída |
+| 5. Portal 3D | Pronta para revisão |
 | 6. Site | Pendente |
 | 7. Demonstração | Pendente |
 
@@ -47,6 +47,9 @@ Em `http://localhost:5173/app`. Entre com um dos usuários de `.env.example`.
 | Tela | Rota | Operador | Técnico SST | Admin |
 |---|---|---|---|---|
 | Visão geral | `/app` | sim | sim | sim |
+| Gêmeo ao vivo e mapa de calor | `/app/gemeo`, `/app/gemeo/calor` | sim | sim | sim |
+| Replay (até 30 min) | `/app/gemeo/replay` | não | sim | sim |
+| Zonas | `/app/zonas` | não | sim | sim |
 | Linha do tempo e evento | `/app/eventos`, `/app/eventos/:id` | sim, sem evidência | sim | sim |
 | Incidentes e ações corretivas | `/app/incidentes` | não | sim | sim |
 | Indicadores | `/app/indicadores` | sim | sim | sim |
@@ -64,6 +67,22 @@ Indicadores (definições em [docs/DECISOES.md](docs/DECISOES.md), D-23):
 - **Por hora observada** = ocorrências ÷ horas em que a placa enviou janelas de observação.
 
 Tudo o que vem do simulador aparece com o selo **dados simulados**, inclusive no PDF.
+
+### Gêmeo digital
+
+Piso de 6 × 8 m em metros (x = largura, z = comprimento). As cápsulas são posições sem identidade, a 2 Hz. A cor diz o estado dos EPIs exigidos pela zona onde a cápsula está: vermelho (zona de risco sem o EPI exigido), âmbar (EPI exigido não detectado), cinza (não foi possível verificar), verde (presentes) e neutro fora de zona com exigência. Arraste para girar; **De cima** e **Recentralizar** também funcionam pelo teclado. Sem WebGL, a tela mostra uma planta em SVG.
+
+- **Mapa de calor:** células de 0,5 m. A base **Ocorrências** conta eventos com posição; **Permanência** conta segundos com alguém na célula (só 1 h ou 24 h, porque as posições ficam 24 h).
+- **Replay:** até 30 min, com tocar, pausar, velocidade e barra de tempo. Cada abertura vai para a auditoria.
+- **Zonas:** desenhe no piso ou digite os vértices (ajuste de 0,25 m), escolha severidade, se é zona de risco e os EPIs exigidos. Cada gravação cria uma versão nova; a placa recebe a mudança em até 5 s pelo `/edge/config`.
+
+### Torre de sinalização simulada
+
+```bash
+npm run torre    # http://127.0.0.1:4200 (também sobe com npm run dev)
+```
+
+Mostra a torre Andon e um LED por zona, com o estado que o simulador da placa publica em `http://127.0.0.1:4100/sinal`, sem passar pela API. Sem mensagem por 5 s, mostra **Indisponível**. É sinalização demonstrativa: não aciona máquinas nem interrompe processos.
 
 ## Simulador da borda
 
@@ -107,7 +126,7 @@ Para receber a placa real pela rede local, defina `API_HOST=0.0.0.0` no `.env`. 
 
 ## API do portal
 
-Sessão em cookie `sst_sessao` (httpOnly, SameSite=Strict, 12 h). Rotas em `/api/v1/auth` (`login`, `logout`, `me`) e `/api/v1/portal` (`visao-geral`, `dispositivos`, `planta`, `eventos`, `incidentes`, `acoes`, `usuarios`, `indicadores`, `relatorios/eventos.csv`, `relatorios/periodo.pdf`, `auditoria`, `tempo-real`). Erros: `401 UNAUTHENTICATED` ou `INVALID_CREDENTIALS`, `403 FORBIDDEN` ou `ORIGIN_REJECTED`, `409 EVENT_ALREADY_LINKED`, `ACTIONS_PENDING` ou `INCIDENT_CLOSED`, `422 EVENT_UNKNOWN` ou `USER_UNKNOWN`, `429 RATE_LIMITED`.
+Sessão em cookie `sst_sessao` (httpOnly, SameSite=Strict, 12 h). Rotas em `/api/v1/auth` (`login`, `logout`, `me`) e `/api/v1/portal` (`visao-geral`, `dispositivos`, `planta`, `eventos`, `incidentes`, `acoes`, `usuarios`, `indicadores`, `relatorios/eventos.csv`, `relatorios/periodo.pdf`, `auditoria`, `tempo-real`, `gemeo`, `calor`, `replay`, `zonas`). `tempo-real` também envia as mensagens `rastro` e `zona`. Erros: `401 UNAUTHENTICATED` ou `INVALID_CREDENTIALS`, `403 FORBIDDEN` ou `ORIGIN_REJECTED`, `409 EVENT_ALREADY_LINKED`, `ACTIONS_PENDING`, `INCIDENT_CLOSED` ou `ZONE_VERSION_CONFLICT`, `422 EVENT_UNKNOWN`, `USER_UNKNOWN` ou `ZONE_OUT_OF_FLOOR`, `400 PERIOD_INVALID`, `429 RATE_LIMITED`.
 
 ## Documentos
 

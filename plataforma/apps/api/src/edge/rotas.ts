@@ -126,6 +126,14 @@ export function rotasBorda(banco: Banco, barramento: Barramento, { limitePorMinu
       skipDuplicates: true,
     });
     res.json({ stored: count, duplicate: lote.samples.length - count });
+    // Ao vivo: posição sem identidade, só depois de gravada. O gêmeo descarta o que tiver mais de 1,5 s.
+    barramento.publicar({
+      tipo: 'rastro',
+      dados: {
+        deviceId: d.id, simulado: d.simulated,
+        amostras: lote.samples.map((s) => ({ trackRef: s.trackRef, capturedAt: s.capturedAt, x: s.position.x, z: s.position.z, helmet: s.ppe.helmet, vest: s.ppe.vest, zoneId: s.zoneId ?? null })),
+      },
+    });
   });
 
   return r;

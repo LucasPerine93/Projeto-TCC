@@ -1,4 +1,5 @@
 import type {
+  BaseCalor, Gemeo, MapaCalor, PedidoAtualizarZona, PedidoSalvarZona, Replay, VersaoZona, ZonaPlanta,
   DispositivoSaude, EventoDetalhe, Evidencia, IncidenteDetalhe, IncidenteResumo, Indicadores, PaginaAuditoria, PaginaEventos, Planta,
   StatusIncidente, Usuario, UsuarioResumo, VisaoGeral,
 } from '@sst/contracts';
@@ -17,6 +18,11 @@ export const chaves = {
   usuarios: ['usuarios'] as const,
   indicadores: (de: string, ate: string) => ['indicadores', de, ate] as const,
   auditoria: (acao?: string) => ['auditoria', acao ?? ''] as const,
+  gemeo: ['gemeo'] as const,
+  zonas: ['zonas'] as const,
+  versoesZona: (id: string) => ['zona-versoes', id] as const,
+  calor: (base: string, de: string, ate: string) => ['calor', base, de, ate] as const,
+  replay: (de: string, ate: string) => ['replay', de, ate] as const,
 };
 
 export function useSessao() {
@@ -142,5 +148,35 @@ export function useAuditoria(acao?: string) {
     queryFn: ({ pageParam }) => api<PaginaAuditoria>(`/portal/auditoria${consulta({ acao, cursor: pageParam, limite: 50 })}`),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (p) => p.proximoCursor ?? undefined,
+  });
+}
+
+// Fase 5: gêmeo, zonas, mapa de calor e replay.
+export const useGemeo = () => useQuery({ queryKey: chaves.gemeo, queryFn: () => api<Gemeo>('/portal/gemeo'), staleTime: 60_000 });
+export const useZonas = () => useQuery({ queryKey: chaves.zonas, queryFn: () => api<ZonaPlanta[]>('/portal/zonas') });
+export const useVersoesZona = (id: string | null) =>
+  useQuery({ queryKey: chaves.versoesZona(id ?? ''), queryFn: () => api<VersaoZona[]>(`/portal/zonas/${id}/versoes`), enabled: !!id });
+export const useCalor = (base: BaseCalor, de: string, ate: string) =>
+  useQuery({ queryKey: chaves.calor(base, de, ate), queryFn: () => api<MapaCalor>(`/portal/calor${consulta({ base, de, ate })}`), placeholderData: keepPreviousData });
+export const useReplay = (de: string | null, ate: string | null) =>
+  useQuery({ queryKey: chaves.replay(de ?? '', ate ?? ''), queryFn: () => api<Replay>(`/portal/replay${consulta({ de: de!, ate: ate! })}`), enabled: !!de && !!ate, staleTime: Infinity });
+
+const aposMudarZona = (qc: ReturnType<typeof useQueryClient>) =>
+  Promise.all([chaves.zonas, chaves.planta, chaves.gemeo, ['zona-versoes']].map((queryKey) => qc.invalidateQueries({ queryKey })));
+
+export function useSalvarZona() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...corpo }: (PedidoSalvarZona | PedidoAtualizarZona) & { id: string | null }) =>
+      id ? api<ZonaPlanta>(`/portal/zonas/${id}`, { method: 'PUT', json: corpo }) : api<ZonaPlanta>('/portal/zonas', { method: 'POST', json: corpo }),
+    onSettled: () => aposMudarZona(qc),
+  });
+}
+
+export function useAtivarZona() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, active, versaoBase }: { id: string; active: boolean; versaoBase: number }) => api<ZonaPlanta>(`/portal/zonas/${id}`, { method: 'PATCH', json: { active, versaoBase } }),
+    onSettled: () => aposMudarZona(qc),
   });
 }

@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, type ServerResponse } from 'node:http';
 import path from 'node:path';
 import { BordaSimulada } from './borda.ts';
 import { lerConfig } from './config.ts';
@@ -39,7 +39,8 @@ setInterval(async () => {
   }
 }, 500);
 
-setInterval(() => void borda.enviarRastros(), 1000);
+// 2 Hz: o gêmeo tira a cápsula de cena depois de 1,5 s sem posição (DESIGN.md, Motion).
+setInterval(() => void borda.enviarRastros(), 500);
 setInterval(() => {
   fps = (quadros * 1000) / (Date.now() - ultimoFps);
   quadros = 0;
@@ -52,6 +53,28 @@ setInterval(async () => {
 if (await borda.atualizarConfig()) log(`configuração ${borda.config!.configVersion} carregada`);
 else if (!borda.config) log('sem configuração ainda: a API está no ar? Tentando de novo a cada 5 s.');
 
+/** Estado da sinalização demonstrativa, com o nome das zonas, para a torre simulada (apps/signal-sim). */
+const estadoSinal = () => {
+  const { sinal, zonas } = borda.maquina.sinal();
+  return {
+    sinal, rede: rede.online ? 'ONLINE' : 'OFFLINE', configVersion: borda.config?.configVersion ?? null, outboxPendentes: outbox.contagem().PENDING,
+    zonas: (borda.config?.zones ?? []).map((z) => ({ id: z.zoneId, nome: z.name, restrita: z.restricted, sinal: zonas[z.zoneId] ?? 'VERDE' })),
+    simulado: true,
+  };
+};
+
+// Canal local da sinalização (P24): a torre recebe direto da placa, sem passar pela API, como a regra de sinalização local exige.
+const torres = new Set<ServerResponse>();
+let ultimoSinal = '';
+setInterval(() => {
+  const atual = JSON.stringify(estadoSinal());
+  if (atual === ultimoSinal) return;
+  ultimoSinal = atual;
+  for (const t of torres) t.write(`event: sinal\ndata: ${atual}\n\n`);
+}, 200);
+// Repete o estado a cada 2 s: a torre usa a ausência de mensagens para mostrar "indisponível".
+setInterval(() => torres.forEach((t) => t.write(`event: sinal\ndata: ${ultimoSinal || JSON.stringify(estadoSinal())}\n\n`)), 2000);
+
 // Controle local da demonstração: só nesta máquina.
 createServer((req, res) => {
   const json = (s: number, corpo: unknown) => {
@@ -60,6 +83,13 @@ createServer((req, res) => {
   };
   if (req.method === 'GET' && req.url === '/estado') {
     return json(200, { rede: rede.online ? 'ONLINE' : 'OFFLINE', outbox: outbox.contagem(), ...borda.maquina.sinal(), configVersion: borda.config?.configVersion ?? null, simulado: true });
+  }
+  if (req.method === 'GET' && req.url === '/sinal') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'Access-Control-Allow-Origin': '*' });
+    res.write(`retry: 1000\nevent: sinal\ndata: ${JSON.stringify(estadoSinal())}\n\n`);
+    torres.add(res);
+    req.on('close', () => torres.delete(res));
+    return;
   }
   if (req.method === 'POST' && (req.url === '/rede/cair' || req.url === '/rede/voltar')) {
     rede.online = req.url === '/rede/voltar';

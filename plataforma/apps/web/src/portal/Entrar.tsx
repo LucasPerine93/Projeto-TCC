@@ -51,11 +51,11 @@ export function Entrar() {
   const entrar = useEntrar();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [faltando, setFaltando] = useState(false);
   const destino = busca.get('para')?.startsWith('/app') ? busca.get('para')! : '/app';
 
   if (usuario) return <Navigate to={destino} replace />;
 
-  const [faltando, setFaltando] = useState(false);
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !senha) {

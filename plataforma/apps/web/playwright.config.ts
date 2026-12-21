@@ -1,13 +1,13 @@
 import os from 'node:os';
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
-import '@sst/api/ambiente';
+import { urlBancoE2e } from './e2e/banco-e2e.ts';
 
-// Portas próprias, para não colidir com "npm run dev". A API usa o banco de teste.
+// Portas e banco próprios, para não colidir com "npm run dev" nem com os testes da API.
 const API = 4010;
 const WEB = 5180;
 const origem = `http://localhost:${WEB}`;
-const banco = process.env.TEST_DATABASE_URL!;
+const banco = urlBancoE2e();
 
 export default defineConfig({
   testDir: './e2e',
@@ -18,10 +18,12 @@ export default defineConfig({
   timeout: 60_000,
   reporter: [['list']],
   use: { baseURL: origem, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', trace: 'retain-on-failure', colorScheme: 'dark' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--lang=pt-BR'] } } }],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--lang=pt-BR', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] } } }],
   webServer: [
     {
-      command: 'node --import tsx ../api/src/servidor.ts',
+      // migrate deploy cria o banco do e2e se ele ainda não existir; o globalSetup roda depois dos servidores.
+      command: 'npx prisma migrate deploy && node --import tsx src/servidor.ts',
+      cwd: '../api',
       url: `http://127.0.0.1:${API}/api/v1/health`,
       env: { DATABASE_URL: banco, API_PORT: String(API), API_HOST: '127.0.0.1', WEB_ORIGIN: origem, LOG_LEVEL: 'warn' },
       reuseExistingServer: false,
@@ -39,6 +41,14 @@ export default defineConfig({
       command: 'node --import tsx ../edge-sim/src/principal.ts',
       url: 'http://127.0.0.1:4110/estado',
       env: { SIM_API: `http://127.0.0.1:${API}`, SIM_CONTROL_PORT: '4110', SIM_DATA_DIR: path.join(os.tmpdir(), `sst-e2e-sim-${Date.now()}`) },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      // Torre de sinalização simulada, assinando o canal local da placa simulada acima.
+      command: 'node --import tsx ../signal-sim/src/servidor.ts',
+      url: 'http://127.0.0.1:4210/',
+      env: { SIGNAL_PORT: '4210', SIM_CONTROL_URL: 'http://127.0.0.1:4110' },
       reuseExistingServer: false,
       timeout: 60_000,
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventoBorda, LoteEventos, Observacao, PoligonoXZ } from '../src/index.ts';
+import { EventoBorda, LoteEventos, Observacao, PoligonoXZ, PedidoSalvarZona, estadoPresenca, foraDoPiso } from '../src/index.ts';
 
 const evento = {
   eventId: '0b8f6b52-6c0e-4a53-9d8e-0d6f3c3c7a11',
@@ -42,4 +42,34 @@ it('observação não pode ter mais conformes e indeterminadas que o total', () 
 it('polígono inválido é recusado pelo schema com mensagem legível', () => {
   const r = PoligonoXZ.safeParse([{ x: 0, z: 0 }, { x: 1, z: 1 }]);
   expect(r.error?.issues[0]?.message).toContain('3 vértices');
+});
+
+describe('gêmeo', () => {
+  const zona = (restricted: boolean, requiredEpi: ('HELMET' | 'VEST')[]) => ({ restricted, requiredEpi });
+  it('estado da cápsula segue a regra ternária', () => {
+    expect(estadoPresenca({ helmet: 'PRESENT', vest: 'PRESENT' }, [])).toBe('SEM_EXIGENCIA');
+    expect(estadoPresenca({ helmet: 'NOT_DETECTED', vest: 'NOT_DETECTED' }, [])).toBe('SEM_EXIGENCIA');
+    expect(estadoPresenca({ helmet: 'PRESENT', vest: 'PRESENT' }, [zona(false, ['HELMET', 'VEST'])])).toBe('CONFORME');
+    expect(estadoPresenca({ helmet: 'UNKNOWN', vest: 'PRESENT' }, [zona(false, ['HELMET', 'VEST'])])).toBe('DESCONHECIDO');
+    expect(estadoPresenca({ helmet: 'UNKNOWN', vest: 'NOT_DETECTED' }, [zona(false, ['HELMET', 'VEST'])])).toBe('PARCIAL');
+    expect(estadoPresenca({ helmet: 'NOT_DETECTED', vest: 'PRESENT' }, [zona(true, ['HELMET'])])).toBe('RISCO');
+    expect(estadoPresenca({ helmet: 'PRESENT', vest: 'PRESENT' }, [zona(true, [])])).toBe('RISCO');
+    // Só o EPI exigido conta: capacete ausente numa zona que só exige colete continua conforme.
+    expect(estadoPresenca({ helmet: 'NOT_DETECTED', vest: 'PRESENT' }, [zona(false, ['VEST'])])).toBe('CONFORME');
+    // Pior caso entre zonas sobrepostas.
+    expect(estadoPresenca({ helmet: 'NOT_DETECTED', vest: 'PRESENT' }, [zona(false, ['VEST']), zona(false, ['HELMET'])])).toBe('PARCIAL');
+  });
+
+  it('pedido de zona arredonda ao centímetro, ordena EPIs e recusa polígono inválido', () => {
+    const ok = PedidoSalvarZona.parse({
+      name: ' Prensa ', severity: 'HIGH', restricted: true, requiredEpi: ['VEST', 'HELMET', 'VEST'],
+      polygonXZ: [{ x: 1.004, z: 1 }, { x: 2, z: 1 }, { x: 2, z: 2.0049 }],
+    });
+    expect(ok).toMatchObject({ name: 'Prensa', requiredEpi: ['HELMET', 'VEST'], polygonXZ: [{ x: 1, z: 1 }, { x: 2, z: 1 }, { x: 2, z: 2 }] });
+    expect(PedidoSalvarZona.safeParse({ ...ok, polygonXZ: [{ x: 0, z: 0 }, { x: 1, z: 0 }] }).success).toBe(false);
+    const gravata = [{ x: 0, z: 0 }, { x: 2, z: 2 }, { x: 2, z: 0 }, { x: 0, z: 2 }];
+    expect(PedidoSalvarZona.safeParse({ ...ok, polygonXZ: gravata }).success).toBe(false);
+    expect(foraDoPiso([{ x: 0, z: 0 }, { x: 6.01, z: 8 }, { x: 3, z: 3 }], { widthM: 6, lengthM: 8 })).toBe(false);
+    expect(foraDoPiso([{ x: 0, z: 0 }, { x: 6.2, z: 8 }, { x: 3, z: 3 }], { widthM: 6, lengthM: 8 })).toBe(true);
+  });
 });

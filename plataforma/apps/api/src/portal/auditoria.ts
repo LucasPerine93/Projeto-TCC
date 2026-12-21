@@ -8,7 +8,9 @@ export type AcaoAuditada =
   | 'EVENT_REVIEW' | 'EVENT_REVIEW_REMOVE'
   | 'INCIDENT_CREATE' | 'INCIDENT_UPDATE' | 'INCIDENT_LINK_EVENTS'
   | 'ACTION_CREATE' | 'ACTION_UPDATE'
-  | 'REPORT_EXPORT';
+  | 'REPORT_EXPORT'
+  | 'ZONE_CREATE' | 'ZONE_UPDATE' | 'ZONE_ACTIVATE' | 'ZONE_DEACTIVATE'
+  | 'REPLAY_VIEW';
 
 type Cliente = Pick<Banco, 'auditLog'> | Prisma.TransactionClient;
 

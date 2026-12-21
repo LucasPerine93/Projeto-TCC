@@ -19,11 +19,15 @@ const MENSAGENS: Record<string, string> = {
   PERIOD_INVALID: 'O início do período precisa ser anterior ao fim, em no máximo 92 dias.',
   SCHEMA_INVALID: 'Algum campo está fora do formato esperado.',
   NOT_FOUND: 'Não encontrado.',
+  ZONE_VERSION_CONFLICT: 'Outra pessoa salvou esta zona enquanto você editava. Descarte e abra de novo para ver a versão atual.',
+  ZONE_OUT_OF_FLOOR: 'Todos os vértices precisam ficar dentro do piso.',
   INTERNAL_ERROR: 'O servidor não respondeu como esperado. Tente de novo em instantes.',
   REDE: 'Sem conexão com o servidor. Confira se a API está no ar.',
 };
 
 export function mensagemErro(e: unknown): string {
+  // Detalhe em texto vem do servidor já em português e é mais preciso que a mensagem genérica (ex.: limite do replay).
+  if (e instanceof ErroApi && e.codigo === 'PERIOD_INVALID' && typeof e.detalhe === 'string') return e.detalhe;
   if (e instanceof ErroApi) return MENSAGENS[e.codigo] ?? `Erro ${e.status} (${e.codigo}).`;
   return MENSAGENS.REDE!;
 }

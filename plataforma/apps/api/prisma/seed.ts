@@ -2,12 +2,16 @@ import { PoligonoXZ, type CodigoEpi, type Severidade } from '@sst/contracts';
 import { exigir } from '../src/ambiente.ts';
 import { criarBanco, type Banco } from '../src/banco.ts';
 import { hashSenha, hashToken } from '../src/cripto.ts';
+import { Prisma } from '../src/gerado/prisma/client.ts';
 import type { Role } from '../src/gerado/prisma/enums.ts';
 
 const PISO = { widthM: 6, lengthM: 8 };
 const r = (x1: number, z1: number, x2: number, z2: number) => [
   { x: x1, z: z1 }, { x: x2, z: z1 }, { x: x2, z: z2 }, { x: x1, z: z2 },
 ];
+/** Câmera no lado de z = 8 m, olhando para a origem: coerente com os pixels de calibração (a borda próxima fica larga e embaixo). */
+const POSE_CAMERA = { position: { x: 3, y: 3.2, z: 10.4 }, target: { x: 3, z: 3.6 }, fovDeg: 58 };
+
 type ZonaSeed = { id: string; name: string; severity: Severidade; restricted: boolean; polygonXZ: { x: number; z: number }[]; epis: CodigoEpi[] };
 const ZONAS: ZonaSeed[] = [
   { id: 'Z01', name: 'Circulação', severity: 'LOW', restricted: false, polygonXZ: r(0.25, 0.25, 5.75, 2.25), epis: ['VEST'] },
@@ -59,10 +63,14 @@ export async function semear(banco: Banco) {
         create: {
           version: 1, imageWidth: 640, imageHeight: 480, ...PISO,
           imagePoints: [{ x: 212, y: 168 }, { x: 447, y: 175 }, { x: 610, y: 452 }, { x: 38, y: 440 }],
+          cameraPose: POSE_CAMERA,
         },
       },
     },
   });
+
+  // Bancos criados antes da Fase 5 não tinham a pose: só desenha o frustum, não muda a homografia.
+  await banco.calibration.updateMany({ where: { deviceId, version: 1, cameraPose: { equals: Prisma.DbNull } }, data: { cameraPose: POSE_CAMERA } });
 
   for (const { id, epis: exigidos, polygonXZ, ...dados } of ZONAS) {
     if (await banco.zone.findUnique({ where: { id } })) continue;

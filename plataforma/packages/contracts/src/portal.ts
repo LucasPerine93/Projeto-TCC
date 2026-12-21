@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { EpiAssessment, InstanteUtc, type EstadosEpi } from './comum.ts';
 import { EventType } from './evento.ts';
+import type { LoteRastroPortal, ZonaPlanta } from './gemeo.ts';
 import { Severidade } from './zona.ts';
 
 // Contrato do portal autenticado (/api/v1/auth e /api/v1/portal). A API valida os pedidos com estes
@@ -209,11 +210,9 @@ export type PaginaAuditoria = { itens: RegistroAuditoria[]; proximoCursor: strin
 export type MensagemTempoReal =
   | { tipo: 'evento'; dados: EventoResumo }
   | { tipo: 'dispositivo'; dados: DispositivoSaude }
-  | { tipo: 'incidente'; dados: { id: string } };
+  | { tipo: 'incidente'; dados: { id: string } }
+  | { tipo: 'rastro'; dados: LoteRastroPortal }
+  | { tipo: 'zona'; dados: ZonaPlanta };
 
-export type ZonaPlanta = {
-  id: string; name: string; severity: z.infer<typeof Severidade>; restricted: boolean; version: number; active: boolean; polygonXZ: { x: number; z: number }[];
-};
-export type Planta = { piso: { widthM: number; lengthM: number }; zonas: ZonaPlanta[] };
 
 export type ErroApi = { error: string; detail?: unknown };

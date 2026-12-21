@@ -1,4 +1,5 @@
-import type { DispositivoSaude, EventoResumo, VisaoGeral } from '@sst/contracts';
+import type { DispositivoSaude, EventoResumo, Gemeo, LoteRastroPortal, VisaoGeral } from '@sst/contracts';
+import { rastrosAoVivo } from '@/cena3d/rastros.ts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { create } from 'zustand';
@@ -33,6 +34,13 @@ export function useCanalTempoReal(ativo: boolean) {
     fonte.addEventListener('evento', (m) => {
       const e = JSON.parse(m.data) as EventoResumo;
       receber(e);
+      // Gêmeo: ocorrência confirmada colore a zona até chegar o encerramento correspondente.
+      qc.setQueryData<Gemeo>(chaves.gemeo, (g) => {
+        if (!g) return g;
+        if (e.eventType === 'EVENT_RESOLVED') return { ...g, abertos: g.abertos.filter((x) => x.eventId !== e.relatedEventId) };
+        if (e.eventType === 'PPE_MISSING' || e.eventType === 'ZONE_INTRUSION') return { ...g, abertos: [e, ...g.abertos.filter((x) => x.eventId !== e.eventId)] };
+        return g;
+      });
       if (e.eventType !== 'EVENT_RESOLVED') qc.setQueryData<VisaoGeral>(chaves.visao, (v) => v && { ...v, recentes: [e, ...v.recentes.filter((x) => x.eventId !== e.eventId)].slice(0, 12) });
     });
     fonte.addEventListener('dispositivo', (m) => {
@@ -40,6 +48,13 @@ export function useCanalTempoReal(ativo: boolean) {
       const trocar = (lista: DispositivoSaude[]) => lista.map((x) => (x.id === d.id ? d : x));
       qc.setQueryData<VisaoGeral>(chaves.visao, (v) => v && { ...v, dispositivos: trocar(v.dispositivos) });
       qc.setQueryData<DispositivoSaude[]>(chaves.dispositivos, (l) => l && trocar(l));
+    });
+    fonte.addEventListener('rastro', (m) => {
+      const l = JSON.parse(m.data) as LoteRastroPortal;
+      rastrosAoVivo.receber(l.deviceId, l.amostras);
+    });
+    fonte.addEventListener('zona', () => {
+      for (const queryKey of [chaves.zonas, chaves.planta, chaves.gemeo, ['zona-versoes']]) void qc.invalidateQueries({ queryKey });
     });
     fonte.addEventListener('incidente', () => {
       void qc.invalidateQueries({ queryKey: ['incidentes'] });

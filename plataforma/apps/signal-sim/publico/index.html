@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torre de sinalização (simulada) · SST Edge</title>
+<style>
+  @font-face { font-family: 'Hanken Grotesk'; src: url('/fontes/hanken.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: 'IBM Plex Mono'; src: url('/fontes/plex-mono.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+  :root {
+    --grafite: #0E1011; --superficie: #16191B; --elevada: #1E2225; --linha: #2A2F32; --borda-controle: #6B7377;
+    --texto: #ECEAE4; --texto-secundario: #9BA1A3;
+    --conforme: #3FA66B; --parcial: #E5A019; --risco: #D9473F; --risco-texto: #E5645C; --desconhecido: #8E9599;
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--grafite); color: var(--texto); }
+  /* A fonte fica no body: no html ela mudaria o rem e encolheria todos os tamanhos. */
+  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; font: 400 0.875rem/1.5 'Hanken Grotesk', system-ui, sans-serif; }
+  ::selection { background: var(--texto); color: var(--grafite); }
+  .dado { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--linha); }
+  header h1 { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+  .selo { border: 1px solid var(--borda-controle); border-radius: 2px; padding: 2px 8px; color: var(--texto); }
+  main { flex: 1; display: grid; gap: 24px; padding: 24px; max-width: 1080px; width: 100%; margin: 0 auto; }
+  @media (min-width: 760px) { main { grid-template-columns: minmax(280px, 380px) 1fr; align-items: start; padding: 48px 24px; } }
+  section { background: var(--superficie); border: 1px solid var(--linha); border-radius: 4px; }
+  section > h2 { margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--linha); font-size: 0.9375rem; font-weight: 600; }
+
+  /* Torre: vermelho em cima, âmbar, verde embaixo. Apagada = tom de superfície; acesa = cor do estado, com o nome ao lado. */
+  .torre { list-style: none; margin: 0; padding: 24px 16px 0; }
+  .torre li { display: grid; grid-template-columns: 48px 1fr; gap: 16px; align-items: center; min-height: 52px; padding: 4px 0; color: var(--texto-secundario); }
+  .torre li strong { display: block; font-weight: 500; }
+  .torre li[aria-current='true'] { color: var(--texto); }
+  .torre li[aria-current='true'] strong { font-weight: 600; }
+  .lampada { width: 48px; height: 44px; border-radius: 2px; background: var(--elevada); border: 1px solid var(--linha); transition: background-color 160ms var(--ease), border-color 160ms var(--ease); }
+  .acesa[data-cor='VERMELHO'] { background: var(--risco); border-color: var(--risco); }
+  .acesa[data-cor='AMBAR'] { background: var(--parcial); border-color: var(--parcial); }
+  .acesa[data-cor='VERDE'] { background: var(--conforme); border-color: var(--conforme); }
+  .base { width: 48px; margin-left: 16px; padding-bottom: 20px; }
+  .base::before { content: ''; display: block; width: 10px; height: 24px; margin: 0 auto; background: var(--linha); }
+  .base::after { content: ''; display: block; width: 40px; height: 8px; margin: 0 auto; border-radius: 2px; background: var(--linha); }
+  .estado { margin: 0 16px 16px; padding: 12px; border: 1px solid var(--linha); border-radius: 2px; }
+  .estado strong { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
+  body[data-indisponivel] .lampada { background: none; border: 1px dashed var(--borda-controle); }
+  body[data-indisponivel] .estado { border-color: var(--borda-controle); }
+
+  .zonas { list-style: none; margin: 0; padding: 0; }
+  .zonas li { display: grid; grid-template-columns: 14px auto 1fr auto; gap: 12px; align-items: center; min-height: 44px; padding: 8px 16px; border-bottom: 1px solid var(--linha); }
+  .zonas li:last-child { border-bottom: 0; }
+  .led { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--borda-controle); background: var(--elevada); }
+  .led[data-cor='VERMELHO'] { background: var(--risco); border-color: var(--risco); }
+  .led[data-cor='AMBAR'] { background: var(--parcial); border-color: var(--parcial); }
+  .led[data-cor='VERDE'] { background: var(--conforme); border-color: var(--conforme); }
+  .zonas .id { color: var(--texto-secundario); }
+  .zonas .palavra { color: var(--texto-secundario); text-align: right; }
+  .zonas .palavra[data-cor='VERMELHO'] { color: var(--risco-texto); }
+  .zonas .palavra[data-cor='AMBAR'] { color: var(--parcial); }
+  .vazio { padding: 16px; color: var(--texto-secundario); margin: 0; }
+  dl.meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; padding: 16px; border-top: 1px solid var(--linha); }
+  dl.meta dt { color: var(--texto-secundario); }
+  dl.meta dd { margin: 0; }
+  footer { padding: 16px 24px; border-top: 1px solid var(--linha); color: var(--texto-secundario); font-size: 0.8125rem; }
+  footer p { margin: 0; max-width: 72ch; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body data-indisponivel>
+<header>
+  <h1>Torre de sinalização · simulador</h1>
+  <span class="selo dado">sinalização demonstrativa · dados simulados</span>
+</header>
+<main>
+  <section aria-labelledby="t-torre">
+    <h2 id="t-torre">Torre</h2>
+    <ul class="torre">
+      <li data-cor="VERMELHO"><span class="lampada" data-cor="VERMELHO" aria-hidden="true"></span><span><strong>Vermelho</strong>Ocorrência confirmada em zona de risco</span></li>
+      <li data-cor="AMBAR"><span class="lampada" data-cor="AMBAR" aria-hidden="true"></span><span><strong>Âmbar</strong>EPI exigido não detectado, confirmado</span></li>
+      <li data-cor="VERDE"><span class="lampada" data-cor="VERDE" aria-hidden="true"></span><span><strong>Verde</strong>Nenhuma ocorrência confirmada agora</span></li>
+    </ul>
+    <div class="base" aria-hidden="true"></div>
+    <p class="estado" role="status" aria-live="polite" id="estado"><strong>Indisponível</strong><span>Aguardando o canal da placa simulada.</span></p>
+  </section>
+
+  <section aria-labelledby="t-zonas">
+    <h2 id="t-zonas">Zonas</h2>
+    <ul class="zonas" id="zonas"></ul>
+    <p class="vazio" id="sem-zonas">A placa ainda não recebeu a configuração das zonas.</p>
+    <dl class="meta">
+      <dt>Rede da placa</dt><dd id="rede">—</dd>
+      <dt>Outbox</dt><dd id="outbox" class="dado">—</dd>
+      <dt>Configuração</dt><dd id="config" class="dado">—</dd>
+    </dl>
+  </section>
+</main>
+<footer>
+  <p>Simulação da sinalização local da placa (TCC, Figura 7). Não aciona máquinas, não interrompe processos e não substitui dispositivos de segurança. Recebe o estado direto da placa simulada, sem passar pelo servidor.</p>
+</footer>
+<script type="module">
+  const PALAVRA = { VERMELHO: 'Vermelho', AMBAR: 'Âmbar', VERDE: 'Verde' };
+  const DESCRICAO = {
+    VERMELHO: 'Ocorrência confirmada em zona de risco.',
+    AMBAR: 'EPI exigido não detectado, confirmado.',
+    VERDE: 'Nenhuma ocorrência confirmada agora.',
+  };
+  const ZONA = { VERMELHO: 'Zona de risco', AMBAR: 'EPI não detectado', VERDE: 'Sem ocorrência' };
+  const $ = (id) => document.getElementById(id);
+  let ultimo = 0;
+
+  function indisponivel(motivo) {
+    document.body.setAttribute('data-indisponivel', '');
+    document.querySelectorAll('.lampada').forEach((l) => l.classList.remove('acesa'));
+    document.querySelectorAll('.torre li').forEach((l) => l.removeAttribute('aria-current'));
+    document.querySelectorAll('.led').forEach((l) => l.removeAttribute('data-cor'));
+    $('estado').innerHTML = '<strong>Indisponível</strong><span></span>';
+    $('estado').querySelector('span').textContent = motivo;
+  }
+
+  function aplicar(s) {
+    ultimo = Date.now();
+    document.body.removeAttribute('data-indisponivel');
+    document.querySelectorAll('.lampada').forEach((l) => l.classList.toggle('acesa', l.dataset.cor === s.sinal));
+    document.querySelectorAll('.torre li').forEach((l) => l.setAttribute('aria-current', String(l.dataset.cor === s.sinal)));
+    const e = $('estado');
+    e.innerHTML = '<strong></strong><span></span>';
+    e.querySelector('strong').textContent = PALAVRA[s.sinal];
+    e.querySelector('span').textContent = DESCRICAO[s.sinal];
+
+    const lista = $('zonas');
+    lista.replaceChildren(...s.zonas.map((z) => {
+      const li = document.createElement('li');
+      const led = Object.assign(document.createElement('span'), { className: 'led' });
+      led.dataset.cor = z.sinal;
+      led.setAttribute('aria-hidden', 'true');
+      const id = Object.assign(document.createElement('span'), { className: 'id dado', textContent: z.id });
+      const nome = Object.assign(document.createElement('span'), { textContent: z.nome + (z.restrita ? ' · zona de risco' : '') });
+      const palavra = Object.assign(document.createElement('span'), { className: 'palavra', textContent: ZONA[z.sinal] });
+      palavra.dataset.cor = z.sinal;
+      li.append(led, id, nome, palavra);
+      return li;
+    }));
+    $('sem-zonas').hidden = s.zonas.length > 0;
+    $('rede').textContent = s.rede === 'ONLINE' ? 'Em linha' : 'Sem rede (simulado): a sinalização continua local';
+    $('outbox').textContent = `${s.outboxPendentes} pendente${s.outboxPendentes === 1 ? '' : 's'}`;
+    $('config').textContent = s.configVersion ?? '—';
+  }
+
+  const { canal } = await (await fetch('/config.json')).json();
+  const fonte = new EventSource(canal);
+  fonte.addEventListener('sinal', (m) => aplicar(JSON.parse(m.data)));
+  fonte.onerror = () => indisponivel('Sem contato com a placa simulada. Tentando de novo.');
+  // O sinalizador real também precisa mostrar quando perde a fonte, em vez de manter a última cor.
+  setInterval(() => { if (ultimo && Date.now() - ultimo > 5000) indisponivel('Sem dados da placa há mais de 5 s.'); }, 1000);
+</script>
+</body>
+</html>

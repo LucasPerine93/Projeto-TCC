@@ -1,0 +1,14 @@
+{
+  "name": "@sst/signal-sim",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --import tsx src/servidor.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^5",
+    "@fontsource/ibm-plex-mono": "^5"
+  }
+}

@@ -34,7 +34,19 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 | D-28 | "Detecção incorreta" é uma revisão com motivo, removível, e não apaga nem altera o evento | Preserva o registro original para auditoria e para medir falsos positivos depois | 3.6.5 |
 | D-29 | A visão geral lista só ocorrências; o encerramento fica no detalhe e na linha do tempo | Evita que o fim de uma condição pareça um alerta novo | Nenhum |
 | D-30 | O histórico de demonstração (e2e e capturas) é gerado por `e2e/dados-demo.ts` a partir de um dispositivo `simulated = true` | Todas as telas derivadas mostram o selo "dados simulados" | Nenhum |
-| D-31 | DESIGN.md ganhou três passos tipográficos do portal (título de página 1,75 rem serifado, título de painel 0,9375 rem, legenda 0,8125 rem) e a regra "números em Hanken tabular; mono só em instantes, coordenadas, IDs e fórmulas" | Consolida tamanhos que estavam soltos nas telas | Nenhum (aguarda OK da dupla) |
+| D-31 | DESIGN.md ganhou três passos tipográficos do portal (título de página 1,75 rem serifado, título de painel 0,9375 rem, legenda 0,8125 rem) e a regra "números em Hanken tabular; mono só em instantes, coordenadas, IDs e fórmulas" | Consolida tamanhos que estavam soltos nas telas | Nenhum (aprovada em 21/12) |
+| D-32 | No gêmeo, a cápsula só ganha cor de estado dentro de uma zona que exige algo; fora dela fica neutra. Zonas sobrepostas valem pelo pior estado. Zona de risco sem EPI exigido conta como risco | Cor fora de zona sugeriria uma exigência que não existe; o pior estado evita esconder um risco | 3.6.7 |
+| D-33 | Posições a 2 Hz; a cápsula sai da cena 1,5 s depois da última posição e o rastro some em 10 s | Movimento legível sem encher o banco; 1,5 s tolera duas perdas seguidas. Valores de engenharia | Nenhum |
+| D-34 | Edição de zona com versão otimista: o pedido traz `versaoBase` e, se outra pessoa salvou antes, a API responde `409 ZONE_VERSION_CONFLICT`. Desativar não apaga a zona nem as versões | Duas edições simultâneas não se sobrescrevem; eventos antigos continuam ligados à versão em que ocorreram | 3.6.7 |
+| D-35 | Vértices arredondados ao centímetro, ajuste de 0,25 m no editor, polígono dentro do piso (tolerância de 1 cm, senão `422 ZONE_OUT_OF_FLOOR`) | A precisão da homografia não justifica milímetros; zona fora do piso nunca seria observada | 3.6.7 |
+| D-36 | Mapa de calor em células de 0,5 m com duas bases: **ocorrências** (as mesmas da D-23, com posição, inclusive as marcadas como detecção incorreta, como nos indicadores) e **permanência** (segundos distintos com um rastro na célula). Permanência só em 1 h ou 24 h | Cada base diz o que conta; a permanência vem das posições, que só ficam 24 h | 3.6.6 |
+| D-37 | Replay de no máximo 30 min, só para técnico e admin, registrado na auditoria (`REPLAY_VIEW`). A cor das cápsulas usa as zonas **atuais** | Posições são dado pessoal indireto; o replay mostra o caminho, e o estado de EPI vem gravado em cada amostra | 3.6.9 |
+| D-38 | Rotina horária apaga posições com mais de 24 h | Aplica a retenção provisória da P22 | P22 |
+| D-39 | A torre simulada (`signal-sim`) recebe o estado direto do simulador da placa por SSE local (`/sinal`) e mostra "Indisponível" após 5 s sem mensagem | Segue a regra de sinalização local, sem depender do servidor | P24 continua em aberto para a placa real |
+| D-40 | A pose da câmera do seed (CAM-01) serve só para desenhar a câmera no gêmeo | A homografia continua vindo dos quatro pontos da calibração | Nenhum |
+| D-41 | O e2e usa um banco próprio (`sst_edge_e2e_test`) | Os testes da API e os do navegador rodando ao mesmo tempo apagavam as zonas um do outro | Nenhum |
+| D-42 | Rótulos da cena 3D são HTML projetado a cada quadro, e os controles de órbita vêm do próprio three | O `Html` do drei quebrava com o React 19 ao desmontar; sem o drei, o pacote ficou menor | Nenhum |
+| D-43 | Escala do mapa de calor monocromática (do traço ao texto), sem vermelho ou verde | Vermelho, âmbar e verde são reservados ao estado de EPI (DESIGN.md) | Nenhum |
 
 ## Pendentes de validação pela dupla
 

@@ -4,11 +4,13 @@ import type { Barramento } from '../tempo-real/barramento.ts';
 import { canalSse } from '../tempo-real/sse.ts';
 import { rotasAuditoria } from './auditoria-rotas.ts';
 import { rotasEventos } from './eventos.ts';
+import { rotasGemeo } from './gemeo.ts';
 import { rotasIncidentes } from './incidentes.ts';
 import { rotasIndicadores } from './indicadores.ts';
 import { rotasRelatorios } from './relatorios.ts';
 import { autenticarUsuario, conferirOrigem } from './sessao.ts';
 import { rotasVisaoGeral } from './visao-geral.ts';
+import { rotasZonas } from './zonas.ts';
 
 export type OpcoesPortal = { origens: readonly string[]; pulsoSseMs?: number };
 
@@ -24,5 +26,7 @@ export function rotasPortal(banco: Banco, barramento: Barramento, { origens, pul
   r.use(rotasIndicadores(banco));
   r.use(rotasRelatorios(banco));
   r.use(rotasAuditoria(banco));
+  r.use(rotasGemeo(banco));
+  r.use(rotasZonas(banco, barramento));
   return r;
 }
