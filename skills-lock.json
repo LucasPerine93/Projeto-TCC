@@ -1,0 +1,29 @@
+{
+  "skills": {
+    "jury": {
+      "commit": "9532295aa6e02a84225c5f41dcbe81386e8e1ca6",
+      "computedHash": "1931964a5c1b9191e054fa3b252d346618d8beb93ca622d1c14fd85c450fe5a7",
+      "installMode": "copy",
+      "skillPath": "jury/SKILL.md",
+      "source": "juliobsz/skills",
+      "sourceType": "github"
+    },
+    "r3f-best-practices": {
+      "commit": "f950f95ae3b13581546e6d6d8b2f88a08eb3e577",
+      "computedHash": "891bc6edbf035bf778849226f5d36863254f1f197868fc60e386c5801f684d26",
+      "installMode": "copy",
+      "skillPath": "skills/r3f-best-practices/SKILL.md",
+      "source": "emalorenzo/three-agent-skills",
+      "sourceType": "github"
+    },
+    "three-best-practices": {
+      "commit": "f950f95ae3b13581546e6d6d8b2f88a08eb3e577",
+      "computedHash": "01abee3b74806e3fbd01bf0df352af8cea353809b349dfcadc2b846205242874",
+      "installMode": "copy",
+      "skillPath": "skills/three-best-practices/SKILL.md",
+      "source": "emalorenzo/three-agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
