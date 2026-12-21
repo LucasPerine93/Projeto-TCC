@@ -19,6 +19,10 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 | D-14 | Erro inesperado no servidor responde 503, nunca 200 parcial | A borda trata 5xx como falha transitória e mantém tudo pendente | 3.6.2: classificação de falhas |
 | D-15 | Token da placa: Bearer, guardado como SHA-256, com limite de 600 requisições por minuto por token. A API escuta só em 127.0.0.1, salvo `API_HOST` | Credencial separada da senha do painel local (3.6.9). Sem TLS na rede local: limitação a declarar | 3.6.9 e 5.1.4 |
 | D-12 | Homografia da plataforma resolvida com h33 = 1 por eliminação de Gauss | Com quatro pontos equivale à SVD da borda; um teste compara os dois resultados | Nenhum |
+| D-16 | Na regra do simulador, "não foi possível verificar" nunca resolve um evento confirmado; só o EPI visto como presente ou a saída da zona resolvem | Resolver por incerteza esconderia uma ausência real; tratá-la como ausência violaria a regra ternária | Figura 6: deixar explícita a transição |
+| D-17 | Zona restrita gera `ZONE_INTRUSION` na entrada confirmada, mesmo sem EPI exigido | A Figura 7 trata acesso indevido à zona de risco independente do EPI | 3.6.4 |
+| D-18 | A Outbox do simulador fica fora do repositório (`%LOCALAPPDATA%`) e o controle do simulador só escuta em 127.0.0.1:4100 | O OneDrive sincronizaria o arquivo durante a escrita; o controle não tem autenticação | Nenhum |
+| D-19 | Os ensaios F1 a F6 usam eventos sintéticos com UUID conhecido e espera curta (t0 = 0,1 s, tMax = 1 s) | Deixa os ensaios rápidos e repetíveis; a fórmula é a mesma da 3.6.2. T_rec medido aqui não vale para a placa | 4.1.5: citar como verificação de lógica, não como E4 |
 
 ## Pendentes de validação pela dupla
 

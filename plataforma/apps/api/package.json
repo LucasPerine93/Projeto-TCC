@@ -28,5 +28,11 @@
     "@types/supertest": "^7",
     "prisma": "7.10.1",
     "supertest": "^7"
+  },
+  "exports": {
+    "./app": "./src/app.ts",
+    "./banco": "./src/banco.ts",
+    "./ambiente": "./src/ambiente.ts",
+    "./seed": "./prisma/seed.ts"
   }
 }

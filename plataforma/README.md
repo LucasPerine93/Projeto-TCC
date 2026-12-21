@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-O comando cria o `.env`, sobe o PostgreSQL (porta 5433), aplica migrações, carrega o seed e abre a API em `http://127.0.0.1:4000` e a web em `http://localhost:5173`. Usuários e senhas de desenvolvimento estão em `.env.example`.
+O comando cria o `.env`, sobe o PostgreSQL (porta 5433), aplica migrações, carrega o seed e abre a API em `http://127.0.0.1:4000` e a web em `http://localhost:5173`, e liga o simulador da placa (dados simulados). Usuários e senhas de desenvolvimento estão em `.env.example`.
 
 ## Testar
 
@@ -28,14 +28,37 @@ Os testes da API precisam do Docker no ar e usam um banco separado. A comparaç�
 | Fase | Situação |
 |---|---|
 | 1. Fundação | Concluída |
-| 2. Ingestão | Pronta para revisão |
-| 3. Simulador da borda | Pendente |
+| 2. Ingestão | Concluída |
+| 3. Simulador da borda | Pronta para revisão |
 | 4. Portal núcleo | Pendente |
 | 5. Portal 3D | Pendente |
 | 6. Site | Pendente |
 | 7. Demonstração | Pendente |
 
 A página atual da web é técnica e provisória: nenhuma tela é desenhada antes da aprovação do [DESIGN.md](DESIGN.md).
+
+## Simulador da borda
+
+`apps/edge-sim` faz o papel da Arduino UNO Q. Trabalhadores abstratos andam no piso de 6 × 8 m, sem pessoas reais nem imagens. As regras seguem a Figura 6 do TCC (persistência de 1,5 s, estados de EPI com "não foi possível verificar") e cada evento entra numa Outbox SQLite antes de ser enviado. Tudo o que ele produz é **dado simulado**.
+
+```bash
+npm run sim                     # só o simulador (a API precisa estar no ar)
+npm run sim:cenario -- todos    # ensaios F1 a F6
+npm run sim:cenario -- F4 --m 500
+```
+
+Com o simulador ligado, `http://127.0.0.1:4100/estado` mostra a rede, a fila da Outbox e o sinal. `POST /rede/cair` e `POST /rede/voltar` simulam a queda do Wi-Fi. A Outbox fica em `%LOCALAPPDATA%\sst-edge-sim` (ou em `SIM_DATA_DIR`).
+
+Os ensaios sobem a API real num banco separado (`sst_edge_test`) e gravam o relatório em [docs/ensaios/F1-F6-simulador.md](docs/ensaios/F1-F6-simulador.md). Validam a lógica de Outbox, ACK parcial e deduplicação. **Não substituem** o ensaio E4 na placa (P18).
+
+| Falha | O que o ensaio faz |
+|---|---|
+| F1 | Gera eventos sem rede e sem pendrive; confere que todos ficaram na Outbox interna |
+| F2 | Envia parte, fecha e reabre a Outbox; compara IDs e conteúdo antes e depois |
+| F3 | Derruba a rede por 0,5, 1 e 2 s; mede o tempo de recuperação |
+| F4 | O servidor grava, mas a resposta se perde; o reenvio volta como duplicata |
+| F5 | Reenvia cada evento quatro vezes |
+| F6 | Mistura 3 eventos malformados num lote válido; só eles ficam FAILED |
 
 ## API da borda
 
