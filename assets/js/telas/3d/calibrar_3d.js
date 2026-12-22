@@ -1,5 +1,6 @@
 import { navegarPara } from "../../app.js";
 import { ui } from "../../core/conexao_ui.js";
+import { CORES } from "../../utils/cores.js";
 
 const botaoVoltarCalibracao = document.getElementById("voltar-calibracao");
 const imagemCalibracao = document.getElementById("foto-calibracao");
@@ -66,10 +67,10 @@ function desenharPontos(x, y) {
     // Sintaxe: ctx.arc(x, y, raio, anguloInicial, anguloFinal)
     ctx.arc(x, y, 5, 0, Math.PI * 2);
 
-    ctx.fillStyle = "#0040ff";
+    ctx.fillStyle = CORES.alerta;
     ctx.fill();
 
-    ctx.strokeStyle = "#0040ff";
+    ctx.strokeStyle = CORES.fundo;
     ctx.lineWidth = 2;
     ctx.stroke();
 

@@ -1,4 +1,5 @@
 import { formatarDataHora } from "../../utils/formatarDataHora.js";
+import { CORES } from "../../utils/cores.js";
 const mensagemDashboard = document.getElementById("mensagem-dashboard");
 
 export function exportarDadosPDF(dados, grafico) {
@@ -30,15 +31,15 @@ export function exportarDadosPDF(dados, grafico) {
         ["Última Ocorrência", formatarDataHora(dados.eventos_recentes[0].timestamp)]
     ];
 
-    doc.autoTable({ startY: 32, head: [["Indicador", "Valor"]], body: KPIs});
+    doc.autoTable({ startY: 32, head: [["Indicador", "Valor"]], body: KPIs, headStyles: { fillColor: CORES.fundo }});
 
     const yGrafico = doc.lastAutoTable.finalY + 10;
 
     if (grafico) {
-      grafico.options.plugins.legend.labels.color = "#1e293b";
+      grafico.options.plugins.legend.labels.color = CORES.fundo;
       grafico.update("none");
       const imagemGrafico = grafico.toBase64Image();
-      grafico.options.plugins.legend.labels.color = "#e2e8f0";
+      grafico.options.plugins.legend.labels.color = CORES.texto;
       grafico.update("none");
     
       doc.addImage(imagemGrafico, "PNG", 65, yGrafico, 80, 80);
@@ -58,6 +59,6 @@ export function exportarDadosPDF(dados, grafico) {
         linhas.push(linha);
     });
 
-    doc.autoTable({startY: yTabela, head:[["Data", "Infração", "Pos. X", "Pos. Y", "Conf. Pessoa"]], body: linhas});
+    doc.autoTable({startY: yTabela, head:[["Data", "Infração", "Pos. X", "Pos. Y", "Conf. Pessoa"]], body: linhas, headStyles: { fillColor: CORES.fundo }});
     doc.save("relatorio_dashboard.pdf");
 }

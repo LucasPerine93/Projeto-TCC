@@ -16,8 +16,8 @@
   gap: 14px;
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(8, 13, 26, 0.78);
-  border: 1px solid rgba(59, 130, 246, 0.24);
+  background: rgb(var(--rgb-fundo) / 0.78);
+  border: 1px solid rgb(var(--rgb-realce) / 0.12);
 }
 
 .legenda-item {
@@ -37,18 +37,18 @@
 }
 
 .ponto-conforme {
-  background: #00e676;
-  box-shadow: 0 0 8px rgba(0, 230, 118, 0.7);
+  background: var(--cor-sucesso);
+  box-shadow: 0 0 8px rgb(var(--rgb-sucesso) / 0.3);
 }
 
 .ponto-parcial {
-  background: #ffab00;
-  box-shadow: 0 0 8px rgba(255, 171, 0, 0.7);
+  background: var(--cor-alerta);
+  box-shadow: 0 0 8px rgb(var(--rgb-alerta) / 0.3);
 }
 
 .ponto-risco {
-  background: #ff1744;
-  box-shadow: 0 0 8px rgba(255, 23, 68, 0.7);
+  background: var(--cor-perigo);
+  box-shadow: 0 0 8px rgb(var(--rgb-perigo) / 0.3);
 }
 
 /* Janela do Modelo 3D */
@@ -66,7 +66,7 @@
   max-height: 640px;
   border-radius: 13px;
   overflow: hidden;
-  background: #050a14;
+  background: var(--bg-poco);
   display: block;
 }
 

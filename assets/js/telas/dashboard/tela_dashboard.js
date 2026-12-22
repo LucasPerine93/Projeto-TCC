@@ -1,6 +1,7 @@
 import { formatarDataHora } from "../../utils/formatarDataHora.js";
 import { exportarDadosCSV } from "./exportar_csv.js";
 import { exportarDadosPDF } from "./exportar_pdf.js";
+import { CORES, CORES_INFRACAO } from "../../utils/cores.js";
 
 // Guarda a instância do gráfico para poder destruí-la antes de recriar.
 let graficoConformidade = null;
@@ -74,15 +75,8 @@ function renderizarGraficos(dados) {
         datasets: [
           {
             data: valores,
-            backgroundColor: [
-              "#38bdf8",
-              "#f87171",
-              "#fbbf24",
-              "#4ade80",
-              "#a78bfa",
-              "#fb923c",
-            ],
-            borderColor: "rgba(13, 23, 42, 0.9)",
+            backgroundColor: rotulos.map((rotulo) => CORES_INFRACAO[rotulo] ?? CORES.texto),
+            borderColor: CORES.superficie,
             borderWidth: 2,
           },
         ],
@@ -92,7 +86,7 @@ function renderizarGraficos(dados) {
         plugins: {
           legend: {
             position: "bottom",
-            labels: { color: "#e2e8f0" },
+            labels: { color: CORES.texto },
           },
         },
       },

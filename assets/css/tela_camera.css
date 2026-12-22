@@ -34,8 +34,8 @@
   overflow: hidden;
   box-shadow:
     0 14px 38px rgba(0, 0, 0, 0.7),
-    0 0 0 1px rgba(59, 130, 246, 0.3);
-  background-color: #020617;
+    0 0 0 1px rgb(var(--rgb-realce) / 0.15);
+  background-color: var(--bg-poco);
 }
 
 #video,
@@ -79,25 +79,25 @@
   pointer-events: none;
   border: 2px solid var(--cor-alerta-claro);
   border-radius: 4px;
-  background: rgba(250, 204, 21, 0.1);
+  background: rgb(var(--rgb-alerta) / 0.1);
 }
 
 #overlay-camera .box-camera-operario.seguro {
   border-color: var(--cor-sucesso);
-  background: rgba(34, 197, 94, 0.1);
-  box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+  background: rgb(var(--rgb-sucesso) / 0.1);
+  box-shadow: 0 0 10px rgb(var(--rgb-sucesso) / 0.14);
 }
 
 #overlay-camera .box-camera-operario.alerta {
-  border-color: #facc15;
-  background: rgba(250, 204, 21, 0.12);
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.4);
+  border-color: var(--cor-alerta);
+  background: rgb(var(--rgb-alerta) / 0.12);
+  box-shadow: 0 0 12px rgb(var(--rgb-alerta) / 0.14);
 }
 
 #overlay-camera .box-camera-operario.perigo {
   border-width: 2.5px;
   border-color: var(--cor-perigo);
-  background: rgba(239, 68, 68, 0.16);
+  background: rgb(var(--rgb-perigo) / 0.16);
   animation: pulsarBoxPerigo 1.1s ease-in-out infinite;
 }
 
@@ -106,14 +106,14 @@
   100% {
     border-color: var(--cor-perigo);
     box-shadow:
-      0 0 10px rgba(239, 68, 68, 0.65),
-      inset 0 0 8px rgba(239, 68, 68, 0.28);
+      0 0 10px rgb(var(--rgb-perigo) / 0.23),
+      inset 0 0 8px rgb(var(--rgb-perigo) / 0.1);
   }
   50% {
-    border-color: #fca5a5;
+    border-color: var(--cor-perigo-claro);
     box-shadow:
-      0 0 22px rgba(239, 68, 68, 0.95),
-      inset 0 0 14px rgba(239, 68, 68, 0.42);
+      0 0 22px rgb(var(--rgb-perigo) / 0.33),
+      inset 0 0 14px rgb(var(--rgb-perigo) / 0.15);
   }
 }
 
@@ -137,16 +137,18 @@
 
 #overlay-camera .box-camera-operario.seguro .box-camera-badge {
   background: var(--cor-sucesso);
+  color: var(--cor-sobre-alerta);
+  text-shadow: none;
 }
 
 #overlay-camera .box-camera-operario.alerta .box-camera-badge {
-  background: #facc15;
-  color: #422006;
+  background: var(--cor-alerta);
+  color: var(--cor-sobre-alerta);
   text-shadow: none;
 }
 
 #overlay-camera .box-camera-operario.perigo .box-camera-badge {
-  background: var(--cor-perigo);
+  background: var(--cor-perigo-forte);
 }
 
 /* Caixas opcionais de EPIs (capacete e colete) sobre o vídeo */
@@ -158,7 +160,7 @@
 }
 
 #overlay-camera .box-camera-capacete {
-  border-color: #facc15;
+  border-color: var(--cor-alerta);
 }
 
 #overlay-camera .box-camera-colete {
@@ -217,13 +219,9 @@
   gap: 14px;
   padding: 14px 34px;
   border-radius: 16px;
-  background: linear-gradient(
-    135deg,
-    rgba(234, 88, 12, 0.94),
-    rgba(194, 65, 12, 0.94)
-  );
-  border: 2px solid #fdba74;
-  color: #fff7ed;
+  background: var(--cor-alerta);
+  border: 2px solid var(--cor-alerta);
+  color: var(--cor-sobre-alerta);
   font-size: 1.32rem;
   font-weight: 800;
   letter-spacing: 2px;
@@ -233,8 +231,8 @@
   -webkit-backdrop-filter: blur(14px);
   box-shadow:
     0 12px 32px rgba(0, 0, 0, 0.65),
-    0 0 28px rgba(249, 115, 22, 0.65);
-  animation: pulsarCaixaLaranja 1.8s ease-in-out infinite;
+    0 0 28px rgb(var(--rgb-alerta) / 0.23);
+  animation: pulsarCaixaAlerta 1.8s ease-in-out infinite;
 }
 
 #mensagem-monitoramento .ic {
@@ -243,21 +241,21 @@
   stroke-width: 2.4;
 }
 
-@keyframes pulsarCaixaLaranja {
+@keyframes pulsarCaixaAlerta {
   0%,
   100% {
-    border-color: #fb923c;
+    border-color: var(--cor-alerta);
     box-shadow:
       0 12px 32px rgba(0, 0, 0, 0.65),
-      0 0 18px rgba(249, 115, 22, 0.55),
-      0 0 0 0 rgba(249, 115, 22, 0.55);
+      0 0 18px rgb(var(--rgb-alerta) / 0.19),
+      0 0 0 0 rgb(var(--rgb-alerta) / 0.55);
   }
   50% {
-    border-color: #fed7aa;
+    border-color: var(--cor-alerta-claro);
     box-shadow:
       0 14px 38px rgba(0, 0, 0, 0.72),
-      0 0 36px rgba(249, 115, 22, 0.92),
-      0 0 0 10px rgba(249, 115, 22, 0);
+      0 0 36px rgb(var(--rgb-alerta) / 0.32),
+      0 0 0 10px rgb(var(--rgb-alerta) / 0);
   }
 }
 
@@ -269,17 +267,17 @@
   transform: translate(-50%, -50%);
   width: 90%;
   max-width: 440px;
-  background: rgba(11, 20, 36, 0.98);
+  background: rgb(var(--rgb-superficie) / 0.98);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(249, 115, 22, 0.45);
+  border: 1px solid rgb(var(--rgb-alerta) / 0.45);
   border-radius: 20px;
   padding: 28px 26px 24px;
   z-index: 100000;
   box-shadow:
-    0 0 0 100vmax rgba(2, 6, 23, 0.85),
+    0 0 0 100vmax rgb(var(--rgb-fundo) / 0.85),
     0 25px 60px -10px rgba(0, 0, 0, 0.95),
-    0 0 45px rgba(249, 115, 22, 0.22);
+    0 0 45px rgb(var(--rgb-alerta) / 0.08);
   display: flex !important;
   flex-direction: column;
   align-items: center;
@@ -289,16 +287,16 @@
 }
 
 .icone-modal-camera {
-  background: rgba(249, 115, 22, 0.16);
-  border-color: rgba(249, 115, 22, 0.5);
+  background: rgb(var(--rgb-alerta) / 0.16);
+  border-color: rgb(var(--rgb-alerta) / 0.5);
   box-shadow:
-    0 0 24px rgba(249, 115, 22, 0.28),
-    inset 0 0 12px rgba(249, 115, 22, 0.14);
-  color: #fb923c;
+    0 0 24px rgb(var(--rgb-alerta) / 0.1),
+    inset 0 0 12px rgb(var(--rgb-alerta) / 0.05);
+  color: var(--cor-alerta);
 }
 
 .icone-modal-camera .ic {
-  stroke: #fb923c;
+  stroke: var(--cor-alerta);
   transform: none;
 }
 
@@ -318,11 +316,11 @@
 #caixa-senha-camera {
   width: 100%;
   height: 48px;
-  background: rgba(15, 23, 42, 0.88);
-  border: 1.5px solid rgba(59, 130, 246, 0.4);
+  background: rgb(var(--rgb-superficie) / 0.88);
+  border: 1.5px solid rgb(var(--rgb-realce) / 0.2);
   border-radius: 12px;
   padding: 0 18px;
-  color: #f8fafc;
+  color: var(--cor-texto);
   font-size: 0.98rem;
   font-family: inherit;
   outline: none;
@@ -337,10 +335,10 @@
 
 #caixa-senha-camera:focus {
   border-color: var(--cor-destaque);
-  background: rgba(15, 23, 42, 0.96);
+  background: rgb(var(--rgb-superficie) / 0.96);
   box-shadow:
-    0 0 0 4px rgba(56, 189, 248, 0.2),
-    0 0 18px rgba(56, 189, 248, 0.2);
+    0 0 0 4px rgb(var(--rgb-realce) / 0.1),
+    0 0 18px rgb(var(--rgb-realce) / 0.05);
 }
 
 #caixa-senha-camera::placeholder {
@@ -390,14 +388,14 @@
   letter-spacing: -0.2px;
   text-align: center;
   white-space: nowrap;
-  background: rgba(13, 23, 42, 0.95);
+  background: rgb(var(--rgb-superficie) / 0.95);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(56, 189, 248, 0.5);
+  border: 1px solid rgb(var(--rgb-realce) / 0.25);
   color: var(--cor-texto-forte);
   box-shadow:
     0 16px 42px -6px rgba(0, 0, 0, 0.82),
-    0 0 26px rgba(56, 189, 248, 0.28);
+    0 0 26px rgb(var(--rgb-realce) / 0.05);
   animation: balaoStatusSuave 2s var(--curva-suave) forwards;
 }
 
@@ -413,10 +411,10 @@ body:has(#mensagem-monitoramento[style*="display: block"]) #mensagem-camera:not(
   grid-template-columns: 1fr auto;
   grid-template-rows: auto 1fr;
   gap: 14px;
-  background: rgba(13, 23, 42, 0.85);
+  background: rgb(var(--rgb-superficie) / 0.85);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(59, 130, 246, 0.25);
+  border: 1px solid rgb(var(--rgb-realce) / 0.12);
   border-radius: 18px;
   padding: 22px;
   box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.55);
@@ -427,7 +425,7 @@ body:has(#mensagem-monitoramento[style*="display: block"]) #mensagem-camera:not(
   grid-column: 1;
   grid-row: 1;
   font-weight: 600;
-  color: #f8fafc;
+  color: var(--cor-texto);
   gap: 8px;
 }
 
@@ -445,7 +443,7 @@ body:has(#mensagem-monitoramento[style*="display: block"]) #mensagem-camera:not(
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--bg-painel-escuro);
-  border: 1px solid rgba(30, 41, 59, 0.8);
+  border: 1px solid rgb(var(--rgb-elevada) / 0.8);
   border-radius: 10px;
   padding: 14px;
   font-family: var(--fonte-mono);
@@ -462,7 +460,7 @@ body:has(#mensagem-monitoramento[style*="display: block"]) #mensagem-camera:not(
   border-radius: 6px;
   background: var(--bg-item);
   border-left: 3px solid var(--cor-destaque);
-  color: #e2e8f0;
+  color: var(--cor-texto);
   line-height: 1.45;
   word-break: break-all;
   transition:

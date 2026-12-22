@@ -1,4 +1,5 @@
 import { ui } from "../../core/conexao_ui.js";
+import { CORES } from "../../utils/cores.js";
 
 let desenhando = false;
 let xInicio = 0;
@@ -42,9 +43,9 @@ canvas.addEventListener("mousemove", (e) => {
 function renderizarRetangulo(x1, y1, x2, y2) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  ctx.strokeStyle = "#ff0000";
+  ctx.strokeStyle = CORES.perigo;
   ctx.lineWidth = 2;
-  ctx.fillStyle = "rgba(255, 0, 0, 0.2)";
+  ctx.fillStyle = CORES.perigo + "33";
 
   ctx.fillRect(x1, y1, x2, y2);
   ctx.strokeRect(x1, y1, x2, y2);
