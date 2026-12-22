@@ -17,10 +17,11 @@
     "db:migrar": "npm run migrar -w @sst/api",
     "db:seed": "npm run seed -w @sst/api",
     "test": "npm run test -w @sst/contracts && npm run test -w @sst/api && npm run test -w @sst/edge-sim",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts/demo",
     "sim": "npm run dev -w @sst/edge-sim",
     "torre": "npm run dev -w @sst/signal-sim",
-    "sim:cenario": "npm run cenario -w @sst/edge-sim --"
+    "sim:cenario": "npm run cenario -w @sst/edge-sim --",
+    "demo": "node --import tsx scripts/demo/demo.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

@@ -7,7 +7,7 @@ import { MaquinaZonas, type Observacao } from './regras/maquina.ts';
 import { Enviador } from './sync/enviador.ts';
 import type { RedeSimulada } from './sync/rede.ts';
 
-export type OpcoesBorda = { api: string; deviceId: string; token: string; modelVersion: string; outbox: Outbox; rede: RedeSimulada; semente?: number };
+export type OpcoesBorda = { api: string; deviceId: string; token: string; modelVersion: string; outbox: Outbox; rede: RedeSimulada; semente?: number; trabalhadores?: number };
 
 /**
  * A placa simulada. Decide localmente com a configuração que tiver em cache: sem rede, continua
@@ -26,7 +26,7 @@ export class BordaSimulada {
     this.enviador = new Enviador({ outbox: o.outbox, api: o.api, deviceId: o.deviceId, token: o.token, transporte: o.rede.transporte });
     const salva = o.outbox.ler('config');
     this.config = salva ? ConfigBorda.parse(JSON.parse(salva)) : null;
-    this.mundo = new Mundo(this.config?.floor ?? { widthM: 6, lengthM: 8 }, 4, o.semente);
+    this.mundo = new Mundo(this.config?.floor ?? { widthM: 6, lengthM: 8 }, o.trabalhadores ?? 4, o.semente);
   }
 
   private async chamar(caminho: string, init: RequestInit = {}) {

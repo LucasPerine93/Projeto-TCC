@@ -35,8 +35,8 @@ O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a
 | 3. Simulador da borda | Concluída |
 | 4. Portal núcleo | Concluída |
 | 5. Portal 3D | Concluída |
-| 6. Site | Pronta para revisão |
-| 7. Demonstração | Pendente |
+| 6. Site | Concluída |
+| 7. Demonstração | Pronta para revisão |
 
 ## Site
 
@@ -94,6 +94,29 @@ npm run torre    # http://127.0.0.1:4200 (também sobe com npm run dev)
 
 Mostra a torre Andon e um LED por zona, com o estado que o simulador da placa publica em `http://127.0.0.1:4100/sinal`, sem passar pela API. Sem mensagem por 5 s, mostra **Indisponível**. É sinalização demonstrativa: não aciona máquinas nem interrompe processos.
 
+## Demonstração
+
+`npm run demo` percorre o roteiro da seção 4.1.7 do TCC contra a API e o PostgreSQL reais, com a placa simulada:
+
+1. Configuração da câmera e do piso que a placa recebe do servidor.
+2. Uma pessoa caminhando no gêmeo, com a posição (X, Z) em metros.
+3. Duas zonas com EPIs exigidos diferentes.
+4. Falha curta do colete, que o filtro temporal ignora, e incerteza sustentada, que vira "não foi possível verificar".
+5. Entrada sem capacete na zona de risco e torre vermelha, decidida na placa.
+6. O evento com UUID, posição, zona e versão.
+7. Incidente com responsável e ação corretiva.
+8. Queda de rede: a placa continua detectando e sinalizando, com eventos pendentes.
+9. Volta da rede com uma resposta perdida de propósito: o reenvio volta como duplicata, sem linha repetida.
+10. Limitações.
+
+```bash
+npm run demo                        # interativo: Enter entre os passos; no fim, os serviços ficam no ar até o próximo Enter
+npm run demo -- --auto              # sem pausas; grava docs/ensaios/demo-roteiro.md
+npm run demo -- --auto --capturas   # também grava docs/screenshots/fase-7/
+```
+
+Pare o `npm run dev` antes: o roteiro usa as portas 4000, 5173, 4100 e 4200 e o banco de desenvolvimento, onde cria eventos e um incidente de verdade. A Outbox da placa vai para uma pasta temporária nova a cada execução, e o log dos serviços fica em `%TEMP%\sst-demo-*.log`. Cada passo confere o resultado pela API; o comando só termina com código 0 se todas as conferências passarem. Último relatório: [docs/ensaios/demo-roteiro.md](docs/ensaios/demo-roteiro.md). Os passos 1 e 2 na placa real (câmera, modelo e calibração) acontecem na SPA local da UNO Q; aqui aparece o que chega à plataforma.
+
 ## Simulador da borda
 
 `apps/edge-sim` faz o papel da Arduino UNO Q. Trabalhadores abstratos andam no piso de 6 × 8 m, sem pessoas reais nem imagens. As regras seguem a Figura 6 do TCC (persistência de 1,5 s, estados de EPI com "não foi possível verificar") e cada evento entra numa Outbox SQLite antes de ser enviado. Tudo o que ele produz é **dado simulado**.
@@ -104,7 +127,7 @@ npm run sim:cenario -- todos    # ensaios F1 a F6
 npm run sim:cenario -- F4 --m 500
 ```
 
-Com o simulador ligado, `http://127.0.0.1:4100/estado` mostra a rede, a fila da Outbox e o sinal. `POST /rede/cair` e `POST /rede/voltar` simulam a queda do Wi-Fi. A Outbox fica em `%LOCALAPPDATA%\sst-edge-sim` (ou em `SIM_DATA_DIR`).
+Com o simulador ligado, `http://127.0.0.1:4100/estado` mostra a rede, a fila da Outbox e o sinal. `POST /rede/cair` e `POST /rede/voltar` simulam a queda do Wi-Fi. Com `SIM_ROTEIRO=1` não há trabalhadores aleatórios: `POST /roteiro/pessoa` (`{x, z, helmet, vest, velocidade?, teleporte?}`) põe ou move uma pessoa e `DELETE /roteiro/pessoa` a retira. `POST /rede/perder-respostas` (`{n}`) descarta as próximas n respostas de lote de eventos depois de o servidor gravar, e `GET /outbox/ids` lista os IDs e o estado de cada evento na Outbox. A Outbox fica em `%LOCALAPPDATA%\sst-edge-sim` (ou em `SIM_DATA_DIR`).
 
 Os ensaios sobem a API real num banco separado (`sst_edge_test`) e gravam o relatório em [docs/ensaios/F1-F6-simulador.md](docs/ensaios/F1-F6-simulador.md). Validam a lógica de Outbox, ACK parcial e deduplicação. **Não substituem** o ensaio E4 na placa (P18).
 

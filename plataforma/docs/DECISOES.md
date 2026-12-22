@@ -57,6 +57,10 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 | D-51 | Créditos ficam como [PREENCHER] em `CREDITOS`, no topo de `src/site/Site.tsx` | Nomes, curso e orientação são da dupla | Nenhum |
 | D-52 | No R3F, todo `useFrame` do site usa prioridade 0 ou negativa | Prioridade positiva desliga a renderização automática e a tela fica vazia | Nenhum |
 | D-53 | A sinalização no site é sempre "demonstrativa, em maquete de baixa tensão" e o escopo diz que o sistema não comanda máquinas | B.2, regra 2 | Nenhum |
+| D-54 | O simulador tem um modo roteiro (`SIM_ROTEIRO=1`): nenhum trabalhador aleatório, uma única pessoa movida por HTTP em linha reta com EPI fixo e rastro `demo-<sessão>-<n>` | A demonstração precisa ser repetível e mostrar cada transição da Figura 6 na hora em que é narrada | Nenhum |
+| D-55 | A perda proposital de resposta (`/rede/perder-respostas`) vale só para `POST /events/batch` | Na primeira versão a resposta perdida era a de posições ou telemetria, e o reenvio de eventos não aparecia como duplicata | Nenhum |
+| D-56 | `npm run demo` usa as portas e o banco de desenvolvimento, e não um banco descartável | O incidente e os eventos ficam no portal para a banca abrir depois do roteiro | Nenhum |
+| D-57 | Os passos 1 e 2 da 4.1.7 (câmera, modelo, calibração e posição) acontecem na SPA local da placa; a demonstração da plataforma mostra a configuração recebida e o gêmeo | A plataforma não tem câmera nem modelo; a borda continua sendo a do `mvp-v1` | Nenhum |
 
 ## Pendentes de validação pela dupla
 

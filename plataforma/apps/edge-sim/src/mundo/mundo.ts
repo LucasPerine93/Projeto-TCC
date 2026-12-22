@@ -12,6 +12,9 @@ type Trabalhador = {
   saiEm: number;
 };
 
+/** Pessoa do roteiro de demonstração: anda até o destino pedido e fica lá, com os EPIs que o roteiro mandar. */
+export type PedidoRoteiro = { destino: PosicaoMetros; ppe: EstadosEpi; velocidade?: number; teleporte?: boolean };
+
 /**
  * Piso com trabalhadores abstratos. Nenhuma identidade: cada rastro recebe um identificador
  * temporário que é trocado quando a pessoa "sai" da cena. Tudo aqui é sintético.
@@ -21,6 +24,7 @@ export class Mundo {
   private trabalhadores: Trabalhador[] = [];
   private sessao: string;
   private contador = 0;
+  private roteiro: Trabalhador | null = null;
 
   constructor(private piso: { widthM: number; lengthM: number }, private readonly quantidade = 4, semente = 2026) {
     this.rnd = criarAleatorio(semente);
@@ -48,10 +52,33 @@ export class Mundo {
     };
   }
 
+  /** Coloca ou redireciona a pessoa do roteiro. A primeira chamada a faz entrar já no destino. */
+  definirRoteiro(p: PedidoRoteiro) {
+    const destino = { x: limitar(p.destino.x, 0, this.piso.widthM), z: limitar(p.destino.z, 0, this.piso.lengthM) };
+    if (!this.roteiro) {
+      this.roteiro = { trackRef: `demo-${this.sessao}-${++this.contador}`, posicao: destino, destino, velocidade: 1, ppe: p.ppe, pausaAte: 0, saiEm: Infinity };
+    }
+    this.roteiro.destino = destino;
+    this.roteiro.ppe = { ...p.ppe };
+    this.roteiro.velocidade = p.velocidade ?? 1;
+    if (p.teleporte) this.roteiro.posicao = destino;
+    return this.pessoaRoteiro;
+  }
+
+  retirarRoteiro() {
+    this.roteiro = null;
+  }
+
+  get pessoaRoteiro() {
+    const t = this.roteiro;
+    return t && { trackRef: t.trackRef, posicao: { ...t.posicao }, destino: { ...t.destino }, ppe: { ...t.ppe }, chegou: t.posicao.x === t.destino.x && t.posicao.z === t.destino.z };
+  }
+
   passo(agora: number, dtMs: number): Observacao[] {
     this.trabalhadores = this.trabalhadores.filter((t) => t.saiEm > agora);
     while (this.trabalhadores.length < this.quantidade) this.trabalhadores.push(this.novo(agora));
-    return this.trabalhadores.map((t) => {
+    const roteiro = this.roteiro ? [this.passoRoteiro(this.roteiro, agora, dtMs)] : [];
+    return roteiro.concat(this.trabalhadores.map((t) => {
       if (agora >= t.pausaAte) {
         const dx = t.destino.x - t.posicao.x;
         const dz = t.destino.z - t.posicao.z;
@@ -73,6 +100,19 @@ export class Mundo {
         trackRef: t.trackRef, instante: agora, posicao: { ...t.posicao }, ppe: { ...t.ppe },
         confianca: { person: Math.round(this.rnd.entre(0.7, 0.98) * 100) / 100, helmet: conf(t.ppe.helmet), vest: conf(t.ppe.vest) },
       };
-    });
+    }));
+  }
+
+  /** A pessoa do roteiro anda em linha reta e não muda de EPI sozinha: o resultado da demonstração é repetível. */
+  private passoRoteiro(t: Trabalhador, agora: number, dtMs: number): Observacao {
+    const dx = t.destino.x - t.posicao.x;
+    const dz = t.destino.z - t.posicao.z;
+    const d = Math.hypot(dx, dz);
+    const passo = (t.velocidade * dtMs) / 1000;
+    t.posicao = d <= passo ? { ...t.destino } : { x: t.posicao.x + (dx / d) * passo, z: t.posicao.z + (dz / d) * passo };
+    const conf = (s: EpiAssessment) => (s === 'PRESENT' ? 0.9 : null);
+    return { trackRef: t.trackRef, instante: agora, posicao: { ...t.posicao }, ppe: { ...t.ppe }, confianca: { person: 0.92, helmet: conf(t.ppe.helmet), vest: conf(t.ppe.vest) } };
   }
 }
+
+const limitar = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
