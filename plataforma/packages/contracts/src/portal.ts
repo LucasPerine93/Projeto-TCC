@@ -22,26 +22,6 @@ export type MotivoRevisao = z.infer<typeof MotivoRevisao>;
 /** Papéis que podem ver evidências, tratar incidentes e exportar relatórios. */
 export const PAPEIS_TRATATIVA: readonly Papel[] = ['TECNICO_SST', 'ADMIN'];
 
-export const ROTULO_PAPEL: Record<Papel, string> = { ADMIN: 'Administração', TECNICO_SST: 'Técnico de SST', OPERADOR: 'Operador' };
-export const ROTULO_TIPO: Record<EventType, string> = {
-  PPE_MISSING: 'EPI exigido não detectado',
-  ZONE_INTRUSION: 'Entrada em zona de risco',
-  INDETERMINATE: 'Não foi possível verificar',
-  EVENT_RESOLVED: 'Condição encerrada',
-};
-export const ROTULO_SEVERIDADE: Record<z.infer<typeof Severidade>, string> = { LOW: 'Baixa', MEDIUM: 'Média', HIGH: 'Alta' };
-export const ROTULO_STATUS_INCIDENTE: Record<StatusIncidente, string> = { OPEN: 'Aberto', IN_PROGRESS: 'Em tratativa', CLOSED: 'Encerrado' };
-export const ROTULO_TIPO_ACAO: Record<TipoAcao, string> = {
-  GUIDANCE: 'Orientação', INSPECTION: 'Inspeção', MAINTENANCE: 'Manutenção', TRAINING: 'Treinamento', OTHER: 'Outra',
-};
-export const ROTULO_STATUS_ACAO: Record<StatusAcao, string> = { PENDING: 'Pendente', DONE: 'Concluída', CANCELLED: 'Cancelada' };
-export const ROTULO_MOTIVO: Record<MotivoRevisao, string> = {
-  OCCLUSION: 'Oclusão',
-  WRONG_ASSOCIATION: 'Associação errada',
-  REFLECTION: 'Reflexo',
-  SIMILAR_CLOTHING: 'Roupa semelhante',
-  OTHER: 'Outro motivo',
-};
 /** Tipos que contam como ocorrência registrada. EVENT_RESOLVED só fecha uma ocorrência anterior. */
 export const TIPOS_OCORRENCIA = ['PPE_MISSING', 'ZONE_INTRUSION', 'INDETERMINATE'] as const satisfies readonly EventType[];
 

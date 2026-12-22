@@ -1,13 +1,13 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { ErroRota } from './portal/ErroRota.tsx';
-import { Inicio } from './site/Inicio.tsx';
+import { Site } from './site/Site.tsx';
 
 // Cada tela do portal é carregada sob demanda: o site e o login não pagam pelo ECharts.
 const carregando = <div aria-busy="true" className="min-h-dvh bg-grafite" />;
 const tela = (carregar: () => Promise<Record<string, React.ComponentType>>, nome: string) => async () => ({ Component: (await carregar())[nome]! });
 
 export const roteador = createBrowserRouter([
-  { path: '/', element: <Inicio /> },
+  { path: '/', element: <Site /> },
   { path: '/app/entrar', hydrateFallbackElement: carregando, lazy: tela(() => import('./portal/Entrar.tsx'), 'Entrar') },
   {
     path: '/app',

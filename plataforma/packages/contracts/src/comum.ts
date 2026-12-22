@@ -4,11 +4,6 @@ import { z } from 'zod';
 export const EpiAssessment = z.enum(['PRESENT', 'NOT_DETECTED', 'UNKNOWN']);
 export type EpiAssessment = z.infer<typeof EpiAssessment>;
 
-export const ROTULO_EPI: Record<EpiAssessment, string> = {
-  PRESENT: 'Presente',
-  NOT_DETECTED: 'Não detectado',
-  UNKNOWN: 'Não foi possível verificar',
-};
 
 /** Instante em UTC (sufixo Z obrigatório). */
 export const InstanteUtc = z.iso.datetime();

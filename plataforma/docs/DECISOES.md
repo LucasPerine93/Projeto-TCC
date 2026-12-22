@@ -47,6 +47,16 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 | D-41 | O e2e usa um banco próprio (`sst_edge_e2e_test`) | Os testes da API e os do navegador rodando ao mesmo tempo apagavam as zonas um do outro | Nenhum |
 | D-42 | Rótulos da cena 3D são HTML projetado a cada quadro, e os controles de órbita vêm do próprio three | O `Html` do drei quebrava com o React 19 ao desmontar; sem o drei, o pacote ficou menor | Nenhum |
 | D-43 | Escala do mapa de calor monocromática (do traço ao texto), sem vermelho ou verde | Vermelho, âmbar e verde são reservados ao estado de EPI (DESIGN.md) | Nenhum |
+| D-44 | O site é uma página só em `/`, com uma cena R3F persistente atrás do texto. A rolagem vira um número contínuo `g` (soma do progresso de cada seção, medido por um ScrollTrigger por seção, com Lenis suavizando) que a cena lê a cada quadro, sem passar pelo React | Uma Canvas por página e nada de `setState` no `useFrame` (B.9); o texto só muda nas etapas discretas | Nenhum |
+| D-45 | A CAM-01 do site é virtual: pose escolhida para que os quatro cantos do piso caiam nos pixels de calibração (208, 181), (432, 181), (620, 415) e (20, 415). A matriz H mostrada é calculada no navegador pelo mesmo `calcularHomografia` do servidor | A equação na tela é a de verdade, mas a câmera é ilustração e diz isso | Nenhum |
+| D-46 | Sem WebGL, com movimento reduzido ou com `?estatico=1`, o site mostra ilustrações SVG desenhadas com os mesmos números da cena e o texto completo | B.9: a narrativa não pode depender da cena | Nenhum |
+| D-47 | O site cita o resultado F1 a F6 do simulador (perda e duplicidade de 0,0%) com o selo "dados simulados" e a frase "Não substituem o ensaio E4 na placa"; E1 a E5 aparecem como "aguardando ensaios" | Nenhum número de IA sem medição (B.2, regra 3) | P05, P18, P27 |
+| D-48 | GSAP, ScrollTrigger e Lenis carregam sob demanda, só quando a cena vai rodar; os rótulos de `@sst/contracts` ficam num arquivo sem zod | O pacote inicial caiu de 228 para 150 KB (gzip). Medições em `docs/ensaios/site-metas-B9.md` | Nenhum |
+| D-49 | O `index.html` traz uma capa estática (cabeçalho, título, texto e chamadas) que o React substitui ao montar; um script curto a esconde fora de `/` | LCP no celular limitado caiu de 4,2 a 5,2 s para 1,1 s. O e2e confere que a capa diz o mesmo que o React | Nenhum |
+| D-50 | "Ler o TCC" abre uma cópia local do PDF em `/tcc.pdf` (de `TCC_OFICIAL.pdf`) | O site funciona sem rede externa na apresentação | Nenhum |
+| D-51 | Créditos ficam como [PREENCHER] em `CREDITOS`, no topo de `src/site/Site.tsx` | Nomes, curso e orientação são da dupla | Nenhum |
+| D-52 | No R3F, todo `useFrame` do site usa prioridade 0 ou negativa | Prioridade positiva desliga a renderização automática e a tela fica vazia | Nenhum |
+| D-53 | A sinalização no site é sempre "demonstrativa, em maquete de baixa tensão" e o escopo diz que o sistema não comanda máquinas | B.2, regra 2 | Nenhum |
 
 ## Pendentes de validação pela dupla
 

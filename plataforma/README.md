@@ -19,12 +19,12 @@ O comando cria o `.env`, sobe o PostgreSQL (porta 5433), aplica migrações, car
 ```bash
 npm test
 npm run typecheck
-npm run e2e -w @sst/web   # portal no navegador (Playwright)
+npm run e2e -w @sst/web   # site e portal no navegador (Playwright)
 ```
 
 Os testes da API precisam do Docker no ar e usam um banco separado. A comparação da homografia com o código da borda precisa de Python com numpy; sem ele, esse teste é pulado.
 
-O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-4/` e `fase-5/`. As portas de desenvolvimento ficam livres.
+O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-4/`, `fase-5/` e `fase-6/` (site, com e sem 3D). As portas de desenvolvimento ficam livres.
 
 ## Estado
 
@@ -34,11 +34,21 @@ O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a
 | 2. Ingestão | Concluída |
 | 3. Simulador da borda | Concluída |
 | 4. Portal núcleo | Concluída |
-| 5. Portal 3D | Pronta para revisão |
-| 6. Site | Pendente |
+| 5. Portal 3D | Concluída |
+| 6. Site | Pronta para revisão |
 | 7. Demonstração | Pendente |
 
-A página inicial em `/` é provisória; o site é a Fase 6.
+## Site
+
+Em `http://localhost:5173/`. Uma página com dez seções ("Do pixel ao piso"): a rolagem conduz uma única cena 3D, do quadro da CAM-01 à homografia, às zonas, à fila offline e ao portal.
+
+- `/?estatico=1` mostra a versão sem 3D, a mesma que aparece sem WebGL ou com movimento reduzido.
+- "Ler o TCC" abre `/tcc.pdf`, cópia local de `TCC_OFICIAL.pdf`. Se o PDF mudar, copie de novo para `apps/web/public/tcc.pdf`.
+- **Créditos:** preencha `CREDITOS`, no topo de `apps/web/src/site/Site.tsx`. Hoje estão como [PREENCHER].
+- **Capa estática:** o `index.html` traz o título e as chamadas para aparecerem antes do JavaScript. Se mudar o texto do início em `Site.tsx`, mude lá também. O e2e avisa se divergirem.
+- **Hospedagem:** o servidor precisa devolver o `index.html` para as rotas do portal (`/app/...`), como faz o `vite preview`. A `public/404.html` é só para endereços que não existem. Com um domínio definido, acrescente `canonical`, `sitemap.xml` e a URL absoluta do `og:image`.
+- **Medições** das metas B.9 (LCP, Lighthouse, FPS, contraste): [docs/ensaios/site-metas-B9.md](docs/ensaios/site-metas-B9.md).
+- **Portão do júri:** [docs/JURY.md](docs/JURY.md).
 
 ## Portal
 

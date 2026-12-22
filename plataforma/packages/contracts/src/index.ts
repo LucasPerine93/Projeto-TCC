@@ -6,3 +6,4 @@ export * from './geometria.ts';
 export * from './homografia.ts';
 export * from './portal.ts';
 export * from './gemeo.ts';
+export * from './rotulos.ts';
