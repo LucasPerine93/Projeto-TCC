@@ -19,33 +19,14 @@ const botaoConfirmarSenha = document.getElementById("confirmar-senha");
 const botaoCancelarSenha = document.getElementById("cancelar-senha");
 const mensagemEstadoCamera = document.getElementById("mensagem-camera");
 
-let renderizando = false;
-
 ui.on_message("frame_camera", (dados) => {
-  if (renderizando) return;
-  renderizando = true;
-
-  videoDeteccao.onload = () => {
-    try {
-      atualizarCaixasOverlay(dados.operarios);
-
-    } catch(erro) {
-      console.error("[ERRO]: ", erro);
-      
-    } finally {
-    renderizando = false;
-    }
-  }
-
-  videoDeteccao.onerror = () => {
-    renderizando = false;
-  }
-
   videoDeteccao.src = `data:image/jpeg;base64,${dados.frame}`;
 });
 
-function atualizarCaixasOverlay(listaOperarios) {
+ui.on_message("caixas_inferencia", (dados) => {
   camadaBoxes.innerHTML = "";
+  const listaOperarios = dados.operarios;
+  if (!Array.isArray(listaOperarios)) return;
 
   for (const op of listaOperarios) {
     if (op.box_pessoa) {
@@ -53,10 +34,12 @@ function atualizarCaixasOverlay(listaOperarios) {
 
       if (op.tipo_infracao === "Operario seguro") {
         boxPessoa.className = "box-camera-operario seguro";
-      } else if (op.tipo_infracao === "Operario na area de risco") {
-        boxPessoa.className = "box-camera-operario perigo";
-      } else {
+      } else if (op.tipo_infracao === "Sem colete") {
         boxPessoa.className = "box-camera-operario alerta";
+      } else if (op.tipo_infracao === "Sem capacete") {
+        boxPessoa.className = "box-camera-operario alerta";
+      } else {
+        boxPessoa.className = "box-camera-operario perigo";
       }
 
       const boxId = document.createElement("span");
@@ -82,7 +65,7 @@ function atualizarCaixasOverlay(listaOperarios) {
       camadaBoxes.appendChild(boxColete);
     }
   }
-}
+});
 
 function aplicarPosicaoPercentual(elemento, box) {
   const [x1, y1, x2, y2] = box;
@@ -143,6 +126,7 @@ function alterarVisualPausa(estado) {
   if (estado) {
     botaoPausaCamera.textContent = "Retomar câmera";
     mensagemMonitoramento.style.display = "block";
+    camadaBoxes.innerHTML = "";
   }
   else {
     botaoPausaCamera.textContent = "Pausar câmera";

@@ -1,4 +1,5 @@
 import os
+import time
 import threading
 
 from arduino.app_utils import App
@@ -30,15 +31,15 @@ servidor = Servidor()
 # ----- INICIA A CAMERA DE DETECÇÃO ------ #
 camera = Camera(source=0, resolution=(640, 480), fps=15)
 """
-    Essa linha: camera.first_connection_max_retries = 1 
+    Essa linha: camera.first_connection_max_retries = 2 
     garante que a camera ira tentar se reconectar a placa
-    apenas 1 vez, eliminando tempo necessario para executar
+    apenas 2 vezes, eliminando tempo necessario para executar
     as 10 tentativas padrão e cair no except e a clase
     CameraPausavel retornar None. Esse atributo é da 
     biblioteca base_camera que é importada dentro de 
     arduino.app_peripherals.camera
 """
-camera.first_connection_max_retries = 1
+camera.first_connection_max_retries = 2
 camera_deteccao = CameraPausavel(camera=camera, log=servidor.enviar_log)
 
 # ------ INSTANCIA O MOTOR DE HOMOGRAFIA ------ #
@@ -56,13 +57,13 @@ banco = Banco(
 
 # ------ INSTANCIA O MODELO DE DETCÇÃO (YOLO) ------ #
 base_dir = os.path.dirname(os.path.abspath(__file__))
-param = os.path.join(base_dir, 'modelos', 'ei_epis_detection_object_detection_tensorflow_lite_float32_model.6.ncnn.param')
-bin = os.path.join(base_dir, 'modelos', 'ei_epis_detection_object_detection_tensorflow_lite_float32_model.6.ncnn.bin')
+caminho_param = os.path.join(base_dir, 'modelos', 'ei_epis_detection_object_detection_tensorflow_lite_float32_model.11.ncnn.param')
+caminho_bin = os.path.join(base_dir, 'modelos', 'ei_epis_detection_object_detection_tensorflow_lite_float32_model.11.ncnn.bin')
 
 modelo_yolo = ModeloYoloNCNN(
-    caminho_param=param,
-    caminho_bin=bin,
-    confianca=0.5,
+    caminho_param=caminho_param,
+    caminho_bin=caminho_bin,
+    confianca=0.4,
     limiar_nms=0.45,
     num_threads=3
 )
@@ -81,7 +82,8 @@ deteccao = Deteccao(
     log=servidor.enviar_log,
     enviar_operarios_3d=servidor.enviar_operarios_3d,
     obter_area_risco=servidor.obter_area_risco,
-    enviar_frame=servidor.enviar_frame_camera
+    enviar_frame=servidor.enviar_frame_camera,
+    enviar_caixas=servidor.enviar_caixas
 )
 
 
@@ -99,6 +101,8 @@ servidor.conectar_rotas(
 
 # Inicia a detecçao em um thread
 camera_deteccao.start()
+threading.Thread(target=deteccao.iniciar_camera, daemon=True).start()
+time.sleep(0.2)
 threading.Thread(target=deteccao.iniciar_deteccao, daemon=True).start()
 
 App.run()

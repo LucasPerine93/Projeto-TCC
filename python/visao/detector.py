@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from collections.abc import Callable
+import threading
 import base64
 import math
 import time
@@ -37,7 +38,8 @@ class Deteccao:
             log: Callable[[str], None],
             enviar_operarios_3d: Callable[[list], None],
             obter_area_risco: Callable[[], tuple[bool, list | None]],
-            enviar_frame: Callable[[dict], None]
+            enviar_frame: Callable[[dict], None],
+            enviar_caixas: Callable[[dict], None]
             ):
 
         self._regiao_cabeca = regiao_cabeca
@@ -53,13 +55,18 @@ class Deteccao:
         self._enviar_operarios_3d = enviar_operarios_3d
         self._obter_area_risco = obter_area_risco
         self._enviar_frame = enviar_frame
+        self._enviar_caixas = enviar_caixas
 
         self._TEMPO_ESPERA = 5
         self._DISTANCIA_MAXIMA = 120
 
+        self._frame_atual = None
+
         self._dados_operario = {}
         self._proximo_id = 0
         self._tempo_passado = 0
+
+        self._lock = threading.Lock()
         
     def _organizar_dado(self, specs_frame: dict, box_area_risco: tuple, area_risco_ativa: bool, frame):
         lista_operarios = []
@@ -324,7 +331,9 @@ class Deteccao:
         return centro_operario, centro_epi
 
     def capturar_imagem(self):
-        imagem = self._camera.capture()
+        with self._lock:
+            imagem = self._frame_atual
+            
         if imagem is not None:
             sucesso, imagemJpeg = cv2.imencode('.jpeg', imagem, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
 
@@ -349,21 +358,40 @@ class Deteccao:
         lista_operarios = self._organizar_dado(specs_frame, box_risco, risco, frame)
         return lista_operarios
 
-    def iniciar_deteccao(self):
+    def iniciar_camera(self):
         while True:
+            frame = self._camera.capture()
+            if frame is None:
+                with self._lock:
+                    self._frame_atual = None
+                continue
+
+            with self._lock:
+                self._frame_atual = frame
+
+            sucesso, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 55])
+            if sucesso:
+                frame_b64 = base64.b64encode(buffer).decode('utf-8')
+                self._enviar_frame({"frame": frame_b64})
+
+    def iniciar_deteccao(self):
+        ultimo_frame_processado = None
+        while True:
+            with self._lock:
+                frame = self._frame_atual
+                
+            if frame is None or frame is ultimo_frame_processado:
+                time.sleep(0.01)
+                continue
+                
             try:
-                frame = self._camera.capture()
-                if frame is None:
-                    continue
-
                 resultado = self._modelo_deteccao.inferir(frame)
-
+    
                 lista_operarios = self._operario_detectado(resultado, frame)
 
-                sucesso, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 65])
-                if sucesso:
-                    frame_b64 = base64.b64encode(buffer).decode('utf-8')
-                    self._enviar_frame({"operarios": lista_operarios, "frame": frame_b64})
+                ultimo_frame_processado = frame
+    
+                self._enviar_caixas({"operarios": lista_operarios})
 
             except Exception as e:
                 print("[ERRO DETECCAO]:", e)
