@@ -113,7 +113,7 @@ ui.on_message("operarios_3d", (lista) => {
 
     lista.forEach((op) => {
         if (!operariosNaCena[op.id]) {
-            const geoOp = new THREE.CylinderGeometry(0.25, 0.25, 1.7, 16);
+           const geoOp = new THREE.CapsuleGeometry(0.25, 1.2, 8, 16);
             let matOp = new THREE.MeshStandardMaterial({ color: 0x00e676 });
 
             if (op.risco || (!op.tem_capacete && !op.tem_colete)) {
