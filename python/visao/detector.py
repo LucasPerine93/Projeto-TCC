@@ -360,19 +360,27 @@ class Deteccao:
 
     def iniciar_camera(self):
         while True:
-            frame = self._camera.capture()
-            if frame is None:
+            try:
+                frame = self._camera.capture()
+                if frame is None:
+                    with self._lock:
+                        self._frame_atual = None
+                    continue
+
+                with self._lock:
+                    self._frame_atual = frame
+
+                sucesso, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 55])
+                if sucesso:
+                    frame_b64 = base64.b64encode(buffer).decode('utf-8')
+                    self._enviar_frame({"frame": frame_b64})
+            except Exception as erro:
                 with self._lock:
                     self._frame_atual = None
-                continue
-
-            with self._lock:
-                self._frame_atual = frame
-
-            sucesso, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 55])
-            if sucesso:
-                frame_b64 = base64.b64encode(buffer).decode('utf-8')
-                self._enviar_frame({"frame": frame_b64})
+                    time.sleep(1)
+                    
+                print("[ERRO]: Falha na captura do frame")
+                print("[DETALHES]: ", erro)
 
     def iniciar_deteccao(self):
         ultimo_frame_processado = None
@@ -393,5 +401,5 @@ class Deteccao:
     
                 self._enviar_caixas({"operarios": lista_operarios})
 
-            except Exception as e:
-                print("[ERRO DETECCAO]:", e)
+            except Exception as erro:
+                print("[ERRO DETECCAO]:", erro)

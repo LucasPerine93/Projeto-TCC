@@ -1,7 +1,9 @@
 import os
 import time
+import sys
 import threading
 
+from arduino.app_peripherals.camera.errors import CameraError
 from arduino.app_utils import App
 from arduino.app_peripherals.camera import Camera
 
@@ -29,7 +31,6 @@ telemetria.mapear_sensores_cpu()
 servidor = Servidor()
 
 # ----- INICIA A CAMERA DE DETECÇÃO ------ #
-camera = Camera(source=0, resolution=(640, 480), fps=15)
 """
     Essa linha: camera.first_connection_max_retries = 2 
     garante que a camera ira tentar se reconectar a placa
@@ -39,8 +40,22 @@ camera = Camera(source=0, resolution=(640, 480), fps=15)
     biblioteca base_camera que é importada dentro de 
     arduino.app_peripherals.camera
 """
-camera.first_connection_max_retries = 2
-camera_deteccao = CameraPausavel(camera=camera, log=servidor.enviar_log)
+
+try:
+    camera = Camera(source=0, resolution=(640, 480), fps=15)
+    camera.first_connection_max_retries = 2
+    camera_deteccao = CameraPausavel(camera=camera, log=servidor.enviar_log)
+    
+except CameraError as erro:
+    print("[ERRO]: Não foi possivel acessar a câmera")
+    print("[DETALHES]: ", erro)
+    sys.exit(1)
+
+    """
+        Usar código 1 de saida em contêineres Docker deixa 
+        explicito ao orquestrador que houve uma falha de 
+        hardware, com isso o container é encerrado corretamente
+    """
 
 # ------ INSTANCIA O MOTOR DE HOMOGRAFIA ------ #
 homografia = Homografia(
@@ -99,8 +114,14 @@ servidor.conectar_rotas(
     camera=camera_deteccao, 
     banco=banco)
 
-# Inicia a detecçao em um thread
-camera_deteccao.start()
+try:
+    camera_deteccao.start()
+except CameraError as erro:
+    print("[ERRO]: Não foi possivel acessar a câmera")
+    print("[DETALHES]: ", erro)
+    sys.exit(1) # Encerra o container
+    
+# Inicia a captura de frames e detecção em threads separadas
 threading.Thread(target=deteccao.iniciar_camera, daemon=True).start()
 time.sleep(0.2)
 threading.Thread(target=deteccao.iniciar_deteccao, daemon=True).start()
