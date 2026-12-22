@@ -377,8 +377,8 @@ class Deteccao:
             except Exception as erro:
                 with self._lock:
                     self._frame_atual = None
-                    time.sleep(1)
-                    
+                time.sleep(1)
+
                 print("[ERRO]: Falha na captura do frame")
                 print("[DETALHES]: ", erro)
 
