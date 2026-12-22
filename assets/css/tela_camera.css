@@ -22,7 +22,7 @@
   margin-bottom: 6px;
 }
 
-/* Container do vídeo (#video) e canvas (#area-risco) - 640x480 preservado */
+/* Container do vídeo (#video), overlay (#overlay-camera) e canvas (#area-risco) - 640x480 preservado */
 .video-container {
   grid-column: 1;
   grid-row: 3;
@@ -50,11 +50,119 @@
 #video {
   z-index: 1;
   border: none;
+  display: block;
+  object-fit: fill;
+  user-select: none;
+}
+
+#video:not([src]),
+#video[src=""] {
+  opacity: 0;
+}
+
+#overlay-camera {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
 }
 
 #area-risco {
-  z-index: 2;
+  z-index: 3;
   cursor: crosshair;
+}
+
+/* Caixas de detecção em tempo real dentro de #overlay-camera (coordenadas em %) */
+#overlay-camera .box-camera-operario {
+  position: absolute;
+  pointer-events: none;
+  border: 2px solid var(--cor-alerta-claro);
+  border-radius: 4px;
+  background: rgba(250, 204, 21, 0.1);
+}
+
+#overlay-camera .box-camera-operario.seguro {
+  border-color: var(--cor-sucesso);
+  background: rgba(34, 197, 94, 0.1);
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+}
+
+#overlay-camera .box-camera-operario.alerta {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.12);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.4);
+}
+
+#overlay-camera .box-camera-operario.perigo {
+  border-width: 2.5px;
+  border-color: var(--cor-perigo);
+  background: rgba(239, 68, 68, 0.16);
+  animation: pulsarBoxPerigo 1.1s ease-in-out infinite;
+}
+
+@keyframes pulsarBoxPerigo {
+  0%,
+  100% {
+    border-color: var(--cor-perigo);
+    box-shadow:
+      0 0 10px rgba(239, 68, 68, 0.65),
+      inset 0 0 8px rgba(239, 68, 68, 0.28);
+  }
+  50% {
+    border-color: #fca5a5;
+    box-shadow:
+      0 0 22px rgba(239, 68, 68, 0.95),
+      inset 0 0 14px rgba(239, 68, 68, 0.42);
+  }
+}
+
+/* Badge #ID posicionada internamente para não ser cortada no topo */
+#overlay-camera .box-camera-badge {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-family: var(--fonte-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--cor-texto-forte);
+  background: var(--cor-perigo);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+#overlay-camera .box-camera-operario.seguro .box-camera-badge {
+  background: var(--cor-sucesso);
+}
+
+#overlay-camera .box-camera-operario.alerta .box-camera-badge {
+  background: #facc15;
+  color: #422006;
+  text-shadow: none;
+}
+
+#overlay-camera .box-camera-operario.perigo .box-camera-badge {
+  background: var(--cor-perigo);
+}
+
+/* Caixas opcionais de EPIs (capacete e colete) sobre o vídeo */
+#overlay-camera .box-camera-epi {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 3px;
+  border: 2px dashed;
+}
+
+#overlay-camera .box-camera-capacete {
+  border-color: #facc15;
+}
+
+#overlay-camera .box-camera-colete {
+  border-color: var(--cor-destaque);
 }
 
 #video-camera .instrucao-canvas {

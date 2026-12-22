@@ -22,7 +22,7 @@ class CameraPausavel:
 
     def capture(self):
         if self.pausada:
-            time.sleep(0.2)
+            time.sleep(0.3)
             return None
         else:
 

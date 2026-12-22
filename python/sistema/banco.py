@@ -17,6 +17,10 @@ class Banco:
         self._verificar_pendrive = verificar_pendrive
         self._log = log
 
+        self._ultimo_aviso_pendrive = 0
+        self._ultimo_aviso_banco = 0
+        self._ultimo_aviso_arquivo = 0
+
         self._CAMINHO_BANCO = os.path.join(self._caminho_pendrive, "seguranca.db")
         self._PASTA_FOTOS = os.path.join(self._caminho_pendrive, "evidencias")
 
@@ -65,15 +69,23 @@ class Banco:
     def salvar_ocorrencias(self, tipo_infracao: str, dados_ocorrencia):
         
         if not self._verificar_pendrive(self._caminho_pendrive):
-            mensagem = "[ERRO]: Pendrive não encontrado"
-            print(mensagem)
-            self._log(mensagem)
+            tempo_atual = time.time()
+            if abs(self._ultimo_aviso_pendrive - tempo_atual) > 5:
+                mensagem = "[ERRO]: Pendrive não encontrado"
+                print(mensagem)
+                self._log(mensagem)
+                self._ultimo_aviso_pendrive = tempo_atual
+
             return False
 
         if not self._inicializar_banco():
-            mensagem = "[ERRO]: Banco de dados não iniciado"
-            print(mensagem)
-            self._log(mensagem)
+            tempo_atual = time.time()
+            if abs(self._ultimo_aviso_banco - tempo_atual) > 5:
+                mensagem = "[ERRO]: Banco de dados não iniciado"
+                print(mensagem)
+                self._log(mensagem)
+                self._ultimo_aviso_banco = tempo_atual
+
             return False
 
         ( posicao_operario, 
@@ -104,9 +116,13 @@ class Banco:
                 arquivo.write(frame)
 
         except OSError:
-            mensagem = "[ERRO]: Falha ao abrir o arquivo para gravar a imagem"
-            print(mensagem)
-            self._log(mensagem)
+            tempo_atual = time.time()
+            if abs(self._ultimo_aviso_arquivo - tempo_atual) > 5:
+                mensagem = "[ERRO]: Falha ao abrir o arquivo para gravar a imagem"
+                print(mensagem)
+                self._log(mensagem)
+                self._ultimo_aviso_arquivo = tempo_atual
+                
             return False
         
         conexao = None

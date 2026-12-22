@@ -1,16 +1,18 @@
 from dataclasses import dataclass
 from collections.abc import Callable
+import threading
+import base64
 import math
 import time
 import cv2
 
 @dataclass
 class Operario:
+    id: int | None = None
+
     box_xyxy_operario: tuple | None = None
     box_xyxy_capacete: tuple | None = None
     box_xyxy_colete: tuple | None = None
-
-    id: int | None = None
 
     tem_colete: bool = False
     tem_capacete: bool = False
@@ -35,7 +37,9 @@ class Deteccao:
             banco,
             log: Callable[[str], None],
             enviar_operarios_3d: Callable[[list], None],
-            obter_area_risco: Callable[[], tuple[bool, list | None]]
+            obter_area_risco: Callable[[], tuple[bool, list | None]],
+            enviar_frame: Callable[[dict], None],
+            enviar_caixas: Callable[[dict], None]
             ):
 
         self._regiao_cabeca = regiao_cabeca
@@ -50,31 +54,26 @@ class Deteccao:
         self._log = log
         self._enviar_operarios_3d = enviar_operarios_3d
         self._obter_area_risco = obter_area_risco
+        self._enviar_frame = enviar_frame
+        self._enviar_caixas = enviar_caixas
 
         self._TEMPO_ESPERA = 5
         self._DISTANCIA_MAXIMA = 120
+
+        self._frame_atual = None
 
         self._dados_operario = {}
         self._proximo_id = 0
         self._tempo_passado = 0
 
-        """
-            A biblioteca da Arduino espera uma função do tipo FunctionType,
-            se passar algum metodo da classe Deteccao a biblioteca de inferencia
-            retorna erro, pois funções da classe são do tipo MethodType, passando
-            uma função lambda como callback o problema é resolvido
-        """
-
-        self._modelo_deteccao.on_detect_all(
-            lambda specs_frame, frame=None : self._operario_detectado(specs_frame, frame)
-        )
+        self._lock = threading.Lock()
         
     def _organizar_dado(self, specs_frame: dict, box_area_risco: tuple, area_risco_ativa: bool, frame):
         lista_operarios = []
 
         pessoas_detectadas = specs_frame.get("person", [])
         if pessoas_detectadas == []:
-            return
+            return []
 
         for dados_pessoa in pessoas_detectadas:
             novo_operario = Operario(
@@ -134,6 +133,8 @@ class Deteccao:
         self._rastrear_operarios(lista_operarios, frame)
         self._enviar_dados_3d(lista_operarios)
 
+        return self._montar_dados_frame(lista_operarios)
+
     def _analisar_seguranca(self, lista_de_operarios):
         tempo_atual = time.time()
         if abs(self._tempo_passado - tempo_atual) > self._TEMPO_ESPERA:
@@ -175,11 +176,7 @@ class Deteccao:
         
         return "Operario seguro"
 
-    def _filtrar_salvamento(self, operario, lista_operarios, frame):
-        status_operario = self._classificar_operario(operario)
-        if status_operario == "Operario seguro":
-            return False
-        
+    def _montar_dados_frame(self, lista_operarios, operario=None) -> dict:
         lista_frame = []
         for op in lista_operarios:
             dados_frame = {
@@ -190,9 +187,24 @@ class Deteccao:
                 "conf_capacete": op.conf_capacete,
                 "conf_colete": op.conf_colete,
                 "tipo_infracao": self._classificar_operario(op),
+                "id": op.id,
                 "principal": (op is operario) # Retorna True ou False
             }
             lista_frame.append(dados_frame)
+        return lista_frame
+
+    def _filtrar_salvamento(self, operario, lista_operarios, frame_bgr):
+        status_operario = self._classificar_operario(operario)
+        if status_operario == "Operario seguro":
+            return False
+
+        lista_frame = self._montar_dados_frame(lista_operarios, operario)
+
+        sucesso, buffer = cv2.imencode('.jpg', frame_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+        if not sucesso:
+            return False
+
+        frame = buffer.tobytes()
 
         dados_deteccao = (
             operario.box_xyxy_operario,
@@ -319,7 +331,9 @@ class Deteccao:
         return centro_operario, centro_epi
 
     def capturar_imagem(self):
-        imagem = self._camera.capture()
+        with self._lock:
+            imagem = self._frame_atual
+            
         if imagem is not None:
             sucesso, imagemJpeg = cv2.imencode('.jpeg', imagem, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
 
@@ -335,10 +349,49 @@ class Deteccao:
     
     def _operario_detectado(self, specs_frame, frame=None):
         if frame is None:
-            return
+            return []
 
         if self._camera.pausada: 
-            return
+            return []
 
         risco, box_risco = self._obter_area_risco()
-        self._organizar_dado(specs_frame, box_risco, risco, frame)
+        lista_operarios = self._organizar_dado(specs_frame, box_risco, risco, frame)
+        return lista_operarios
+
+    def iniciar_camera(self):
+        while True:
+            frame = self._camera.capture()
+            if frame is None:
+                with self._lock:
+                    self._frame_atual = None
+                continue
+
+            with self._lock:
+                self._frame_atual = frame
+
+            sucesso, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 55])
+            if sucesso:
+                frame_b64 = base64.b64encode(buffer).decode('utf-8')
+                self._enviar_frame({"frame": frame_b64})
+
+    def iniciar_deteccao(self):
+        ultimo_frame_processado = None
+        while True:
+            with self._lock:
+                frame = self._frame_atual
+                
+            if frame is None or frame is ultimo_frame_processado:
+                time.sleep(0.01)
+                continue
+                
+            try:
+                resultado = self._modelo_deteccao.inferir(frame)
+    
+                lista_operarios = self._operario_detectado(resultado, frame)
+
+                ultimo_frame_processado = frame
+    
+                self._enviar_caixas({"operarios": lista_operarios})
+
+            except Exception as e:
+                print("[ERRO DETECCAO]:", e)
