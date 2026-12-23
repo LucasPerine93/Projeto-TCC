@@ -55,10 +55,11 @@ describe('homografia', () => {
     const colinear = [{ x: 0, y: 0 }, { x: 100, y: 100 }, { x: 200, y: 200 }, { x: 0, y: 300 }];
     expect(calcularHomografia(colinear, piso)).toBeNull();
   });
-  it('coincide com python/visao/homografia.py da borda', (ctx) => {
+  it('coincide com Homografia de python/visao/homografia.py (main)', (ctx) => {
     const visao = path.resolve(import.meta.dirname, '../../../../python/visao');
     const alvo = { x: 330, y: 300 };
-    // Extrai só as duas funções puras: o módulo importa config.py, que não é versionado.
+    // Extrai por AST só os imports de topo e a classe Homografia, sem importar o módulo da placa
+    // (nada de config.py nem do pendrive). A instância nasce sem __init__ e recebe a matriz calculada.
     const codigo = `
 import ast, json, sys
 try:
@@ -66,13 +67,17 @@ try:
 except ImportError:
     sys.exit(77)
 fonte = open(sys.argv[1], encoding="utf-8").read()
-puras = [n for n in ast.parse(fonte).body if isinstance(n, ast.FunctionDef) and n.name in ("calibrar", "pixel_para_metro")]
-assert len(puras) == 2
-ns = {"np": np, "numpy": np}
-exec(compile(ast.Module(puras, []), "borda", "exec"), ns)
+corpo = ast.parse(fonte).body
+classe = [n for n in corpo if isinstance(n, ast.ClassDef) and n.name == "Homografia"]
+assert len(classe) == 1, "classe Homografia não encontrada em homografia.py"
+imports = [n for n in corpo if isinstance(n, (ast.Import, ast.ImportFrom))]
+ns = {}
+exec(compile(ast.Module(imports + classe, []), "placa", "exec"), ns)
 e = json.loads(sys.argv[2])
-H = ns["calibrar"](e["px"], e["piso"])
-print(json.dumps({"H": np.asarray(H).flatten().tolist(), "m": [float(v) for v in ns["pixel_para_metro"](H, e["alvo"])]}))
+h = object.__new__(ns["Homografia"])
+H = h._calibrar(e["px"], e["piso"])
+h._matriz_atual = H
+print(json.dumps({"H": np.asarray(H).flatten().tolist(), "m": [float(v) for v in h.pixel_para_metro(e["alvo"])]}))
 `;
     const entrada = JSON.stringify({ px: pixels.map((q) => [q.x, q.y]), piso: piso.map((q) => [q.x, q.z]), alvo: [alvo.x, alvo.y] });
     const r = spawnSync('python', ['-I', '-c', codigo, path.join(visao, 'homografia.py'), entrada], { encoding: 'utf8' });

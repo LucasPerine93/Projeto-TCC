@@ -1,14 +1,31 @@
 # Plataforma SST Edge
 
-Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fontes de verdade, em ordem: `../TCC_OFICIAL.md` (3.4, 3.6, 4.1, 5.2), o relatório em `../docs/`, `../LEVANTAMENTO_TECNICO_TCC.md`. O `AGENTS.md` da pasta externa descreve outra stack; não usar.
+Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fontes de verdade, em ordem: `C:\dev\CONTEXTO_CONFERE.md` (decisões mais recentes; vence este arquivo, o prompt original e o `docs/DECISOES.md` em conflito), `../TCC_OFICIAL.md` (3.4, 3.6, 4.1, 5.2), o relatório em `../docs/`, `../LEVANTAMENTO_TECNICO_TCC.md`. O `AGENTS.md` da pasta externa descreve outra stack; não usar.
 
 ## Regras invioláveis
-1. Não alterar `../python/`, `../assets/`, `../app.yaml` nem os documentos do TCC. `git diff mvp-v1 -- python assets app.yaml` deve ficar vazio.
+1. Não alterar `../python/`, `../assets/`, `../app.yaml` nem os documentos do TCC. São do Lucas; se achar um problema, avise o Victor. `git diff origin/main -- python assets app.yaml` deve ficar vazio.
+7. Nenhum push, de nenhuma branch. Nenhum commit na `main` local.
+8. Nunca abrir, copiar ou mostrar `python/config.py` ou `.env`.
 2. O sistema é apoio complementar. Nunca escrever que evita acidentes, para máquinas ou é certificado.
 3. Número não medido aparece como "aguardando ensaios". Dado do simulador aparece como "dados simulados".
 4. Sem identidade ligada a eventos, sem reconhecimento facial, sem foto de pessoa. Imagem não vai ao servidor. Acesso a evidência gera `AuditLog`.
 5. Autorização sempre no backend.
 6. EPI é ternário. UNKNOWN nunca vira "sem EPI".
+
+## Projeto Confere: decisões (resumo do `CONTEXTO_CONFERE.md`)
+- **Quem faz o quê:** Lucas cuida de tudo que roda na placa (`python/`, `assets/`, `app.yaml`), do banco na placa e dos atuadores pelo MCU, e é quem coloca código na `main`. Victor cuida do site, do portal, da marca, da monografia e dos ensaios.
+- **Branches:** o trabalho da plataforma está em `plataforma-confere` (merge da `main` sobre a `plataforma`). `feat/chat-llm` é do Lucas: não mexer.
+- **Fechadas com o Lucas:** sem servidor separado nem ESP32 na entrega (atuadores pelo MCU da UNO Q); banco na memória interna da placa, com pendrive de backup; área de risco marcada com 4 pontos na imagem e convertida para metros, decidida pelos pés da pessoa (quem implementa e quando ainda não foi definido); visual da placa grafite, com amarelo só no logo e em alerta.
+- **Em aberto, não decidir:** que partes do portal vão para a placa e quando; tabelas do banco na placa; o que será a `feat/chat-llm`.
+- **Proposta do Victor, NÃO aprovada pelo Lucas:** portal no navegador, placa servindo os arquivos e uma API em Python com SQLite. Levar primeiro zonas em metros, taxa de conformidade, tratativa e mapa de calor; replay, auditoria, três papéis e PDF no servidor como extra. A API em Node, o PostgreSQL, a Outbox e a sincronização ficam como prova de conceito de escalabilidade para várias placas.
+- **Textos:** "sem servidor" ou "sem nuvem" valem para o sistema da placa, nunca para o portal atual, que usa servidor separado.
+
+## Marca Confere
+- Nome **Confere**; frase "Capacete? Confere. Colete? Confere." Sem ® nem ™ (o nome não foi consultado no INPI).
+- Símbolo: um visto que também é um trabalhador de braço erguido; o ponto amarelo é a cabeça. Usar só os SVG de `C:\dev\marca-confere`, sem mudar forma, cor ou posição.
+- Cores: grafite `#0E1011`, superfície `#16191B`, linha `#2A2F32`, aço `#6B7377`, texto `#ECEAE4`, sinal `#F2A900`, conforme `#3FA66B`, risco `#D9473F`.
+- Fonte da marca: Hanken Grotesk, com IBM Plex Mono nas medidas.
+- O trabalhador de corpo inteiro só aparece em abertura de vídeo, cartaz, campanha e capa de apresentação; nunca no site, no portal, na placa, em documentos ou em ícone.
 
 ## Comandos (em `plataforma/`)
 - `npm run dev`: `.env`, PostgreSQL, migrações, seed, API (4000) e web (5173)
@@ -23,4 +40,4 @@ Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fo
 - Telas e cenas seguem `DESIGN.md`. Impeccable é a única skill de estética.
 - Three.js: uma Canvas por página, nada de setState em `useFrame`, `dispose` do que for criado à mão.
 - Decisão que afete a monografia vai para `docs/DECISOES.md`.
-- Trabalhar uma fase por vez: testes, screenshots em `docs/screenshots/<fase>/`, README, commit local e parada para revisão. Sem push sem pedido.
+- Trabalhar uma fase por vez: testes, screenshots em `docs/screenshots/<fase>/`, README, commit local e parada para revisão. Nenhum push (regra 7).
