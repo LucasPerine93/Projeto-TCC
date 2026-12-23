@@ -3,6 +3,7 @@ import { OrbitControls } from "../../../libs/Three.js/OrbitControls.js";
 import { navegarPara } from "../../app.js";
 import { iniciarCalibracao } from "./calibrar_3d.js";
 import { ui } from "../../core/conexao_ui.js";
+import { CORES } from "../../utils/cores.js";
 
 const botaoCalibrar = document.getElementById("calibrar-3d");
 const container = document.getElementById("container-3d");
@@ -30,7 +31,7 @@ export function iniciar3D() {
     const alturaTela = container.clientHeight;
 
     cena = new THREE.Scene();
-    cena.background = new THREE.Color(0x121212);
+    cena.background = new THREE.Color(CORES.fundo);
 
     const camera = new THREE.PerspectiveCamera(60, larguraTela / alturaTela, 0.1, 1000);
     camera.position.set(2, 5, 7);
@@ -51,14 +52,14 @@ export function iniciar3D() {
     cena.add(luzSol);
 
     const geoChao = new THREE.PlaneGeometry(larguralReal, comprimentoReal);
-    const mathChao = new THREE.MeshStandardMaterial({ color: 0x2a2f3a });
+    const mathChao = new THREE.MeshStandardMaterial({ color: CORES.elevada });
     chao = new THREE.Mesh(geoChao, mathChao);
     chao.rotation.x = -Math.PI / 2;
     chao.position.set(2, 0 , 1.5);
     cena.add(chao);
 
     // Tamanho padrão caso não tenha uma calibração salva
-    grade = new THREE.GridHelper(10, 10);
+    grade = new THREE.GridHelper(10, 10, CORES.aco, CORES.aco);
     cena.add(grade);
 
     function animar() {
@@ -103,7 +104,7 @@ ui.on_message("calibracao_3d", (dados) => {
     }
 
     const tamanho = Math.max(largura, comprimento)
-    grade = new THREE.GridHelper(tamanho, Math.round(tamanho));
+    grade = new THREE.GridHelper(tamanho, Math.round(tamanho), CORES.aco, CORES.aco);
     grade.position.set(largura / 2, 0.01, comprimento / 2);
     cena.add(grade);
 });
@@ -114,16 +115,16 @@ ui.on_message("operarios_3d", (lista) => {
     lista.forEach((op) => {
         if (!operariosNaCena[op.id]) {
            const geoOp = new THREE.CapsuleGeometry(0.25, 1.2, 8, 16);
-            let matOp = new THREE.MeshStandardMaterial({ color: 0x00e676 });
+            let matOp = new THREE.MeshStandardMaterial({ color: CORES.conforme });
 
             if (op.risco || (!op.tem_capacete && !op.tem_colete)) {
-                matOp.color.setHex(0xff1744);
+                matOp.color.set(CORES.perigo);
             } 
             else if (op.tem_capacete && op.tem_colete) {
-                matOp.color.setHex(0x00e676);
+                matOp.color.set(CORES.conforme);
             }
             else {
-                matOp.color.setHex(0xffab00);
+                matOp.color.set(CORES.alerta);
             }
 
             const operario = new THREE.Mesh(geoOp, matOp);
@@ -140,13 +141,13 @@ ui.on_message("operarios_3d", (lista) => {
         else {
 
             if (op.risco || (!op.tem_capacete && !op.tem_colete)) {
-                operariosNaCena[op.id].mesh.material.color.setHex(0xff1744);
+                operariosNaCena[op.id].mesh.material.color.set(CORES.perigo);
             } 
             else if (op.tem_capacete && op.tem_colete) {
-                operariosNaCena[op.id].mesh.material.color.setHex(0x00e676);
+                operariosNaCena[op.id].mesh.material.color.set(CORES.conforme);
             }
             else {
-                operariosNaCena[op.id].mesh.material.color.setHex(0xffab00);
+                operariosNaCena[op.id].mesh.material.color.set(CORES.alerta);
             }
 
             operariosNaCena[op.id].alvoX = op.x;

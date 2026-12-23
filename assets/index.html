@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Painel - Detecção de EPIs</title>
+    <title>Confere - Detecção de EPIs</title>
+    <link rel="icon" type="image/svg+xml" href="marca/confere-icone.svg" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
@@ -12,7 +13,7 @@
 
     <!-- ================= TELA DE BLOQUEIO ================= -->
     <section id="tela-bloqueio" style="display: block">
-      <svg class="ic icone-bloqueio" aria-hidden="true"><use href="icones.svg#escudo" /></svg>
+      <img class="logo-bloqueio" src="marca/confere-horizontal.svg" alt="Confere" />
       <h1>Detecção de EPIs</h1>
       <h2>Acesso Restrito ao Painel</h2>
       <p class="instrucao-bloqueio">
@@ -25,8 +26,8 @@
 
     <!-- ================= BARRA LATERAL DE NAVEGAÇÃO ================= -->
     <nav id="barra-lateral" aria-label="Navegação principal">
-      <div class="nav-marca" aria-hidden="true">
-        <svg class="ic"><use href="icones.svg#escudo" /></svg>
+      <div class="nav-marca">
+        <img src="marca/confere-simbolo.svg" alt="Confere" />
       </div>
 
       <div class="nav-grupo">
@@ -108,7 +109,7 @@
           <svg class="ic" aria-hidden="true"><use href="icones.svg#clipboard" /></svg>
           Logs do Sistema
         </h2>
-        <button id="limpar-logs" class="botao botao-perigo botao-pequeno">
+        <button id="limpar-logs" class="botao botao-secundario botao-pequeno">
           <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
           Limpar logs
         </button>
@@ -121,7 +122,7 @@
       </p>
 
       <div class="camera-acoes">
-        <button id="limpar-box" class="botao botao-perigo">
+        <button id="limpar-box" class="botao botao-secundario">
           <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
           Limpar
         </button>
@@ -145,7 +146,7 @@
         </p>
         <input type="password" id="caixa-senha-camera" placeholder="Digite sua senha ..." />
         <div class="acoes-confirmacao">
-          <button id="cancelar-senha" class="botao botao-perigo">
+          <button id="cancelar-senha" class="botao botao-secundario">
             <svg class="ic" aria-hidden="true"><use href="icones.svg#fechar" /></svg>
             Cancelar
           </button>
@@ -253,14 +254,14 @@
               <svg class="ic" aria-hidden="true"><use href="icones.svg#enviar" /></svg>
               Enviar
             </button>
-            <button id="limpar-calibracao" class="botao botao-perigo">
+            <button id="limpar-calibracao" class="botao botao-secundario">
               <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
               Limpar
             </button>
           </div>
 
           <div class="calibracao-voltar">
-            <button id="voltar-calibracao" class="botao botao-primario">
+            <button id="voltar-calibracao" class="botao botao-secundario">
               <svg class="ic" aria-hidden="true"><use href="icones.svg#voltar" /></svg>
               Voltar
             </button>
@@ -365,7 +366,7 @@
         </button>
         <span id="mensagem-dashboard"></span>
         <div id="modos-exportacao" style="display: none;">
-          <button id="cancelar-exportar" class="botao botao-perigo botao-pequeno">
+          <button id="cancelar-exportar" class="botao botao-secundario botao-pequeno">
             <svg class="ic" aria-hidden="true"><use href="icones.svg#fechar" /></svg>
             Fechar
           </button>
@@ -381,7 +382,7 @@
               <svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>
               Exportar CSV
             </button>
-            <button id="exportar-pdf" class="botao botao-alerta">
+            <button id="exportar-pdf" class="botao botao-primario">
               <svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>
               Exportar PDF
             </button>
@@ -398,7 +399,7 @@
           <div id="overlay-deteccoes"></div>
         </div>
       </div>
-      <button id="fechar-dados-imagem" class="botao botao-perigo botao-pequeno">
+      <button id="fechar-dados-imagem" class="botao botao-secundario botao-pequeno">
         <svg class="ic" aria-hidden="true"><use href="icones.svg#fechar" /></svg>
         Fechar
       </button>

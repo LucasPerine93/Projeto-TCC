@@ -22,18 +22,15 @@
 
 .nav-botao-telemetria {
   color: var(--cor-destaque);
-  background: rgba(14, 165, 233, 0.12);
-  border-color: rgba(56, 189, 248, 0.36);
+  background: rgb(var(--rgb-realce) / 0.06);
+  border-color: rgb(var(--rgb-realce) / 0.18);
 }
 
 #container-telemetria:hover .nav-botao-telemetria,
 .nav-botao-telemetria:hover {
-  color: #ffffff;
-  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
-  border-color: rgba(125, 211, 252, 0.8);
-  box-shadow:
-    0 0 22px rgba(56, 189, 248, 0.55),
-    inset 0 0 12px rgba(255, 255, 255, 0.18);
+  color: var(--cor-sobre-alerta);
+  background: var(--cor-destaque);
+  border-color: rgb(var(--rgb-realce) / 0.4);
 }
 
 .nav-botao-telemetria::after {
@@ -49,13 +46,13 @@
   width: 318px;
   padding: 2.5px;
   border-radius: 16px;
-  background: rgba(37, 99, 235, 0.28);
+  background: rgb(var(--rgb-realce) / 0.14);
   overflow: hidden;
   z-index: 1300;
   box-shadow:
     0 22px 50px -10px rgba(0, 0, 0, 0.86),
-    0 0 32px rgba(56, 189, 248, 0.4),
-    0 0 0 1px rgba(56, 189, 248, 0.55);
+    0 0 32px rgb(var(--rgb-realce) / 0.05),
+    0 0 0 1px rgb(var(--rgb-realce) / 0.28);
   animation: expandirTelemetria 0.3s var(--curva-suave) forwards;
 }
 
@@ -68,16 +65,16 @@
   background: conic-gradient(
     from var(--angulo-borda),
     transparent 0deg,
-    rgba(37, 99, 235, 0.3) 55deg,
-    #38bdf8 130deg,
-    #60a5fa 180deg,
-    rgba(37, 99, 235, 0.3) 240deg,
+    rgb(var(--rgb-realce) / 0.15) 55deg,
+    var(--cor-destaque) 130deg,
+    var(--cor-destaque) 180deg,
+    rgb(var(--rgb-realce) / 0.15) 240deg,
     transparent 305deg,
     transparent 360deg
   );
   pointer-events: none;
   z-index: 0;
-  animation: girarBordaAzul 3.2s linear infinite;
+  animation: girarBorda 3.2s linear infinite;
 }
 
 @keyframes expandirTelemetria {
@@ -94,7 +91,7 @@
 .telemetria-conteudo {
   position: relative;
   z-index: 1;
-  background: rgba(10, 18, 34, 0.96);
+  background: rgb(var(--rgb-superficie) / 0.96);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-radius: 13.5px;
@@ -110,7 +107,7 @@
   justify-content: space-between;
   gap: 10px;
   padding-bottom: 9px;
-  border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+  border-bottom: 1px solid rgb(var(--rgb-realce) / 0.11);
 }
 
 .telemetria-titulo {
@@ -135,7 +132,7 @@
   height: 9px;
   border-radius: 50%;
   background: var(--cor-destaque);
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+  box-shadow: 0 0 10px rgb(var(--rgb-realce) / 0.1);
   animation: pulsarPontoTelemetria 1.8s ease-in-out infinite;
 }
 
@@ -158,8 +155,8 @@
 }
 
 .telemetria-bloco {
-  background: rgba(8, 13, 26, 0.78);
-  border: 1px solid rgba(56, 189, 248, 0.24);
+  background: rgb(var(--rgb-fundo) / 0.78);
+  border: 1px solid rgb(var(--rgb-realce) / 0.12);
   border-radius: 12px;
   padding: 10px 11px;
   display: flex;
@@ -189,7 +186,7 @@
   padding: 7px 11px;
   border-radius: 8px;
   background: var(--bg-item);
-  border: 1px solid rgba(59, 130, 246, 0.16);
+  border: 1px solid rgb(var(--rgb-realce) / 0.08);
   border-left: 3px solid var(--cor-destaque);
   font-family: var(--fonte-mono);
   font-size: 0.78rem;
@@ -216,7 +213,7 @@
 .telemetria-lista > span:hover,
 .telemetria-linha-ram:hover {
   background: var(--bg-item-hover);
-  border-color: rgba(56, 189, 248, 0.38);
+  border-color: rgb(var(--rgb-realce) / 0.19);
   color: var(--cor-texto-forte);
 }
 
