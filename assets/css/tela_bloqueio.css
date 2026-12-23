@@ -13,12 +13,12 @@
   background: var(--bg-cartao);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(59, 130, 246, 0.28);
+  border: 1px solid rgb(var(--rgb-realce) / 0.14);
   border-radius: 24px;
   padding: 44px 36px;
   box-shadow:
     0 25px 60px -15px rgba(0, 0, 0, 0.8),
-    0 0 45px rgba(37, 99, 235, 0.2),
+    0 0 45px rgb(var(--rgb-realce) / 0.05),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
   display: flex !important;
   flex-direction: column;
@@ -30,41 +30,24 @@
     transform 0.3s ease;
 }
 
-#tela-bloqueio .icone-bloqueio {
-  width: 2.8rem;
-  height: 2.8rem;
-  margin-bottom: 12px;
-  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.45));
-  animation: pulsarSeguranca 3.2s infinite ease-in-out;
-}
-
-@keyframes pulsarSeguranca {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.06);
-  }
+#tela-bloqueio .logo-bloqueio {
+  width: 210px;
+  height: auto;
+  margin-bottom: 18px;
 }
 
 #tela-bloqueio h1 {
-  font-size: 1.65rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 600;
   color: var(--cor-texto-forte);
   letter-spacing: -0.5px;
   margin-bottom: 4px;
-  background: linear-gradient(135deg, #ffffff 60%, #93c5fd 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 #tela-bloqueio h2 {
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--cor-destaque);
-  text-transform: uppercase;
-  letter-spacing: 1.8px;
+  color: var(--cor-texto-suave);
   margin-bottom: 14px;
 }
 
@@ -78,11 +61,11 @@
 #caixa-senha {
   width: 100%;
   height: 50px;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1.5px solid rgba(59, 130, 246, 0.4);
+  background: rgb(var(--rgb-superficie) / 0.85);
+  border: 1.5px solid rgb(var(--rgb-realce) / 0.2);
   border-radius: 12px;
   padding: 0 18px;
-  color: #f8fafc;
+  color: var(--cor-texto);
   font-size: 1rem;
   font-family: inherit;
   outline: none;
@@ -98,10 +81,10 @@
 
 #caixa-senha:focus {
   border-color: var(--cor-destaque);
-  background: rgba(15, 23, 42, 0.95);
+  background: rgb(var(--rgb-superficie) / 0.95);
   box-shadow:
-    0 0 0 4px rgba(56, 189, 248, 0.2),
-    0 0 20px rgba(56, 189, 248, 0.2);
+    0 0 0 4px rgb(var(--rgb-realce) / 0.1),
+    0 0 20px rgb(var(--rgb-realce) / 0.05);
 }
 
 #caixa-senha::placeholder {
@@ -130,19 +113,15 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: linear-gradient(
-    135deg,
-    rgba(239, 68, 68, 0.95),
-    rgba(185, 28, 28, 0.95)
-  );
+  background: var(--cor-perigo-forte);
   color: var(--cor-texto-forte);
   font-size: 0.95rem;
   font-weight: 600;
   padding: 14px 26px;
   border-radius: 14px;
-  border: 1px solid rgba(254, 202, 202, 0.4);
+  border: 1px solid rgb(var(--rgb-perigo) / 0.4);
   box-shadow:
-    0 12px 32px -4px rgba(220, 38, 38, 0.6),
+    0 12px 32px -4px rgb(var(--rgb-perigo) / 0.6),
     0 4px 12px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);

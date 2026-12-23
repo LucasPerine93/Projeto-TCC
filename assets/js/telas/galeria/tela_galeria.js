@@ -1,10 +1,12 @@
-import { formatarDataHora } from "../utils/formatarDataHora.js";
-import { formatarCoord } from "../utils/formatarCoord.js";
+import { formatarDataHora } from "../../utils/formatarDataHora.js"
+import { formatarCoord } from "../../utils/formatarCoord.js";
+
+import { renderizarDeteccoes, limparOverlay } from "./overlay_deteccoes.js";
 
 const galeriaFotos = document.getElementById("galeria-fotos");
 const botaoAtualizarFotos = document.getElementById("botao-atualizar");
-const imagemAmpliada = document.getElementById("foto-ampliada");
 const botaoFecharImagemAmpliada = document.getElementById("fechar-dados-imagem");
+export const imagemAmpliada = document.getElementById("foto-ampliada");
 const botaoDeletar = document.getElementById("botao-deletar-foto");
 const botaoConfirmaApagar = document.getElementById("botao-apagar");
 const botaoCancelaApagar = document.getElementById("botao-cancelar");
@@ -73,22 +75,28 @@ function filtrarDados(dadosFoto) {
 }
 
 function mostrarDetalhesFoto(dado) {
-  imagemAmpliada.src = `/foto/${dado.caminho_foto}`;
   fotoSelecionada = dado;
-  
-  inserirDadosFoto(dado);
+  imagemAmpliada.onload = () => renderizarDeteccoes(dado);
+  imagemAmpliada.src = `/foto/${dado.caminho_foto}`;
+
+  // Caso a imagem esteja em cache
+  if (imagemAmpliada.complete && imagemAmpliada.naturalWidth > 0) { 
+    renderizarDeteccoes(dado); 
+  }
 }
 
-function inserirDadosFoto(dado) {
-  const dataFormatada = formatarDataHora(dado.timestamp);
+export function inserirDadosFoto(dado, timestamp = dado.timestamp) {
+  const dataFormatada = formatarDataHora(timestamp);
   document.getElementById("data-infracao").innerText = dataFormatada;
 
   document.getElementById("tipo-infracao").innerText = dado.tipo_infracao;
+  document.getElementById("tipo-infracao").classList.toggle("status-seguro", dado.tipo_infracao === "Operario seguro");
 
-  const posicaoXFormatada = formatarCoord(dado.posicao_x);
-  const posicaoYFormatada = formatarCoord(dado.posicao_y);
-  document.getElementById("posicaox-infracao").innerText = posicaoXFormatada;
-  document.getElementById("posicaoy-infracao").innerText = posicaoYFormatada;
+  const posX = (dado.box_pessoa[0] + dado.box_pessoa[2]) / 2;
+  const posY = (dado.box_pessoa[1] + dado.box_pessoa[3]) / 2;
+
+  document.getElementById("posicaox-infracao").innerText = formatarCoord(posX);
+  document.getElementById("posicaoy-infracao").innerText = formatarCoord(posY);
 
   aplicarBarraConfianca("confiancap-infracao", "barra-conf-pessoa", dado.conf_pessoa);
   aplicarBarraConfianca("confiancacp-infracao", "barra-conf-capacete", dado.conf_capacete);
@@ -97,12 +105,31 @@ function inserirDadosFoto(dado) {
   document.getElementById("mostrar-dados-imagem").style.display = "block";
 }
 
-// Fecha o modal de detalhes ao clicar no fundo escurecido (overlay).
-document.getElementById("mostrar-dados-imagem").addEventListener("click", (e) => {
-  if (e.target.id === "mostrar-dados-imagem") {
-    document.getElementById("mostrar-dados-imagem").style.display = "none";
+function aplicarBarraConfianca(idValor, idBarra, valor) {
+  const rotulo = document.getElementById(idValor);
+  const barra = document.getElementById(idBarra);
+  if (!rotulo || !barra) return;
+
+  if (valor === null || valor === undefined || isNaN(valor)) {
+    rotulo.innerText = "--";
+    barra.style.width = "0%";
+    barra.className = "conf-trilha-barra"; // ou limpa as classes
+    return;
   }
-});
+
+  const porcentagem = Math.round(valor * 100);
+  rotulo.innerText = `${porcentagem}%`;
+  barra.style.width = `${porcentagem}%`;
+
+  barra.classList.remove("conf-alta", "conf-media", "conf-baixa");
+  if (porcentagem >= 75) {
+    barra.classList.add("conf-alta");
+  } else if (porcentagem >= 50) {
+    barra.classList.add("conf-media");
+  } else {
+    barra.classList.add("conf-baixa");
+  }
+}
 
 async function deletarFoto(dado) {
   
@@ -155,46 +182,23 @@ async function deletarFoto(dado) {
   }
 }
 
-function aplicarBarraConfianca(idValor, idBarra, valor) {
-  const rotulo = document.getElementById(idValor);
-  const barra = document.getElementById(idBarra);
-  if (!rotulo || !barra) return;
-
-  if (valor === null || valor === undefined || isNaN(valor)) {
-    rotulo.innerText = "--";
-    barra.style.width = "0%";
-    barra.className = "conf-trilha-barra"; // ou limpa as classes
-    return;
-  }
-
-  const porcentagem = Math.round(valor * 100);
-  rotulo.innerText = `${porcentagem}%`;
-  barra.style.width = `${porcentagem}%`;
-
-  barra.classList.remove("conf-alta", "conf-media", "conf-baixa");
-  if (porcentagem >= 75) {
-    barra.classList.add("conf-alta");
-  } else if (porcentagem >= 50) {
-    barra.classList.add("conf-media");
-  } else {
-    barra.classList.add("conf-baixa");
-  }
-}
-
 botaoDeletar.addEventListener("click", () => {
   document.getElementById("permissao-apagar").style.display = "block";
 });
+
 botaoConfirmaApagar.addEventListener("click", () => {
   if (fotoSelecionada) {
     deletarFoto(fotoSelecionada);
   }
 });
+
 botaoCancelaApagar.addEventListener("click", () => {
   document.getElementById("permissao-apagar").style.display = "none";
   document.getElementById("mostrar-dados-imagem").style.display = "none";
 });
 
 botaoFecharImagemAmpliada.addEventListener("click", () => {
+  limparOverlay();
   document.getElementById("mostrar-dados-imagem").style.display = "none";
   document.getElementById("permissao-apagar").style.display = "none";
 

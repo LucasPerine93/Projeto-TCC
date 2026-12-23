@@ -1,5 +1,6 @@
 import { navegarPara } from "../../app.js";
 import { ui } from "../../core/conexao_ui.js";
+import { CORES } from "../../utils/cores.js";
 
 const botaoVoltarCalibracao = document.getElementById("voltar-calibracao");
 const imagemCalibracao = document.getElementById("foto-calibracao");
@@ -17,9 +18,15 @@ const canvas = document.getElementById("area-calibrar");
 const ctx = canvas.getContext("2d");
 
 export async function iniciarCalibracao() {
+    limparDados();
+
     imagemCalibracao.onload = () => {
-      imagemCalibracao.style.display = "block";
+        imagemCalibracao.style.display = "block";
+
+        canvas.width = imagemCalibracao.clientWidth;
+        canvas.height = imagemCalibracao.clientHeight;
     };
+
   
     imagemCalibracao.onerror = () => {
         imagemCalibracao.style.display = "none";
@@ -32,11 +39,6 @@ export async function iniciarCalibracao() {
     
     imagemCalibracao.src = "/foto_calibrar?t=" + Date.now();
 }
-
-imagemCalibracao.onload = () => {
-    canvas.width = imagemCalibracao.clientWidth;
-    canvas.height = imagemCalibracao.clientHeight;
-};
 
 function getMousePos(e) {
     rect = canvas.getBoundingClientRect();
@@ -65,10 +67,10 @@ function desenharPontos(x, y) {
     // Sintaxe: ctx.arc(x, y, raio, anguloInicial, anguloFinal)
     ctx.arc(x, y, 5, 0, Math.PI * 2);
 
-    ctx.fillStyle = "#0040ff";
+    ctx.fillStyle = CORES.alerta;
     ctx.fill();
 
-    ctx.strokeStyle = "#0040ff";
+    ctx.strokeStyle = CORES.fundo;
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -106,13 +108,7 @@ botaoEnviarCalibracao.addEventListener("click", () => {
         return;
     }
 
-    mensagemCalibracao.innerText = "Sucesso, dados enviados!";
-    setTimeout(() => {
-        mensagemCalibracao.innerText = "";
-    }, 2500);
-
     ui.send_message("dados_calibracao", {pontos_foto: dados, largura, comprimento});
-    limparDados();
 
 });
 
@@ -123,7 +119,21 @@ function limparDados() {
     inputLargura.value = "";
     inputComprimento.value = "";
 }
-
+ui.on_message("dados_salvos", (dados) => {
+    if (dados.sucesso) {
+        limparDados();
+        mensagemCalibracao.innerText = "Sucesso, dados enviados!";
+        setTimeout(() => {
+            mensagemCalibracao.innerText = "";
+        }, 2500);
+    }
+    else {
+        mensagemCalibracao.innerText = "Falha ao salvar dados!";
+        setTimeout(() => {
+            mensagemCalibracao.innerText = "";
+        }, 2500);
+    }
+})
 botaoLimparCalibracao.addEventListener("click", () => limparDados());
 
 botaoVoltarCalibracao.addEventListener("click", () =>  navegarPara("tela3d"));

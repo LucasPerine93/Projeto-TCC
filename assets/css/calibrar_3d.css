@@ -24,8 +24,8 @@
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--cor-destaque);
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgb(var(--rgb-realce) / 0.06);
+  border: 1px solid rgb(var(--rgb-realce) / 0.17);
 }
 
 .janela-calibracao-palco {
@@ -105,11 +105,11 @@
 #comprimento {
   width: 100%;
   height: 48px;
-  background: rgba(15, 23, 42, 0.88);
-  border: 1.5px solid rgba(59, 130, 246, 0.4);
+  background: rgb(var(--rgb-superficie) / 0.88);
+  border: 1.5px solid rgb(var(--rgb-realce) / 0.2);
   border-radius: 12px;
   padding: 0 16px;
-  color: #f8fafc;
+  color: var(--cor-texto);
   font-size: 0.96rem;
   font-family: var(--fonte-mono);
   outline: none;
@@ -132,10 +132,10 @@
 #largura:focus,
 #comprimento:focus {
   border-color: var(--cor-destaque);
-  background: rgba(15, 23, 42, 0.96);
+  background: rgb(var(--rgb-superficie) / 0.96);
   box-shadow:
-    0 0 0 4px rgba(56, 189, 248, 0.18),
-    0 0 18px rgba(56, 189, 248, 0.2);
+    0 0 0 4px rgb(var(--rgb-realce) / 0.09),
+    0 0 18px rgb(var(--rgb-realce) / 0.05);
 }
 
 #largura::placeholder,
@@ -159,7 +159,7 @@
 
 .calibracao-voltar {
   padding-top: 16px;
-  border-top: 1px solid rgba(59, 130, 246, 0.2);
+  border-top: 1px solid rgb(var(--rgb-realce) / 0.1);
 }
 
 .calibracao-voltar .botao {
@@ -187,14 +187,14 @@
   font-weight: 600;
   text-align: center;
   white-space: nowrap;
-  background: rgba(13, 23, 42, 0.95);
+  background: rgb(var(--rgb-superficie) / 0.95);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(56, 189, 248, 0.5);
+  border: 1px solid rgb(var(--rgb-realce) / 0.25);
   color: var(--cor-texto-forte);
   box-shadow:
     0 16px 42px -6px rgba(0, 0, 0, 0.82),
-    0 0 26px rgba(56, 189, 248, 0.28);
+    0 0 26px rgb(var(--rgb-realce) / 0.05);
   animation: balaoStatusSuave 2.5s var(--curva-suave) forwards;
 }
 

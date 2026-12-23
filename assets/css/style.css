@@ -22,7 +22,33 @@
 @import url("./tela_3d.css") layer(telas);
 @import url("./calibrar_3d.css") layer(telas);
 
-/* Propriedade animável para moldura azul luminosa (Telas 3D, Calibração e Telemetria) */
+/* Fonte da marca, servida pela própria placa (funciona sem internet). Licença OFL em libs/fontes/ */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("../libs/fontes/hanken-grotesk-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("../libs/fontes/hanken-grotesk-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("../libs/fontes/hanken-grotesk-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("../libs/fontes/hanken-grotesk-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Propriedade animável para moldura luminosa (Telas 3D, Calibração e Telemetria) */
 @property --angulo-borda {
   syntax: "<angle>";
   initial-value: 0deg;
@@ -33,35 +59,51 @@
   /* ========================================================================
      1. VARIÁVEIS (:root), RESET E CONFIGURAÇÕES GLOBAIS (100% OFFLINE)
      ======================================================================== */
+  /* Identidade visual Confere. Para mudar uma cor no sistema inteiro, mude só aqui.
+     Regra: amarelo só no logo e em alerta; verde, amarelo e vermelho só para estado.
+     Botões, menus e destaques usam off-white. As cores do 3D e do gráfico ficam em
+     js/utils/cores.js, com os mesmos valores. */
   :root {
-    --fonte-ui: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --fonte-ui: "Hanken Grotesk", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     --fonte-mono: "Cascadia Code", Consolas, "Segoe UI Mono", "Courier New", monospace;
 
-    --bg-pagina: #060b14;
-    --bg-painel-escuro: #080d1a;
-    --bg-cartao: rgba(13, 23, 42, 0.88);
-    --bg-item: rgba(15, 23, 42, 0.72);
-    --bg-item-hover: rgba(30, 41, 59, 0.85);
-    --bg-modal: rgba(11, 20, 36, 0.96);
+    /* Bases em RGB, para usar com transparência: rgb(var(--rgb-realce) / 0.2) */
+    --rgb-fundo: 14 16 17;
+    --rgb-superficie: 22 25 27;
+    --rgb-elevada: 42 47 50;
+    --rgb-realce: 236 234 228;
+    --rgb-perigo: 217 71 63;
+    --rgb-alerta: 242 169 0;
+    --rgb-sucesso: 63 166 107;
 
-    --cor-texto: #f1f5f9;
+    --bg-pagina: rgb(var(--rgb-fundo));
+    --bg-painel-escuro: #121516;
+    --bg-poco: #0a0c0d;
+    --bg-elevado: #1e2225;
+    --bg-cartao: rgb(var(--rgb-superficie));
+    --bg-item: #1a1e20;
+    --bg-item-hover: rgb(var(--rgb-elevada));
+    --bg-modal: rgb(var(--rgb-superficie));
+
+    --cor-texto: rgb(var(--rgb-realce));
     --cor-texto-forte: #ffffff;
-    --cor-texto-secundario: #cbd5e1;
-    --cor-texto-suave: #94a3b8;
-    --cor-texto-inativo: #64748b;
+    --cor-texto-secundario: #c9cccb;
+    --cor-texto-suave: #a6acae;
+    --cor-texto-inativo: #8e9599;
 
-    --cor-destaque: #38bdf8;
-    --cor-azul: #2563eb;
-    --cor-azul-claro: #93c5fd;
-    --cor-perigo: #ef4444;
-    --cor-perigo-claro: #f87171;
-    --cor-alerta: #f59e0b;
-    --cor-alerta-claro: #fbbf24;
-    --cor-sucesso: #22c55e;
-    --cor-sucesso-claro: #4ade80;
+    --cor-destaque: rgb(var(--rgb-realce));
+    --cor-aco: #6b7377;
+    --cor-perigo: rgb(var(--rgb-perigo));
+    --cor-perigo-claro: #ee7d75;
+    --cor-perigo-forte: #c43a33;
+    --cor-alerta: rgb(var(--rgb-alerta));
+    --cor-alerta-claro: #f7c04a;
+    --cor-sobre-alerta: #0e1011;
+    --cor-sucesso: rgb(var(--rgb-sucesso));
+    --cor-sucesso-claro: #6cc794;
 
-    --borda-padrao: rgba(59, 130, 246, 0.26);
-    --borda-interna: rgba(30, 41, 59, 0.85);
+    --borda-padrao: #2a2f32;
+    --borda-interna: #2a2f32;
 
     --curva-suave: cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -75,11 +117,6 @@
   body {
     min-height: 100vh;
     background-color: var(--bg-pagina);
-    background-image:
-      radial-gradient(at 15% 15%, rgba(30, 58, 138, 0.28) 0px, transparent 55%),
-      radial-gradient(at 85% 85%, rgba(14, 116, 144, 0.2) 0px, transparent 55%),
-      radial-gradient(at 50% 50%, #060b14 0px, #030712 100%);
-    background-attachment: fixed;
     color: var(--cor-texto);
     font-family: var(--fonte-ui);
     line-height: 1.5;
@@ -105,7 +142,7 @@
   /* ========================================================================
      2. KEYFRAMES GLOBAIS COMPARTILHADOS
      ======================================================================== */
-  @keyframes girarBordaAzul {
+  @keyframes girarBorda {
     to {
       --angulo-borda: 360deg;
     }
@@ -201,95 +238,64 @@
     transform: translateY(1px);
   }
 
-  /* Azul sólido: ações principais (Enviar, Atualizar, Voltar, Calibrar) */
+  /* Off-white: ação principal da tela (Enviar, Atualizar, Calibrar) */
   .botao-primario {
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    border-color: rgba(96, 165, 250, 0.45);
-    color: var(--cor-texto-forte);
-    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    background: var(--cor-destaque);
+    border-color: var(--cor-destaque);
+    color: var(--cor-sobre-alerta);
   }
 
   .botao-primario:hover {
-    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-    border-color: rgba(147, 197, 253, 0.7);
-    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.52);
+    background: #ffffff;
+    border-color: #ffffff;
   }
 
-  .botao-primario:active {
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
-  }
-
-  /* Laranja sólido: alertas e controle de pausa/retomada */
+  /* Amarelo: só para o que pede atenção (pausar o monitoramento) */
   .botao-alerta {
-    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-    border-color: rgba(251, 146, 60, 0.55);
-    color: var(--cor-texto-forte);
-    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.38);
+    background: var(--cor-alerta);
+    border-color: var(--cor-alerta);
+    color: var(--cor-sobre-alerta);
   }
 
   .botao-alerta:hover {
-    background: linear-gradient(135deg, #fb923c 0%, #f97316 100%);
-    border-color: rgba(253, 186, 116, 0.78);
-    box-shadow: 0 6px 20px rgba(249, 115, 22, 0.54);
+    background: var(--cor-alerta-claro);
+    border-color: var(--cor-alerta-claro);
   }
 
-  .botao-alerta:active {
-    box-shadow: 0 2px 8px rgba(234, 88, 12, 0.34);
-  }
-
-  /* Vermelho sólido: limpar, deletar, apagar, fechar */
+  /* Vermelho: só para o que apaga registro (Deletar, Apagar) */
   .botao-perigo {
-    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-    border-color: rgba(248, 113, 113, 0.5);
+    background: var(--cor-perigo-forte);
+    border-color: var(--cor-perigo-forte);
     color: var(--cor-texto-forte);
-    box-shadow: 0 4px 14px rgba(220, 38, 38, 0.36);
   }
 
   .botao-perigo:hover {
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-    border-color: rgba(252, 165, 165, 0.75);
-    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.52);
+    background: var(--cor-perigo);
+    border-color: var(--cor-perigo);
   }
 
-  .botao-perigo:active {
-    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.32);
-  }
-
-  /* Ciano sólido: ações informativas */
+  /* Contorno: ações informativas */
   .botao-info {
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-    border-color: rgba(56, 189, 248, 0.48);
-    color: var(--cor-texto-forte);
-    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+    background: transparent;
+    border-color: var(--cor-aco);
+    color: var(--cor-texto);
   }
 
   .botao-info:hover {
-    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
-    border-color: rgba(125, 211, 252, 0.72);
-    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.5);
+    background: var(--bg-item-hover);
+    border-color: var(--cor-texto-suave);
   }
 
-  .botao-info:active {
-    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);
-  }
-
-  /* Cinza-ardósia sólido: ações secundárias (Cancelar) */
+  /* Contorno: ações secundárias (Cancelar, Fechar, Voltar, Limpar) */
   .botao-secundario {
-    background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
-    border-color: rgba(148, 163, 184, 0.38);
+    background: var(--bg-elevado);
+    border-color: var(--cor-aco);
     color: var(--cor-texto);
-    box-shadow: 0 4px 12px rgba(2, 6, 23, 0.45);
   }
 
   .botao-secundario:hover {
-    background: linear-gradient(135deg, #475569 0%, #334155 100%);
-    border-color: rgba(203, 213, 225, 0.55);
-    color: var(--cor-texto-forte);
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.55);
-  }
-
-  .botao-secundario:active {
-    box-shadow: 0 2px 8px rgba(2, 6, 23, 0.4);
+    background: var(--bg-item-hover);
+    border-color: var(--cor-texto-suave);
   }
 
   /* Tamanho reduzido */
@@ -301,7 +307,7 @@
     font-size: 0.82rem;
   }
 
-  /* --- Cartão: bloco com fundo translúcido, borda azul e sombra --- */
+  /* --- Cartão: bloco com fundo e borda e sombra --- */
   .cartao {
     background: var(--bg-cartao);
     border: 1px solid var(--borda-padrao);
@@ -309,7 +315,7 @@
     padding: 22px 24px;
     box-shadow:
       0 16px 40px -12px rgba(0, 0, 0, 0.7),
-      0 0 24px rgba(37, 99, 235, 0.12);
+      0 0 24px rgb(var(--rgb-realce) / 0.05);
   }
 
   /* --- Títulos e Subtítulos comuns --- */
@@ -354,8 +360,8 @@
   .instrucao-canvas {
     font-size: 0.88rem;
     color: var(--cor-texto-suave);
-    background: rgba(15, 23, 42, 0.65);
-    border: 1px solid rgba(59, 130, 246, 0.2);
+    background: rgb(var(--rgb-superficie) / 0.65);
+    border: 1px solid rgb(var(--rgb-realce) / 0.1);
     border-radius: 10px;
     padding: 10px 14px;
     display: flex;
@@ -373,16 +379,16 @@
     margin-bottom: 18px;
   }
 
-  /* --- Moldura sofisticada com animação azul luminosa ao passar o mouse (3D e Calibração) --- */
+  /* --- Moldura sofisticada com animação luminosa ao passar o mouse (3D e Calibração) --- */
   .moldura-animada {
     position: relative;
     padding: 3px;
     border-radius: 16px;
-    background: rgba(37, 99, 235, 0.22);
+    background: rgb(var(--rgb-realce) / 0.11);
     overflow: hidden;
     box-shadow:
       0 18px 42px -12px rgba(0, 0, 0, 0.75),
-      0 0 0 1px rgba(59, 130, 246, 0.28);
+      0 0 0 1px rgb(var(--rgb-realce) / 0.14);
     transition:
       box-shadow 0.3s ease,
       transform 0.25s var(--curva-suave);
@@ -396,10 +402,10 @@
     background: conic-gradient(
       from var(--angulo-borda),
       transparent 0deg,
-      rgba(37, 99, 235, 0.25) 60deg,
-      #38bdf8 135deg,
-      #60a5fa 180deg,
-      rgba(37, 99, 235, 0.25) 235deg,
+      rgb(var(--rgb-realce) / 0.12) 60deg,
+      var(--cor-destaque) 135deg,
+      var(--cor-destaque) 180deg,
+      rgb(var(--rgb-realce) / 0.12) 235deg,
       transparent 300deg,
       transparent 360deg
     );
@@ -412,13 +418,13 @@
   .moldura-animada:hover {
     box-shadow:
       0 22px 50px -10px rgba(0, 0, 0, 0.85),
-      0 0 32px rgba(56, 189, 248, 0.38),
-      0 0 0 1px rgba(56, 189, 248, 0.55);
+      0 0 32px rgb(var(--rgb-realce) / 0.05),
+      0 0 0 1px rgb(var(--rgb-realce) / 0.28);
   }
 
   .moldura-animada:hover::before {
     opacity: 1;
-    animation: girarBordaAzul 3.2s linear infinite;
+    animation: girarBorda 3.2s linear infinite;
   }
 
   /* --- Ícone circular de alerta compartilhado pelos modais (Exclusão e Senha da Câmera) --- */
@@ -429,11 +435,11 @@
     width: 60px;
     height: 60px;
     border-radius: 50%;
-    background: rgba(239, 68, 68, 0.15);
-    border: 1.5px solid rgba(239, 68, 68, 0.45);
+    background: rgb(var(--rgb-perigo) / 0.15);
+    border: 1.5px solid rgb(var(--rgb-perigo) / 0.45);
     box-shadow:
-      0 0 24px rgba(239, 68, 68, 0.25),
-      inset 0 0 12px rgba(239, 68, 68, 0.12);
+      0 0 24px rgb(var(--rgb-perigo) / 0.09),
+      inset 0 0 12px rgb(var(--rgb-perigo) / 0.04);
     color: var(--cor-perigo);
     margin: 0 auto;
     flex-shrink: 0;
@@ -461,14 +467,14 @@
   #mostrar-logs::-webkit-scrollbar-track,
   #galeria-fotos::-webkit-scrollbar-track,
   #tabela-eventos::-webkit-scrollbar-track {
-    background: rgba(15, 23, 42, 0.7);
+    background: rgb(var(--rgb-superficie) / 0.7);
     border-radius: 6px;
   }
 
   #mostrar-logs::-webkit-scrollbar-thumb,
   #galeria-fotos::-webkit-scrollbar-thumb,
   #tabela-eventos::-webkit-scrollbar-thumb {
-    background: #1e3a8a;
+    background: var(--cor-aco);
     border-radius: 6px;
     border: 2px solid var(--bg-painel-escuro);
   }
@@ -476,7 +482,7 @@
   #mostrar-logs::-webkit-scrollbar-thumb:hover,
   #galeria-fotos::-webkit-scrollbar-thumb:hover,
   #tabela-eventos::-webkit-scrollbar-thumb:hover {
-    background: var(--cor-azul);
+    background: var(--cor-texto-suave);
   }
 
   /* ========================================================================
@@ -497,13 +503,13 @@
     flex-direction: column;
     align-items: center;
     padding: 22px 0 26px;
-    background: rgba(10, 18, 34, 0.92);
+    background: rgb(var(--rgb-superficie) / 0.92);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
-    border-right: 1px solid rgba(59, 130, 246, 0.24);
+    border-right: 1px solid rgb(var(--rgb-realce) / 0.12);
     box-shadow:
       6px 0 28px rgba(0, 0, 0, 0.55),
-      inset -1px 0 0 rgba(56, 189, 248, 0.08);
+      inset -1px 0 0 rgb(var(--rgb-realce) / 0.05);
   }
 
   .nav-marca {
@@ -515,18 +521,12 @@
     justify-content: center;
     margin-bottom: 28px;
     color: var(--cor-destaque);
-    background: linear-gradient(
-      145deg,
-      rgba(37, 99, 235, 0.26),
-      rgba(14, 165, 233, 0.14)
-    );
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    box-shadow: 0 0 20px rgba(37, 99, 235, 0.24);
+    background: none;
   }
 
-  .nav-marca .ic {
-    width: 24px;
-    height: 24px;
+  .nav-marca img {
+    width: 34px;
+    height: auto;
   }
 
   .nav-grupo {
@@ -539,7 +539,7 @@
   .nav-rodape {
     margin-top: 34px;
     padding-top: 24px;
-    border-top: 1px solid rgba(59, 130, 246, 0.22);
+    border-top: 1px solid rgb(var(--rgb-realce) / 0.11);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -552,7 +552,7 @@
     height: 50px;
     border-radius: 14px;
     border: 2px solid transparent;
-    background: rgba(15, 23, 42, 0.72);
+    background: rgb(var(--rgb-superficie) / 0.72);
     color: var(--cor-texto-suave);
     display: inline-flex;
     align-items: center;
@@ -574,10 +574,10 @@
 
   .nav-botao:hover {
     color: var(--cor-texto-forte);
-    background: rgba(30, 41, 59, 0.92);
-    border-color: rgba(56, 189, 248, 0.4);
+    background: rgb(var(--rgb-elevada) / 0.92);
+    border-color: rgb(var(--rgb-realce) / 0.2);
     transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(2, 6, 23, 0.5);
+    box-shadow: 0 6px 16px rgb(var(--rgb-fundo) / 0.5);
   }
 
   .nav-botao:active {
@@ -593,8 +593,8 @@
     transform: translateY(-50%) translateX(-6px);
     padding: 7px 12px;
     border-radius: 10px;
-    background: rgba(11, 20, 36, 0.96);
-    border: 1px solid rgba(56, 189, 248, 0.38);
+    background: rgb(var(--rgb-superficie) / 0.96);
+    border: 1px solid rgb(var(--rgb-realce) / 0.19);
     color: var(--cor-texto-forte);
     font-family: var(--fonte-ui);
     font-size: 0.8rem;
@@ -615,36 +615,27 @@
     transform: translateY(-50%) translateX(0);
   }
 
-  /* Indicador ativo (quadrado arredondado com borda azul ciano) sincronizado com app.js */
+  /* Indicador ativo (quadrado arredondado com borda clara) sincronizado com app.js */
   body:has(#video-camera[style*="display: block"]) #nav-camera,
   body:has(#dashboard[style*="display: block"]) #botao-dashboard,
   body:has(#capturas-infracoes[style*="display: block"]) #ver-galeria,
   body:has(#tela-3d[style*="display: block"]) #modelo-3d,
   body:has(#tela-calibrar[style*="display: block"]) #modelo-3d {
     color: var(--cor-destaque);
-    background: rgba(56, 189, 248, 0.14);
+    background: rgb(var(--rgb-realce) / 0.07);
     border-color: var(--cor-destaque);
     box-shadow:
-      0 0 18px rgba(56, 189, 248, 0.45),
-      inset 0 0 12px rgba(56, 189, 248, 0.16);
+      0 0 18px rgb(var(--rgb-realce) / 0.05),
+      inset 0 0 12px rgb(var(--rgb-realce) / 0.05);
   }
 
-  /* Botão de bloquear com cadeado vermelho permanente */
+  /* Botão de bloquear */
   .nav-botao-bloquear {
-    color: var(--cor-perigo-claro);
-    background: rgba(239, 68, 68, 0.12);
-    border-color: rgba(239, 68, 68, 0.35);
+    color: var(--cor-texto-suave);
   }
 
   .nav-botao-bloquear:hover {
-    color: #ffffff;
-    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-    border-color: rgba(252, 165, 165, 0.75);
-    box-shadow: 0 0 20px rgba(239, 68, 68, 0.55);
-  }
-
-  .nav-botao-bloquear::after {
-    border-color: rgba(239, 68, 68, 0.45);
+    color: var(--cor-texto-forte);
   }
 
   /* ========================================================================
@@ -696,7 +687,7 @@
       justify-content: center;
       padding: 0 16px;
       border-right: none;
-      border-top: 1px solid rgba(59, 130, 246, 0.28);
+      border-top: 1px solid rgb(var(--rgb-realce) / 0.14);
       box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.65);
       gap: 14px;
     }
@@ -716,7 +707,7 @@
       margin-left: 10px;
       padding-left: 14px;
       border-top: none;
-      border-left: 1px solid rgba(59, 130, 246, 0.25);
+      border-left: 1px solid rgb(var(--rgb-realce) / 0.12);
       flex-direction: row;
       gap: 12px;
     }

@@ -1,16 +1,13 @@
-from arduino.app_peripherals.camera import Camera
-
-from web import servidor
+from collections.abc import Callable
 import threading
 import time
 
-camera = Camera(source=0, resolution=(640, 480), fps=10)
-
 class CameraPausavel:
-    def __init__(self, camera):
+    def __init__(self, camera, log: Callable[[str], None]):
 
-        self._camera = camera
         self.pausada = False
+        self._camera = camera
+        self._log = log
         self._lock = threading.Lock()
 
     def start(self):
@@ -25,7 +22,7 @@ class CameraPausavel:
 
     def capture(self):
         if self.pausada:
-            time.sleep(0.2)
+            time.sleep(0.3)
             return None
         else:
 
@@ -34,7 +31,7 @@ class CameraPausavel:
                     return None
                 return self._camera.capture()
             
-    def alternar_pausa(self) -> bool:
+    def alternar_pausa(self) -> bool | None:
         with self._lock:
             try:
                 if not self.pausada:
@@ -48,8 +45,7 @@ class CameraPausavel:
             except Exception:
                 mensagem = "[ERRO]: Falha ao alternar o estado da camera"
                 print(mensagem)
-                servidor.enviar_log(mensagem)
+                self._log(mensagem)
+                return None
                 
         return self.pausada
-
-camera_deteccao = CameraPausavel(camera)
