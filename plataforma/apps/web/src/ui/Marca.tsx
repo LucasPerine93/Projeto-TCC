@@ -1,12 +1,8 @@
-/** Marca: uma célula do piso com o ponto dos pés. "Do pixel ao piso." */
-export function Marca({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className={className} fill="none" stroke="currentColor" strokeWidth="1.5">
-      <path d="M3 8.5 12 4l9 4.5-9 4.5z" />
-      <path d="M7.5 6.25 16.5 10.75M16.5 6.25 7.5 10.75" strokeOpacity="0.45" />
-      <path d="M12 13v7" />
-      <circle cx="12" cy="20" r="1.25" fill="currentColor" stroke="none" />
-    </svg>
-  );
+/**
+ * Logo oficial do Confere: símbolo (o visto com a cabeça âmbar) e o nome em curvas.
+ * O arquivo é cópia byte a byte de C:\dev\marca-confere\confere-horizontal-cor-fundo-escuro.svg; não redesenhar,
+ * não recolorir e não trocar por texto. Na proporção do arquivo (496,6 × 140), 22 px de altura dão 78 px de largura.
+ */
+export function Marca({ className = 'h-[22px] w-auto' }: { className?: string }) {
+  return <img src="/marca/confere-horizontal-cor-fundo-escuro.svg" alt="Confere" width={78} height={22} className={className} />;
 }
-

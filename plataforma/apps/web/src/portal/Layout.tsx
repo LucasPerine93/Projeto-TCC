@@ -82,7 +82,7 @@ export function Layout() {
       <div className="hidden border-r border-linha bg-superficie min-[900px]:block">
       <aside className="sticky top-0 flex h-dvh flex-col py-4">
         <NavLink to="/app" className="mb-6 flex items-center gap-2.5 px-6 text-[0.9375rem] font-semibold">
-          <Marca className="size-5" /> SST Edge
+          <Marca />
         </NavLink>
         <nav aria-label="Portal" className="flex-1 px-3">
           <Navegacao itens={itens} />
@@ -101,7 +101,7 @@ export function Layout() {
             </SheetTrigger>
             <SheetContent side="left" className="w-[260px] border-linha bg-superficie p-0">
               <SheetTitle className="flex items-center gap-2.5 px-6 pt-5 text-[0.9375rem] font-semibold">
-                <Marca className="size-5" /> SST Edge
+                <Marca />
               </SheetTitle>
               <SheetDescription className="sr-only">Seções do portal</SheetDescription>
               <nav aria-label="Portal" className="mt-4 flex-1 px-3">
@@ -111,7 +111,7 @@ export function Layout() {
             </SheetContent>
           </Sheet>
           <span className="flex items-center gap-2 text-sm font-semibold min-[900px]:hidden">
-            <Marca className="size-5" /> SST Edge
+            <Marca />
           </span>
           <div className="ml-auto flex items-center gap-2">
             <IndicadorCanal canal={canal} />

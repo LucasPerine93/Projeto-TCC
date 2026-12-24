@@ -50,7 +50,7 @@ export function MockupPortal() {
           <section aria-label="Incidente" className="bg-superficie">
             <h3 className="flex h-11 items-center border-b border-linha px-4 text-[0.9375rem] font-semibold">Incidente INC-0007</h3>
             <div className="grid gap-4 p-4">
-              <p className="font-serif text-xl leading-snug text-balance">Entrada na zona de risco sem capacete</p>
+              <p className="titulo text-xl leading-snug text-balance">Entrada na zona de risco sem capacete</p>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[0.8125rem]">
                 <dt className="text-texto-secundario">Severidade</dt>
                 <dd><SeveridadeMarca severidade="HIGH" /></dd>

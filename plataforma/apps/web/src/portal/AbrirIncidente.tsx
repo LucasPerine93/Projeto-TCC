@@ -55,7 +55,7 @@ export function AbrirIncidente({ eventos, aberto, aoFechar }: { eventos: EventoR
     <Sheet open={aberto} onOpenChange={(v) => !v && aoFechar()}>
       <SheetContent side="right" className="w-full gap-0 border-linha bg-superficie p-0 sm:max-w-[440px]">
         <SheetHeader className="border-b border-linha p-6">
-          <SheetTitle className="font-serif text-[1.75rem] font-normal">Abrir incidente</SheetTitle>
+          <SheetTitle className="titulo text-[1.75rem]">Abrir incidente</SheetTitle>
           <SheetDescription className="text-texto-secundario">
             {eventos.length === 1 ? 'Um evento será vinculado.' : `${eventos.length} eventos serão vinculados.`} O incidente reúne a tratativa: responsável, prazo e ações corretivas.
           </SheetDescription>

@@ -137,7 +137,7 @@ export function Incidente() {
     <>
       {voltar}
       <header className="mb-6">
-        <h1 className="font-serif text-[1.75rem] leading-tight font-normal text-balance">{i.title}</h1>
+        <h1 className="titulo text-[1.75rem] leading-tight text-balance">{i.title}</h1>
         <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-texto-secundario">
           <span className="text-texto"><StatusIncidenteMarca status={i.status} /></span>
           <span className="text-texto"><SeveridadeMarca severidade={i.severity} /></span>

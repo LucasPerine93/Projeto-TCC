@@ -4,7 +4,7 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 
 | ID | Decisão | Motivo | Impacto no texto |
 |---|---|---|---|
-| D-01 | API e PostgreSQL em notebook ou PC local | Já indicado em 3.6.1; não disputa CPU com a inferência | Fecha um item do P24 |
+| D-01 | API e PostgreSQL em notebook ou PC local. **Superada em 23/12:** com o Lucas, ficou decidido que não haverá servidor separado na entrega; a API e o PostgreSQL ficam como prova de conceito para várias placas (D-61) | Já indicado em 3.6.1; não disputa CPU com a inferência | Fecha um item do P24 |
 | D-02 | Tempo real do portal por SSE | O fluxo é só servidor → navegador; reconexão nativa; usa o cookie da sessão | 3.6.6: citar SSE |
 | D-03 | Campos opcionais no evento: `relatedEventId`, `trackRef`, `evidenceSha256` | Ligar o RESOLVED ao original, permitir replay e registrar a evidência sem enviar a imagem | 3.6.3: atualizar o exemplo e incluir `modelVersion` |
 | D-04 | Rotas novas: `/edge/observations` e `/edge/tracks` | O contrato original não transportava o denominador da conformidade nem as posições contínuas | 3.6.3: acrescentar as rotas |
@@ -34,7 +34,7 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 | D-28 | "Detecção incorreta" é uma revisão com motivo, removível, e não apaga nem altera o evento | Preserva o registro original para auditoria e para medir falsos positivos depois | 3.6.5 |
 | D-29 | A visão geral lista só ocorrências; o encerramento fica no detalhe e na linha do tempo | Evita que o fim de uma condição pareça um alerta novo | Nenhum |
 | D-30 | O histórico de demonstração (e2e e capturas) é gerado por `e2e/dados-demo.ts` a partir de um dispositivo `simulated = true` | Todas as telas derivadas mostram o selo "dados simulados" | Nenhum |
-| D-31 | DESIGN.md ganhou três passos tipográficos do portal (título de página 1,75 rem serifado, título de painel 0,9375 rem, legenda 0,8125 rem) e a regra "números em Hanken tabular; mono só em instantes, coordenadas, IDs e fórmulas" | Consolida tamanhos que estavam soltos nas telas | Nenhum (aprovada em 21/12) |
+| D-31 | DESIGN.md ganhou três passos tipográficos do portal (título de página 1,75 rem serifado, título de painel 0,9375 rem, legenda 0,8125 rem) e a regra "números em Hanken tabular; mono só em instantes, coordenadas, IDs e fórmulas". **Superada em 23/12, só a fonte:** o título de página passou a Hanken Grotesk 600 (D-58); os tamanhos continuam | Consolida tamanhos que estavam soltos nas telas | Nenhum (aprovada em 21/12) |
 | D-32 | No gêmeo, a cápsula só ganha cor de estado dentro de uma zona que exige algo; fora dela fica neutra. Zonas sobrepostas valem pelo pior estado. Zona de risco sem EPI exigido conta como risco | Cor fora de zona sugeriria uma exigência que não existe; o pior estado evita esconder um risco | 3.6.7 |
 | D-33 | Posições a 2 Hz; a cápsula sai da cena 1,5 s depois da última posição e o rastro some em 10 s | Movimento legível sem encher o banco; 1,5 s tolera duas perdas seguidas. Valores de engenharia | Nenhum |
 | D-34 | Edição de zona com versão otimista: o pedido traz `versaoBase` e, se outra pessoa salvou antes, a API responde `409 ZONE_VERSION_CONFLICT`. Desativar não apaga a zona nem as versões | Duas edições simultâneas não se sobrescrevem; eventos antigos continuam ligados à versão em que ocorreram | 3.6.7 |
@@ -42,7 +42,7 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 | D-36 | Mapa de calor em células de 0,5 m com duas bases: **ocorrências** (as mesmas da D-23, com posição, inclusive as marcadas como detecção incorreta, como nos indicadores) e **permanência** (segundos distintos com um rastro na célula). Permanência só em 1 h ou 24 h | Cada base diz o que conta; a permanência vem das posições, que só ficam 24 h | 3.6.6 |
 | D-37 | Replay de no máximo 30 min, só para técnico e admin, registrado na auditoria (`REPLAY_VIEW`). A cor das cápsulas usa as zonas **atuais** | Posições são dado pessoal indireto; o replay mostra o caminho, e o estado de EPI vem gravado em cada amostra | 3.6.9 |
 | D-38 | Rotina horária apaga posições com mais de 24 h | Aplica a retenção provisória da P22 | P22 |
-| D-39 | A torre simulada (`signal-sim`) recebe o estado direto do simulador da placa por SSE local (`/sinal`) e mostra "Indisponível" após 5 s sem mensagem | Segue a regra de sinalização local, sem depender do servidor | P24 continua em aberto para a placa real |
+| D-39 | A torre simulada (`signal-sim`) recebe o estado direto do simulador da placa por SSE local (`/sinal`) e mostra "Indisponível" após 5 s sem mensagem | Segue a regra de sinalização local, sem depender do servidor | P24 continua em aberto para a placa real. **Superada em 23/12, só o canal:** os atuadores usam o MCU da própria UNO Q, sem ESP32; a torre simulada continua igual |
 | D-40 | A pose da câmera do seed (CAM-01) serve só para desenhar a câmera no gêmeo | A homografia continua vindo dos quatro pontos da calibração | Nenhum |
 | D-41 | O e2e usa um banco próprio (`sst_edge_e2e_test`) | Os testes da API e os do navegador rodando ao mesmo tempo apagavam as zonas um do outro | Nenhum |
 | D-42 | Rótulos da cena 3D são HTML projetado a cada quadro, e os controles de órbita vêm do próprio three | O `Html` do drei quebrava com o React 19 ao desmontar; sem o drei, o pacote ficou menor | Nenhum |
@@ -60,11 +60,15 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 | D-54 | O simulador tem um modo roteiro (`SIM_ROTEIRO=1`): nenhum trabalhador aleatório, uma única pessoa movida por HTTP em linha reta com EPI fixo e rastro `demo-<sessão>-<n>` | A demonstração precisa ser repetível e mostrar cada transição da Figura 6 na hora em que é narrada | Nenhum |
 | D-55 | A perda proposital de resposta (`/rede/perder-respostas`) vale só para `POST /events/batch` | Na primeira versão a resposta perdida era a de posições ou telemetria, e o reenvio de eventos não aparecia como duplicata | Nenhum |
 | D-56 | `npm run demo` usa as portas e o banco de desenvolvimento, e não um banco descartável | O incidente e os eventos ficam no portal para a banca abrir depois do roteiro | Nenhum |
-| D-57 | Os passos 1 e 2 da 4.1.7 (câmera, modelo, calibração e posição) acontecem na SPA local da placa; a demonstração da plataforma mostra a configuração recebida e o gêmeo | A plataforma não tem câmera nem modelo; a borda continua sendo a do `mvp-v1` | Nenhum |
+| D-57 | Os passos 1 e 2 da 4.1.7 (câmera, modelo, calibração e posição) acontecem na SPA local da placa; a demonstração da plataforma mostra a configuração recebida e o gêmeo | A plataforma não tem câmera nem modelo; a borda continua sendo a do `mvp-v1`. **Superada em 23/12, só a versão da borda:** a `plataforma-confere` juntou a `main` `d2c6dc0`, e a comparação passou a ser com `origin/main` | Nenhum |
+| D-58 | Títulos do site e do portal em Hanken Grotesk 600, pelos tokens `--font-titulo`, `--font-weight-titulo` e `--tracking-titulo` (-0,025em) e pelo utilitário `titulo`. A Newsreader saiu do projeto. Título e texto se separam por tamanho, peso e espaço, nunca por cor ou caixa-alta; todo título com `text-wrap: balance` | Escolha do Victor em 23/12, com o início do site e a visão geral do portal lado a lado nas duas fontes; é a fonte da marca Confere | Identidade visual (Fase C) |
+| D-59 | O nome visível passa a ser **Confere** (site, login, portal, `index.html`, `404.html`, favicon, `og.png`, PDF de relatório, torre simulada e roteiro da demonstração). O logo é o SVG oficial copiado byte a byte de `C:\dev\marca-confere`, sem redesenho. Nomes internos de pacote, banco e variável ficam como estão | `CONTEXTO_CONFERE.md`, Fase B | Nome e identidade visual (Fase C) |
+| D-60 | Âmbar é permitido no logo também no portal; no resto do portal, continua sendo só estado | A cabeça âmbar faz parte do símbolo oficial e não pode mudar de cor | Nenhum |
+| D-61 | O site e o README apresentam o servidor central como prova de conceito para várias placas; a entrega do TCC usa uma placa só | Decisão com o Lucas: sem servidor separado nem ESP32 na entrega | 3.6 (Fase C) |
 
 ## Pendentes de validação pela dupla
 
 - **P22, retenção:** posições 24 h, telemetria 30 dias, eventos 180 dias. Valores provisórios.
-- **P24, canal placa → torre:** no simulador, o `signal-sim` recebe direto do `edge-sim`. O canal físico continua em aberto.
+- **P24, canal placa → torre:** no simulador, o `signal-sim` recebe direto do `edge-sim`. O canal físico continua em aberto. **Superada em 23/12:** os atuadores usam o MCU da própria UNO Q, sem ESP32 (decisão com o Lucas).
 - **Confirmação temporal de 1,5 s:** valor de demonstração, não medido.
-- **Versão da borda:** a `main` do GitHub mudou em 20/12, e o TCC descreve a versão da tag `mvp-v1` (09/12).
+- **Versão da borda:** a `main` do GitHub mudou em 20/12, e o TCC descreve a versão da tag `mvp-v1` (09/12). **Superada em 23/12:** a `plataforma-confere` juntou a `main` `d2c6dc0`; a diferença entre o texto do TCC e o código fica para a Fase C.

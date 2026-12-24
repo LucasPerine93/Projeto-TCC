@@ -49,7 +49,7 @@ export function Site() {
   }, [comCena]);
 
   useEffect(() => {
-    document.title = 'Do pixel ao piso · SST Edge';
+    document.title = 'Do pixel ao piso · Confere';
   }, []);
 
   const estatico = !comCena;
@@ -89,7 +89,7 @@ function Cabecalho({ estatico, podeCena }: { estatico: boolean; podeCena: boolea
     <header className="absolute inset-x-0 top-0 z-20">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-6 lg:px-16">
         <Link to="/" className="flex items-center gap-2.5 font-semibold">
-          <Marca className="size-5" /> SST Edge
+          <Marca />
         </Link>
         <nav aria-label="Site" className="flex items-center gap-5 text-sm text-texto-secundario">
           {estatico ? (
@@ -124,7 +124,7 @@ function Narrativa({ id, titulo, children, alturaCena, palco, estatico, ilustrac
       <div className={cn(GRADE, 'max-lg:bg-grafite lg:h-full')}>
         <div className="col-span-4 py-24 lg:col-span-5 lg:py-0">
           <div className={cn(!estatico && 'lg:sticky lg:top-[12vh] lg:pb-[10vh]', estatico && 'lg:py-28')}>
-            <h2 id={`${id}-t`} className="font-serif text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] font-normal tracking-[-0.01em] text-balance">
+            <h2 id={`${id}-t`} className="titulo text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] text-balance">
               {titulo}
             </h2>
             <div className="mt-6 grid max-w-[60ch] gap-4 leading-relaxed text-texto-secundario [&_strong]:font-semibold [&_strong]:text-texto">{children}</div>
@@ -196,7 +196,7 @@ function Inicio({ estatico, pronta }: { estatico: boolean; pronta: boolean }) {
     <section id="inicio" aria-labelledby="inicio-t" className="relative flex flex-col lg:min-h-svh">
       <div className={cn(GRADE, 'w-full flex-1 content-center pt-28 pb-16 max-lg:bg-grafite lg:pt-16', !estatico && 'max-lg:pb-10')}>
         <div className="col-span-4 lg:col-span-5">
-          <h1 id="inicio-t" className="font-serif text-[clamp(2.75rem,6.5vw,6rem)] leading-[1.02] font-normal tracking-[-0.02em]">
+          <h1 id="inicio-t" className="titulo text-[clamp(2.75rem,6.5vw,6rem)] leading-[1.02] text-balance">
             Do pixel ao piso.
           </h1>
           <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-texto-secundario">
@@ -265,7 +265,7 @@ function Problema() {
     <section id="problema" aria-labelledby="problema-t" className="relative py-24 max-lg:bg-grafite lg:py-40">
       <div className={GRADE}>
         <div className="col-span-4 lg:col-span-5">
-          <h2 id="problema-t" className="font-serif text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] font-normal tracking-[-0.01em] text-balance">
+          <h2 id="problema-t" className="titulo text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] text-balance">
             Entregar o EPI fica registrado. Usar, não.
           </h2>
           <div className="mt-6 grid max-w-[60ch] gap-4 leading-relaxed text-texto-secundario">
@@ -294,7 +294,7 @@ function Problema() {
             {SERIE_MTE.map((s) => (
               <div key={s.texto} className="grid grid-cols-[minmax(9rem,auto)_1fr] items-baseline gap-6 border-b border-linha py-4">
                 <dt className="order-2 text-texto-secundario">{s.texto}</dt>
-                <dd className="order-1 font-serif text-[1.75rem] leading-none text-texto tabular-nums">{s.valor}</dd>
+                <dd className="order-1 titulo text-[1.75rem] leading-none text-texto tabular-nums">{s.valor}</dd>
               </div>
             ))}
           </dl>
@@ -360,7 +360,7 @@ function Matriz({ linhas, numeros = false }: { linhas: ReactNode[][]; numeros?: 
       <span aria-hidden className="absolute inset-y-0 right-0 w-1.5 border-y border-r border-texto-secundario" />
       <span className="grid gap-x-4 gap-y-0.5" style={{ gridTemplateColumns: `repeat(${linhas[0]!.length}, auto)` }}>
         {linhas.flat().map((c, i) => (
-          <span key={i} className={cn('text-right', numeros ? 'dado text-texto' : 'font-serif text-lg italic text-texto')}>
+          <span key={i} className={cn('text-right', numeros ? 'dado text-texto' : 'text-lg italic text-texto')}>
             {c}
           </span>
         ))}
@@ -375,14 +375,14 @@ function Equacao() {
     <div className="mt-2 grid gap-4 rounded-md border border-linha bg-grafite/90 p-4">
       <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
         <p className="flex items-center gap-3" aria-label="lambda vezes o vetor X, Z, 1 é igual a H vezes o vetor x, y, 1">
-          <span className="font-serif text-lg italic text-texto">λ</span>
+          <span className="text-lg italic text-texto">λ</span>
           <Matriz linhas={[['X'], ['Z'], ['1']]} />
           <span className="text-texto">=</span>
-          <span className="font-serif text-lg italic text-texto">H</span>
+          <span className="text-lg italic text-texto">H</span>
           <Matriz linhas={[['x'], ['y'], ['1']]} />
         </p>
         <p className="flex items-center gap-3">
-          <span className="font-serif text-lg italic text-texto">H</span>
+          <span className="text-lg italic text-texto">H</span>
           <span className="text-texto">=</span>
           <Matriz numeros linhas={[h.slice(0, 3), h.slice(3, 6), h.slice(6, 9)]} />
         </p>
@@ -433,8 +433,8 @@ function PixelAoPiso({ estatico }: { estatico: boolean }) {
     >
       <p>
         Na calibração, quatro pontos da imagem são ligados a quatro cantos do piso medidos em metros. Cada par dá duas equações, e quatro pares
-        determinam a homografia <em className="font-serif text-texto">H</em>, uma matriz 3 × 3 com oito graus de liberdade. Daí em diante, a
-        base dos pés de cada pessoa vira (<em className="font-serif text-texto">X</em>, <em className="font-serif text-texto">Z</em>) em
+        determinam a homografia <em className="text-texto">H</em>, uma matriz 3 × 3 com oito graus de liberdade. Daí em diante, a
+        base dos pés de cada pessoa vira (<em className="text-texto">X</em>, <em className="text-texto">Z</em>) em
         metros.
       </p>
       <Etapas itens={itens} atual={estatico ? null : etapa} rotulo="Etapas da projeção" />
@@ -512,8 +512,11 @@ function Offline({ estatico }: { estatico: boolean }) {
       leitura={<Leitura>{`${ETAPAS_REDE[etapa]} · ${pendentes} na placa · ${noServidor} no servidor`}</Leitura>}
     >
       <p>
-        Detectar e sinalizar não dependem do servidor. Cada evento ganha um UUID e entra na Outbox da placa na mesma transação. O servidor
-        confirma por ID; um reenvio nunca cria uma linha nova.
+        Detectar e sinalizar acontecem na placa, sem depender de rede. Para juntar várias placas num servidor central, cada evento ganha um
+        UUID e entra na Outbox da placa na mesma transação. O servidor confirma por ID, e um reenvio nunca cria uma linha nova.
+      </p>
+      <p>
+        Esse servidor central é uma prova de conceito para várias placas. A entrega do TCC usa uma placa só.
       </p>
       {!estatico && (
         <p className="dado text-texto" aria-live="off">
@@ -538,7 +541,7 @@ function Gestao() {
     <section id="gestao" aria-labelledby="gestao-t" className="relative py-24 max-lg:bg-grafite lg:py-40">
       <div className={GRADE}>
         <div className="col-span-4 lg:col-span-4">
-          <h2 id="gestao-t" className="font-serif text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] font-normal tracking-[-0.01em] text-balance">
+          <h2 id="gestao-t" className="titulo text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] text-balance">
             Do evento à ação corretiva.
           </h2>
           <div className="mt-6 grid max-w-[60ch] gap-4 leading-relaxed text-texto-secundario">
@@ -579,7 +582,7 @@ function Privacidade() {
     <section id="privacidade" aria-labelledby="privacidade-t" className="relative py-24 max-lg:bg-grafite lg:py-40">
       <div className={GRADE}>
         <div className="col-span-4 lg:col-span-5">
-          <h2 id="privacidade-t" className="font-serif text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] font-normal tracking-[-0.01em] text-balance">
+          <h2 id="privacidade-t" className="titulo text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] text-balance">
             Privacidade faz parte do desenho.
           </h2>
           <ul className="mt-8 grid max-w-[60ch] gap-5 leading-relaxed text-texto-secundario">
@@ -639,7 +642,7 @@ function Escopo() {
     <section id="escopo" aria-labelledby="escopo-t" className="relative py-24 max-lg:bg-grafite lg:py-40">
       <div className={GRADE}>
         <div className="col-span-4 lg:col-span-5">
-          <h2 id="escopo-t" className="font-serif text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] font-normal tracking-[-0.01em] text-balance">
+          <h2 id="escopo-t" className="titulo text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] text-balance">
             Uma ferramenta de apoio. Não um dispositivo de segurança.
           </h2>
           <div className="mt-6 grid max-w-[60ch] gap-4 leading-relaxed text-texto-secundario">
@@ -693,9 +696,9 @@ function Creditos() {
       <div className={GRADE}>
         <div className="col-span-4 lg:col-span-6">
           <p className="flex items-center gap-2.5 font-semibold">
-            <Marca className="size-5" /> SST Edge
+            <Marca />
           </p>
-          <h2 id="creditos-t" className="mt-6 max-w-[48ch] font-serif text-xl leading-snug text-balance">
+          <h2 id="creditos-t" className="mt-6 max-w-[48ch] titulo text-xl leading-snug text-balance">
             Sistema embarcado de visão computacional para apoio ao monitoramento do uso de EPI e da presença em zonas de risco com projeção espacial
             por homografia
           </h2>

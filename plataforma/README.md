@@ -1,6 +1,8 @@
-# Plataforma SST Edge
+# Plataforma Confere
 
 API, portal e site do TCC. Recebe eventos de uma placa de borda que observa capacete e colete e os organiza para a equipe de SST. É uma ferramenta de **apoio**, não um dispositivo de segurança funcional.
+
+A API em Node e o PostgreSQL, que juntam os eventos de várias placas, são uma **prova de conceito para várias placas**. Na entrega do TCC não há servidor separado: a placa é uma só.
 
 ## Rodar
 

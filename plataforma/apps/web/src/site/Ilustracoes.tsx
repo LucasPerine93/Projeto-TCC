@@ -198,7 +198,7 @@ export function IlustracaoHomografia({ className }: { className?: string }) {
       <g fill="none" stroke={C.borda}>
         <path d="M462 200h72m-8-6 8 6-8 6" />
       </g>
-      <text x={498} y={190} fill={C.sinal} fontSize="16" textAnchor="middle" style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>
+      <text x={498} y={190} fill={C.sinal} fontSize="16" textAnchor="middle" style={{ fontFamily: 'var(--font-sans)', fontStyle: 'italic' }}>
         H
       </text>
       <Grade s={s} ox={fx} oy={fy + 10} />

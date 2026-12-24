@@ -1,5 +1,5 @@
 ---
-name: Plataforma SST Edge
+name: Confere
 description: Do pixel ao piso. Instrumento técnico sóbrio para observar, localizar e tratar.
 colors:
   grafite: "#0E1011"
@@ -17,17 +17,17 @@ colors:
   estado-desconhecido: "#8E9599"
 typography:
   display:
-    fontFamily: "Newsreader, Georgia, serif"
+    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
     fontSize: "clamp(2.75rem, 6.5vw, 6rem)"
-    fontWeight: 400
+    fontWeight: 600
     lineHeight: 1.02
-    letterSpacing: "-0.02em"
+    letterSpacing: "-0.025em"
   headline:
-    fontFamily: "Newsreader, Georgia, serif"
+    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
     fontSize: "clamp(2rem, 3.6vw, 3.25rem)"
-    fontWeight: 400
+    fontWeight: 600
     lineHeight: 1.1
-    letterSpacing: "-0.01em"
+    letterSpacing: "-0.025em"
   title:
     fontFamily: "Hanken Grotesk, system-ui, sans-serif"
     fontSize: "1.125rem"
@@ -44,10 +44,11 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
   page-title-portal:
-    fontFamily: "Newsreader, Georgia, serif"
+    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
     fontSize: "1.75rem"
-    fontWeight: 400
+    fontWeight: 600
     lineHeight: 1.2
+    letterSpacing: "-0.025em"
   title-portal:
     fontFamily: "Hanken Grotesk, system-ui, sans-serif"
     fontSize: "0.9375rem"
@@ -102,7 +103,7 @@ components:
     padding: "16px"
 ---
 
-# Design System: Plataforma SST Edge
+# Design System: Confere
 
 ## Overview
 
@@ -112,7 +113,7 @@ O site persuade pela explicação. Uma única cena 3D acompanha a leitura e cada
 
 **Características**
 - Quase monocromático: grafite e off-white, com muito espaço vazio no site.
-- Título serifado grande, texto grotesco neutro, dado em monoespaçada.
+- Uma família só, a da marca: Hanken Grotesk em título (600) e texto (400); dado em IBM Plex Mono.
 - Linha de 1 px no lugar de sombra.
 - Cor viva significa sinal ou estado. Nunca decoração.
 
@@ -126,7 +127,7 @@ O site persuade pela explicação. Uma única cena 3D acompanha a leitura e cada
 - **Texto** (14,7:1 sobre superfície) e **Texto secundário** (6,7:1).
 
 ### Acento
-- **Sinal** (`sinal`): âmbar de segurança. **Só no site**: botão principal, pontos de calibração, link ativo.
+- **Sinal** (`sinal`): âmbar de segurança. No site: botão principal, pontos de calibração, link ativo e logo. No portal: só no logo oficial (a cabeça do símbolo) e como estado.
 
 ### Estados de EPI
 
@@ -139,7 +140,7 @@ O site persuade pela explicação. Uma única cena 3D acompanha a leitura e cada
 
 `estado-risco` preenche formas e a cena 3D. Em texto, use `estado-risco-texto` (5,3:1), porque o preenchimento fica abaixo de 4,5:1.
 
-**Regra do âmbar.** No portal, âmbar é só estado, e a interação usa off-white. No site, âmbar é acento, e a cena de zonas mostra apenas verde, vermelho e cinza.
+**Regra do âmbar.** No portal, âmbar é estado, com uma exceção: a cabeça do símbolo no logo oficial. A interação usa off-white. No site, âmbar é acento, e a cena de zonas mostra apenas verde, vermelho e cinza.
 
 **Regra dos três sinais.** Todo estado aparece com cor, forma e palavra.
 
@@ -147,15 +148,28 @@ O site persuade pela explicação. Uma única cena 3D acompanha a leitura e cada
 
 ## Typography
 
-Fontes locais, licença OFL, sem CDN: **Newsreader** (títulos), **Hanken Grotesk** (texto e interface), **IBM Plex Mono** (coordenadas, instantes, IDs).
+Fontes locais, licença OFL, sem CDN: **Hanken Grotesk** (títulos, texto e interface; é a fonte da marca) e **IBM Plex Mono** (coordenadas, instantes, IDs). A Newsreader saiu em 23/12.
+
+- **Tokens:** `--font-titulo`, `--font-weight-titulo` (600) e `--tracking-titulo` (-0,025em) em `src/estilo.css`, aplicados pelo utilitário `titulo`. O tamanho vem de quem usa.
+- **Título e texto corrido** se separam por três coisas, nunca por cor nem caixa-alta: **tamanho** (o título tem pelo menos 1,75 vez o texto ao lado), **peso** (600 contra 400) e **espaço** (mais espaço acima do título que abaixo; texto a 24 px do título de seção no site).
+- **Quebra de linha:** todo título usa `text-wrap: balance`, para não deixar palavra sozinha na última linha. O do início quebra em "Do pixel / ao piso." no desktop e cabe numa linha em 390 px.
+- **Fórmulas:** variáveis (λ, H, X, Z) em Hanken itálica; números da matriz em mono.
 
 - **Display:** uma vez por página, no máximo 12 palavras.
-- **Headline:** abre seção no site. No portal, só no título da página, em 1,75rem.
+- **Headline:** abre seção no site. No portal, só no título da página, em 1,75rem, peso 600.
 - **Title / Body / Body-portal:** medida de texto de 60 a 70 caracteres.
 - **Label:** só para dado técnico. Nunca como sobretítulo decorativo.
 - **Portal, escala densa:** `page-title-portal` no título da página (e no título de painéis laterais), `title-portal` no título de painel, `caption-portal` em cabeçalho de tabela, rótulo de filtro e texto de apoio. Valores, contagens e porcentagens usam Hanken com `tabular-nums`; a mono fica para instantes, coordenadas, IDs e fórmulas.
 - Caixa normal. Nada de título em caixa-alta espaçada.
 - Números em tabela usam `font-variant-numeric: tabular-nums`. Coordenadas com duas casas e unidade: `x 2,45 m`.
+
+## Marca
+
+- Nome **Confere**, sem ® nem ™. Frase da marca: "Capacete? Confere. Colete? Confere."
+- **Logo:** só os arquivos oficiais de `C:\dev\marca-confere`, copiados sem mudança. Cabeçalhos do site, do login e do portal usam o horizontal para fundo escuro (`public/marca/confere-horizontal-cor-fundo-escuro.svg`) a 22 px de altura, pelo componente `Marca`. O favicon é o `confere-icone-app.svg`.
+- Nunca redesenhar, recolorir, trocar o nome em curvas por texto vivo ou mudar a cabeça e o visto de forma, cor ou posição.
+- O trabalhador de corpo inteiro não aparece no site, no portal, em documentos nem em ícones.
+- "Do pixel ao piso" continua como tema da narrativa do site; "Confere" é o nome do produto.
 
 ## Layout
 

@@ -70,10 +70,10 @@ export function Entrar() {
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16">
         <p className="flex items-center gap-2.5 text-[0.9375rem] font-semibold">
-          <Marca className="size-5" /> SST Edge
+          <Marca />
         </p>
         <div className="w-full max-w-[360px] py-16">
-          <h1 className="font-serif text-[1.75rem] leading-tight">Entrar no portal</h1>
+          <h1 className="titulo text-[1.75rem] leading-tight">Entrar no portal</h1>
           <p className="mt-2 text-sm text-texto-secundario">Acompanhamento e tratativa dos eventos observados pela placa de borda.</p>
           <form onSubmit={enviar} className="mt-8 space-y-5" noValidate>
             <div className="space-y-1.5">

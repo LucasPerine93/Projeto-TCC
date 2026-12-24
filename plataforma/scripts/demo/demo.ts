@@ -202,7 +202,7 @@ async function abrirNavegador(): Promise<Navegador> {
 
 // ---------- roteiro ----------
 async function principal() {
-  dizer(c.b('SST Edge · roteiro de demonstração (TCC 4.1.7)'));
+  dizer(c.b('Confere · roteiro de demonstração (TCC 4.1.7)'));
   dizer(c.d('Tudo aqui é simulado: a placa é o edge-sim e a pessoa é uma cápsula movida pelo roteiro.'));
 
   const ocupadas = [];

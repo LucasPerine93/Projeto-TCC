@@ -71,7 +71,7 @@ async function exportarCsv(banco: Banco, res: Response, query: unknown) {
 type Coluna = { titulo: string; largura: number; alinhar?: 'left' | 'right'; dado?: boolean };
 
 function gerarPdf(ind: Indicadores, incidentes: { title: string; status: keyof typeof ROTULO_STATUS_INCIDENTE; assignedTo: string | null; dueAt: Date | null; openedAt: Date }[], autor: string) {
-  const doc = new PDFDocument({ size: 'A4', margin: 56, info: { Title: 'Relatório do período', Author: 'Plataforma SST Edge' }, bufferPages: true });
+  const doc = new PDFDocument({ size: 'A4', margin: 56, info: { Title: 'Relatório do período', Author: 'Confere' }, bufferPages: true });
   doc.registerFont('texto', FONTES.texto).registerFont('forte', FONTES.forte).registerFont('dado', FONTES.dado);
   const largura = doc.page.width - 112;
   const cinza = '#5F6669';
@@ -107,7 +107,7 @@ function gerarPdf(ind: Indicadores, incidentes: { title: string; status: keyof t
 
   doc.font('forte').fontSize(20).fillColor('#111').text('Relatório do período');
   doc.font('texto').fontSize(10).fillColor(cinza)
-    .text('Plataforma SST Edge. Ferramenta complementar de apoio ao monitoramento de SST.')
+    .text('Confere. Ferramenta complementar de apoio ao monitoramento de SST.')
     .moveDown(0.6)
     .fillColor('#111')
     .text(`De ${quando(ind.periodo.de)} a ${quando(ind.periodo.ate)} (horário de Brasília)`)

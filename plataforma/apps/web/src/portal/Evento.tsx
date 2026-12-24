@@ -146,7 +146,7 @@ export function Evento() {
       {voltar}
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-3 font-serif text-[1.75rem] leading-tight font-normal">
+          <h1 className="flex items-center gap-3 titulo text-[1.75rem] leading-tight">
             <TipoEvento tipo={e.eventType} className="[&_svg]:size-6" />
           </h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-texto-secundario">

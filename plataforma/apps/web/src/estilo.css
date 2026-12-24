@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/hanken-grotesk";
-@import "@fontsource-variable/newsreader";
+@import "@fontsource-variable/hanken-grotesk/wght-italic.css"; /* só variáveis de fórmula (λ, H, X, Z) */
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
 
@@ -21,7 +21,10 @@
   --color-desconhecido: #8e9599;
 
   --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
-  --font-serif: "Newsreader Variable", Georgia, serif;
+  /* Títulos: a mesma Hanken Grotesk da marca, separada do texto corrido por tamanho, peso e espaço (DESIGN.md). */
+  --font-titulo: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-weight-titulo: 600;
+  --tracking-titulo: -0.025em;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --radius-sm: 2px;
@@ -47,6 +50,13 @@
   --color-border: var(--color-linha);
   --color-input: var(--color-borda-controle);
   --color-ring: var(--color-texto);
+}
+
+/* Título de página, seção ou painel lateral. O tamanho vem de quem usa; cor e caixa ficam as do texto. */
+@utility titulo {
+  font-family: var(--font-titulo);
+  font-weight: var(--font-weight-titulo);
+  letter-spacing: var(--tracking-titulo);
 }
 
 :root {

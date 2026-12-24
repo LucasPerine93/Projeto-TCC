@@ -19,7 +19,7 @@ related_targets: []
 
 **THESIS:** A página é a própria homografia: a cena de fundo começa como pixels de uma câmera e termina como metros no piso, e cada seção avança um passo desse caminho. Ela recusa o padrão de landing de IA para segurança: herói com vídeo de canteiro, cartões de recursos com ícones e contadores animados.
 
-**OWN-WORLD:** Grafite quase preto, off-white, linhas de 1 px, grade métrica, coordenadas em mono com unidade, cantos marcados de quadro de câmera e um âmbar de segurança só nos pontos de calibração e no botão principal. Sem a interface, ainda se reconhece por uma planta técnica em wireframe com cápsulas e rótulos `x 2,45 m`.
+**OWN-WORLD:** Grafite quase preto, off-white, linhas de 1 px, grade métrica, coordenadas em mono com unidade, cantos marcados de quadro de câmera e um âmbar de segurança só nos pontos de calibração, no botão principal e no logo oficial do Confere. Sem a interface, ainda se reconhece por uma planta técnica em wireframe com cápsulas e rótulos `x 2,45 m`.
 
 **STORY:** O visitante entende que existe uma lacuna entre entregar o EPI e usá-lo (dados oficiais). Vê a câmera, o pixel virar metro, a zona confirmar um estado, a placa seguir sem rede e o portal registrar. Acredita que o projeto é honesto sobre o que mede e o que não faz. Clica em "Ver a demonstração" ou "Ler o TCC".
 

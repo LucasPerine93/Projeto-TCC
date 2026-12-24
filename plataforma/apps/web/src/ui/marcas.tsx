@@ -128,7 +128,7 @@ export function CabecalhoPagina({ titulo, children, descricao }: { titulo: strin
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="font-serif text-[1.75rem] leading-tight font-normal text-balance">{titulo}</h1>
+        <h1 className="titulo text-[1.75rem] leading-tight text-balance">{titulo}</h1>
         {descricao && <p className="mt-1 max-w-[70ch] text-sm text-texto-secundario">{descricao}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

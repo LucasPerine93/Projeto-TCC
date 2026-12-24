@@ -1,9 +1,9 @@
-# Plataforma SST Edge
+# Plataforma Confere
 
 Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fontes de verdade, em ordem: `C:\dev\CONTEXTO_CONFERE.md` (decisões mais recentes; vence este arquivo, o prompt original e o `docs/DECISOES.md` em conflito), `../TCC_OFICIAL.md` (3.4, 3.6, 4.1, 5.2), o relatório em `../docs/`, `../LEVANTAMENTO_TECNICO_TCC.md`. O `AGENTS.md` da pasta externa descreve outra stack; não usar.
 
 ## Regras invioláveis
-1. Não alterar `../python/`, `../assets/`, `../app.yaml` nem os documentos do TCC. São do Lucas; se achar um problema, avise o Victor. `git diff origin/main -- python assets app.yaml` deve ficar vazio.
+1. Não alterar `../python/`, `../assets/` nem `../app.yaml`: são do Lucas; se achar um problema, avise o Victor. `git diff origin/main -- python assets app.yaml` deve ficar vazio. Os documentos do TCC (`../TCC_OFICIAL.md` e afins) são do Victor e só mudam na Fase C, depois da aprovação dele.
 7. Nenhum push, de nenhuma branch. Nenhum commit na `main` local.
 8. Nunca abrir, copiar ou mostrar `python/config.py` ou `.env`.
 2. O sistema é apoio complementar. Nunca escrever que evita acidentes, para máquinas ou é certificado.
