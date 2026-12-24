@@ -81,9 +81,27 @@ function fovQuadro(aspecto: number, largo: boolean) {
 
 const vA = new Vector3();
 const vB = new Vector3();
+const vTopo = new Vector3();
+/** Topo das cápsulas na borda do fundo do piso: o ponto mais alto da cena na pose do início. */
+const TOPO_FUNDO: V3[] = [[0, 1.85, 0], [PISO.widthM, 1.85, 0]];
+
 function Rig() {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const tamanho = useThree((s) => s.size);
+  // Onde termina o texto do início (topo do palco do celular), em coordenadas da página.
+  const palcoTopo = useRef(0);
+  useEffect(() => {
+    const inicio = document.getElementById('inicio');
+    if (!inicio) return;
+    const medir = () => {
+      const palco = inicio.querySelector('[data-palco]');
+      palcoTopo.current = palco ? palco.getBoundingClientRect().top + window.scrollY : 0;
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(inicio);
+    return () => ro.disconnect();
+  }, []);
   useFrame(() => {
     const { width: W, height: H } = tamanho;
     const aspecto = W / Math.max(1, H);
@@ -104,9 +122,18 @@ function Rig() {
     camera.position.copy(alvo).addScaledVector(vA.sub(alvo), k);
     camera.lookAt(alvo);
     camera.fov = fov(a) + (fov(b) - fov(a)) * t;
-    // Desloca a imagem: no desktop a cena fica à direita do texto; no celular, no início, o piso começa abaixo dos botões.
+    // Desloca a imagem: no desktop a cena fica à direita do texto; no celular, no início, o piso começa abaixo do texto,
+    // com o topo das cápsulas do fundo 12 px abaixo do fim do texto, para nenhuma ficar cortada.
     const ox = largo ? -0.2 * W : 0;
-    const oy = largo || q.g >= 1 ? 0 : -0.3 * H * (1 - faixa(window.scrollY, 0, 0.7 * H));
+    let oy = 0;
+    if (!largo && q.g < 1 && palcoTopo.current > 0) {
+      camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      let topo = Infinity;
+      for (const p of TOPO_FUNDO) topo = Math.min(topo, ((1 - vTopo.fromArray(p).project(camera).y) / 2) * H);
+      oy = -Math.max(0, palcoTopo.current + 12 - topo) * (1 - faixa(window.scrollY, 0, 0.7 * H));
+    }
     camera.setViewOffset(W, H, ox, oy, W, H);
     camera.updateProjectionMatrix();
   }, -1);

@@ -39,8 +39,8 @@ export function MockupPortal() {
                   </div>
                   <span className="text-[0.8125rem] text-texto-secundario">{l.zona}</span>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem]">
-                    <EstadoEpi estado={l.capacete} epi="Capacete" curto />
-                    <EstadoEpi estado={l.colete} epi="Colete" curto />
+                    <EstadoEpi estado={l.capacete} epi="Capacete" curto comNome />
+                    <EstadoEpi estado={l.colete} epi="Colete" curto comNome />
                   </div>
                   {l.vinculado && <span className="text-[0.8125rem] text-texto-secundario">No incidente INC-0007</span>}
                 </li>
@@ -81,7 +81,7 @@ export function MockupPortal() {
         </div>
       </div>
       <figcaption className="mt-3 text-[0.8125rem] text-texto-secundario">
-        Montado com os componentes do próprio portal, com eventos de demonstração. O evento guarda posição, zona e estados dos EPIs, nunca quem estava lá.
+        Montado com os componentes do próprio portal, com eventos de demonstração. No portal, o evento guarda posição, zona e estados dos EPIs, sem nome nem imagem.
       </figcaption>
     </figure>
   );

@@ -47,8 +47,8 @@ export function VisaoGeral() {
                       {e.zone && <span className="block truncate text-[0.8125rem] text-texto-secundario"><span className="dado">{e.zone.id}</span> {e.zone.name}</span>}
                     </span>
                     <span className="col-start-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] min-[1400px]:col-start-3">
-                      <EstadoEpi estado={e.ppe.helmet} epi="Capacete" curto />
-                      <EstadoEpi estado={e.ppe.vest} epi="Colete" curto />
+                      <EstadoEpi estado={e.ppe.helmet} epi="Capacete" curto comNome />
+                      <EstadoEpi estado={e.ppe.vest} epi="Colete" curto comNome />
                     </span>
                   </Link>
                 </li>

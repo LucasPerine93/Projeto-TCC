@@ -16,15 +16,17 @@ const VISUAL_EPI: Record<EpiAssessment, Visual> = {
 };
 const CURTO_EPI: Record<EpiAssessment, string> = { PRESENT: 'Presente', NOT_DETECTED: 'Não detectado', UNKNOWN: 'Não verificado' };
 
-export function EstadoEpi({ estado, epi, curto = false, className }: { estado: EpiAssessment; epi?: string; curto?: boolean; className?: string }) {
+/** `comNome` mostra o EPI na tela ("Capacete: não detectado"), para listas sem cabeçalho de coluna. */
+export function EstadoEpi({ estado, epi, curto = false, comNome = false, className }: { estado: EpiAssessment; epi?: string; curto?: boolean; comNome?: boolean; className?: string }) {
   const { Icone, cor } = VISUAL_EPI[estado];
   const palavra = curto ? CURTO_EPI[estado] : ROTULO_EPI[estado];
+  const visivel = comNome && !!epi;
   return (
     <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap', className)} title={curto ? ROTULO_EPI[estado] : undefined}>
       <Icone aria-hidden className={cn('size-4', cor)} strokeWidth={1.5} />
       <span>
-        {epi && <span className="sr-only">{epi}: </span>}
-        {palavra}
+        {epi && <span className={visivel ? 'text-texto-secundario' : 'sr-only'}>{epi}: </span>}
+        {visivel ? palavra.charAt(0).toLowerCase() + palavra.slice(1) : palavra}
       </span>
     </span>
   );

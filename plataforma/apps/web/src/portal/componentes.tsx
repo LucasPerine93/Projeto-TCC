@@ -114,8 +114,8 @@ export function TabelaEventos({ eventos, rotulo, selecionados, aoSelecionar, sem
               </span>
               <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem]">
                 {e.zone && <span className="text-texto-secundario"><span className="dado">{e.zone.id}</span> {e.zone.name}</span>}
-                <EstadoEpi estado={e.ppe.helmet} epi="Capacete" curto />
-                <EstadoEpi estado={e.ppe.vest} epi="Colete" curto />
+                <EstadoEpi estado={e.ppe.helmet} epi="Capacete" curto comNome />
+                <EstadoEpi estado={e.ppe.vest} epi="Colete" curto comNome />
                 {!semIncidente && e.incidentId && <span className="inline-flex items-center gap-1"><Link2 aria-hidden className="size-3.5" strokeWidth={1.5} /> Incidente</span>}
               </span>
             </Link>

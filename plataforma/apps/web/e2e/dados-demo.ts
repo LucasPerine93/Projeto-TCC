@@ -120,7 +120,11 @@ export async function popularDemo(banco: Banco, agora = Date.now()) {
 
   // Incidentes em estados diferentes, com histórico de auditoria coerente.
   const ocorrencias = eventos.filter((e) => e.eventType !== 'EVENT_RESOLVED').sort((a, b) => +a.capturedAt! - +b.capturedAt!);
-  const pegar = (zona: string, depoisDe: number) => ocorrencias.find((e) => e.zoneId === zona && +e.capturedAt! > depoisDe && !e.incidentId)!;
+  // A atividade simulada depende da hora do dia: à noite pode não haver ocorrência depois do instante pedido.
+  // Nesse caso, vale a última ocorrência livre da zona, para o e2e passar a qualquer hora.
+  const livreNa = (e: Evento, zona: string) => e.zoneId === zona && !e.incidentId;
+  const pegar = (zona: string, depoisDe: number) =>
+    ocorrencias.find((e) => livreNa(e, zona) && +e.capturedAt! > depoisDe) ?? [...ocorrencias].reverse().find((e) => livreNa(e, zona))!;
   const auditar = (userId: string, action: string, entity: string, entityId: string, createdAt: Date, metadata?: object) =>
     banco.auditLog.create({ data: { userId, action, entity, entityId, createdAt, ...(metadata && { metadata }) } });
 

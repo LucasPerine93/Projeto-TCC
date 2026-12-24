@@ -201,7 +201,7 @@ function Inicio({ estatico, pronta }: { estatico: boolean; pronta: boolean }) {
           </h1>
           <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-texto-secundario">
             Uma câmera comum e uma placa Arduino UNO Q observam capacete e colete e localizam cada pessoa no piso, em metros, sem
-            identificá-la. A decisão acontece na placa, mesmo sem rede.
+            reconhecimento facial. A decisão acontece na placa, mesmo sem rede.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link
@@ -334,9 +334,12 @@ function Camera({ estatico }: { estatico: boolean }) {
       ilustracao={<Larga nome="Quadro da câmera" minimo="max-lg:w-[620px]"><IlustracaoQuadro className="w-full" /></Larga>}
     >
       <p>
-        A placa recebe o vídeo de uma câmera comum e roda nela mesma um detector de pessoa, capacete e colete. A imagem não sai dali.
+        A placa recebe o vídeo de uma câmera comum e roda nela mesma um detector de pessoa, capacete e colete. O vídeo é analisado ali e não vai para servidor nem nuvem.
       </p>
-      <p>Cada EPI recebe um de três estados. Incerteza vira informação, nunca acusação.</p>
+      <p>
+        Na placa, hoje, cada EPI é detectado ou não. O simulador e o portal demonstram um terceiro estado, para a incerteza virar
+        informação, nunca acusação:
+      </p>
       <ul className="mt-2 grid gap-3">
         {ESTADOS.map(({ Icone, cor, nome, texto }) => (
           <li key={nome} className="flex gap-3">
@@ -450,9 +453,9 @@ function PixelAoPiso({ estatico }: { estatico: boolean }) {
 
 const ETAPAS_ZONA_TEXTO = [
   { nome: 'Normal', texto: 'A pessoa está fora da zona de risco.' },
-  { nome: 'Suspeito', texto: 'Dentro da Z03, capacete não detectado. A placa espera 1,5 s de persistência.' },
-  { nome: 'Confirmado', texto: 'A condição se manteve: o evento é gravado e a torre acende o vermelho, na própria placa.' },
-  { nome: 'Resolvido', texto: 'A pessoa saiu da zona: evento de encerramento e torre de volta ao verde.' },
+  { nome: 'Suspeito', texto: 'Dentro da Z03, capacete não detectado. O simulador espera 1,5 s de persistência.' },
+  { nome: 'Confirmado', texto: 'A condição se manteve: o evento é gravado e a torre simulada acende o vermelho.' },
+  { nome: 'Resolvido', texto: 'A pessoa saiu da zona: evento de encerramento e torre simulada de volta ao verde.' },
 ];
 
 function Zonas({ estatico }: { estatico: boolean }) {
@@ -469,8 +472,12 @@ function Zonas({ estatico }: { estatico: boolean }) {
       leitura={<Leitura>{etapa === 0 ? 'Zonas' : ETAPAS_ZONA_TEXTO[etapa - 1]!.nome}</Leitura>}
     >
       <p>
-        No portal, cada zona é um polígono em metros, com os EPIs exigidos e a severidade. A placa testa a posição dos pés contra os polígonos e
-        só confirma depois de um tempo de persistência. Só a confirmação gera evento e acende a sinalização.
+        No simulador e no portal, cada zona é um polígono em metros, com os EPIs exigidos e a severidade. O simulador da placa testa a posição
+        dos pés contra os polígonos e só confirma depois de um tempo de persistência; só a confirmação gera evento e acende a torre simulada.
+      </p>
+      <p>
+        Na placa, hoje, a área de risco é um retângulo marcado na imagem, testado pelo centro do corpo, e a ocorrência é gravada assim que
+        aparece. Levar a área para metros, decidida pelos pés, já está combinado.
       </p>
       <p className="flex items-start gap-2 text-texto">
         <OctagonAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-risco-texto" strokeWidth={1.5} />
@@ -478,8 +485,8 @@ function Zonas({ estatico }: { estatico: boolean }) {
       </p>
       <Etapas itens={ETAPAS_ZONA_TEXTO} atual={estatico ? null : atual} rotulo="Ciclo de vida do evento" />
       <p className="text-[0.8125rem]">
-        Sinalização demonstrativa, em maquete de baixa tensão: não para máquinas nem substitui dispositivos de segurança. O tempo de 1,5 s é um
-        valor de demonstração, não medido.
+        A torre desta página é simulada. A sinalização pelo MCU da própria UNO Q ainda não foi feita e será demonstrativa, em maquete de baixa
+        tensão: não para máquinas nem substitui dispositivos de segurança. O tempo de 1,5 s é um valor de demonstração, não medido.
       </p>
     </Narrativa>
   );
@@ -490,7 +497,7 @@ function Zonas({ estatico }: { estatico: boolean }) {
 const TEXTO_REDE = [
   'Os lotes saem assim que os eventos são gerados.',
   'O envio falha. Nada é descartado.',
-  'Cada evento é gravado com UUID na Outbox SQLite da placa.',
+  'Cada evento é gravado com UUID na Outbox SQLite da placa simulada.',
   'Reenvio em lotes, com espera crescente entre tentativas.',
   'O servidor responde quais IDs aceitou e quais já tinha.',
   'Outbox vazia, nenhuma linha duplicada.',
@@ -512,11 +519,12 @@ function Offline({ estatico }: { estatico: boolean }) {
       leitura={<Leitura>{`${ETAPAS_REDE[etapa]} · ${pendentes} na placa · ${noServidor} no servidor`}</Leitura>}
     >
       <p>
-        Detectar e sinalizar acontecem na placa, sem depender de rede. Para juntar várias placas num servidor central, cada evento ganha um
-        UUID e entra na Outbox da placa na mesma transação. O servidor confirma por ID, e um reenvio nunca cria uma linha nova.
+        Detectar e registrar acontecem na placa, sem depender de rede. No simulador da placa, para juntar várias placas num servidor central,
+        cada evento ganha um UUID e entra numa Outbox na mesma transação. O servidor confirma por ID, e um reenvio nunca cria uma linha nova.
       </p>
       <p>
-        Esse servidor central é uma prova de conceito para várias placas. A entrega do TCC usa uma placa só.
+        Outbox, reenvio e servidor central são uma prova de conceito para várias placas, demonstrada no simulador. A placa de hoje grava as
+        ocorrências no pendrive e não envia nada pela rede. A entrega do TCC usa uma placa só.
       </p>
       {!estatico && (
         <p className="dado text-texto" aria-live="off">
@@ -570,10 +578,11 @@ function Gestao() {
 // ---------- 8. Privacidade ----------
 
 const PRIVACIDADE = [
-  { titulo: 'Sem reconhecimento facial nem biometria.', texto: 'A cápsula da cena é tudo o que o sistema guarda de uma pessoa: posição e estado dos EPIs.' },
-  { titulo: 'Processamento local.', texto: 'O vídeo é analisado em memória na placa. Não há gravação contínua.' },
-  { titulo: 'Só metadados saem da placa.', texto: 'UUID, instante, zona, posição em metros, estados e o hash da evidência. A imagem fica na borda.' },
-  { titulo: 'Rastro temporário.', texto: 'O identificador de rastro não se liga a cadastro, e as posições são apagadas em 24 h (prazo provisório).' },
+  { titulo: 'Sem reconhecimento facial nem biometria.', texto: 'O sistema não sabe quem é a pessoa e não liga nenhuma ocorrência a nome ou cadastro.' },
+  { titulo: 'Foto das infrações no pendrive.', texto: 'Quando detecta uma infração, a placa grava uma foto da cena no pendrive, junto do registro, no máximo uma a cada 20 s para a mesma pessoa. A foto mostra quem estava lá e não vai para servidor.' },
+  { titulo: 'Processamento local.', texto: 'O vídeo é analisado em memória na placa. Não há gravação contínua: só a foto de cada infração.' },
+  { titulo: 'No simulador, só metadados saem da placa.', texto: 'UUID, instante, zona, posição em metros, estados e o hash da evidência; a foto não vai ao servidor. A placa de hoje não envia nada pela rede.' },
+  { titulo: 'Rastro temporário.', texto: 'Na placa, o identificador de rastro fica só na memória e é esquecido 20 s depois que a pessoa sai de vista. No portal, as posições são apagadas em 24 h (prazo provisório).' },
   { titulo: 'Finalidade só de SST.', texto: 'Nada de avaliação de desempenho, produtividade ou punição automática. Toda ocorrência passa por revisão humana.' },
 ];
 
@@ -593,12 +602,13 @@ function Privacidade() {
             ))}
           </ul>
           <p className="mt-8 max-w-[60ch] text-[0.8125rem] leading-relaxed text-texto-secundario">
-            Isso é minimização, não anonimização: horário, zona e trajetória ainda permitem reidentificar alguém por correlação. A base legal e o
+            Isso é minimização, não anonimização: a foto da infração mostra a pessoa, e horário, zona e trajetória permitem reidentificar alguém
+            por correlação. A base legal e o
             relatório de impacto formal cabem a quem implantar o sistema; o TCC traz um mini-RIPD acadêmico (Tabela 26).
           </p>
         </div>
         <figure className="col-span-4 mt-12 lg:col-span-6 lg:col-start-7 lg:mt-0 lg:self-center">
-          <figcaption className="mb-3 text-[0.9375rem] text-texto">O que sai da placa, em um evento</figcaption>
+          <figcaption className="mb-3 text-[0.9375rem] text-texto">O que a placa simulada envia ao servidor, em um evento</figcaption>
           <pre className="overflow-x-auto rounded-md border border-linha bg-superficie p-5 font-mono text-[0.8125rem] leading-relaxed text-texto">
 {`{
   "eventId": "3f6c1a2e-7d41-4b0e-9a55-0c2f8e1d6b93",

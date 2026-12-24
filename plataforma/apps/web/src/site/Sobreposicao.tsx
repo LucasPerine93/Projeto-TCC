@@ -98,7 +98,7 @@ const MARCADORES: Marcador[] = [
     id: 'torre',
     ancora: () => [TORRE[0], 1.65, TORRE[2]],
     opacidade: (q) => visivelEntre(q.g, 4.2, 5.05),
-    texto: (q) => (q.eZona === 3 ? 'Torre: vermelho' : 'Torre: verde'),
+    texto: (q) => (q.eZona === 3 ? 'Torre simulada: vermelho' : 'Torre simulada: verde'),
     alinhar: 'acima',
   },
   {
@@ -107,7 +107,7 @@ const MARCADORES: Marcador[] = [
     opacidade: (q) => visivelEntre(q.g, 5.02, 6.0),
     texto: (q) => {
       const n = contagemRede(q.pRede).pendentes;
-      return `UNO Q · Outbox: ${n} ${n === 1 ? 'pendente' : 'pendentes'}`;
+      return `UNO Q simulada · Outbox: ${n} ${n === 1 ? 'pendente' : 'pendentes'}`;
     },
     alinhar: 'acima',
     soLargo: true,

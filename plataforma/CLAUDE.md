@@ -14,9 +14,9 @@ Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fo
 
 ## Projeto Confere: decisões (resumo do `CONTEXTO_CONFERE.md`)
 - **Quem faz o quê:** Lucas cuida de tudo que roda na placa (`python/`, `assets/`, `app.yaml`), do banco na placa e dos atuadores pelo MCU, e é quem coloca código na `main`. Victor cuida do site, do portal, da marca, da monografia e dos ensaios.
-- **Branches:** o trabalho da plataforma está em `plataforma-confere` (merge da `main` sobre a `plataforma`). `feat/chat-llm` é do Lucas: não mexer.
+- **Branches:** o trabalho da plataforma está em `plataforma-confere` (merge da `main` sobre a `plataforma`). `feat/chat-llm` é do Lucas: um assistente de IA local, ainda em teste. Não mexer e não citar no site nem na monografia.
 - **Fechadas com o Lucas:** sem servidor separado nem ESP32 na entrega (atuadores pelo MCU da UNO Q); banco na memória interna da placa, com pendrive de backup; área de risco marcada com 4 pontos na imagem e convertida para metros, decidida pelos pés da pessoa (quem implementa e quando ainda não foi definido); visual da placa grafite, com amarelo só no logo e em alerta.
-- **Em aberto, não decidir:** que partes do portal vão para a placa e quando; tabelas do banco na placa; o que será a `feat/chat-llm`.
+- **Em aberto, não decidir:** que partes do portal vão para a placa e quando; tabelas do banco na placa.
 - **Proposta do Victor, NÃO aprovada pelo Lucas:** portal no navegador, placa servindo os arquivos e uma API em Python com SQLite. Levar primeiro zonas em metros, taxa de conformidade, tratativa e mapa de calor; replay, auditoria, três papéis e PDF no servidor como extra. A API em Node, o PostgreSQL, a Outbox e a sincronização ficam como prova de conceito de escalabilidade para várias placas.
 - **Textos:** "sem servidor" ou "sem nuvem" valem para o sistema da placa, nunca para o portal atual, que usa servidor separado.
 

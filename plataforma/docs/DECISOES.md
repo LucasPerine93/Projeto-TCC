@@ -65,6 +65,7 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 | D-59 | O nome visível passa a ser **Confere** (site, login, portal, `index.html`, `404.html`, favicon, `og.png`, PDF de relatório, torre simulada e roteiro da demonstração). O logo é o SVG oficial copiado byte a byte de `C:\dev\marca-confere`, sem redesenho. Nomes internos de pacote, banco e variável ficam como estão | `CONTEXTO_CONFERE.md`, Fase B | Nome e identidade visual (Fase C) |
 | D-60 | Âmbar é permitido no logo também no portal; no resto do portal, continua sendo só estado | A cabeça âmbar faz parte do símbolo oficial e não pode mudar de cor | Nenhum |
 | D-61 | O site e o README apresentam o servidor central como prova de conceito para várias placas; a entrega do TCC usa uma placa só | Decisão com o Lucas: sem servidor separado nem ESP32 na entrega | 3.6 (Fase C) |
+| D-62 | O site separa o que a placa faz hoje na `main` do que só o simulador demonstra (confirmação por 1,5 s, zonas em polígono, "não foi possível verificar", Outbox e torre) e diz que a placa grava a foto de cada infração no pendrive. Antes e depois em `docs/REVISAO_SITE_MAIN.md` | O texto anterior descrevia o simulador como se fosse a placa e dizia que só a cápsula era guardada | Fase C: a mesma separação vale para o TCC |
 
 ## Pendentes de validação pela dupla
 
