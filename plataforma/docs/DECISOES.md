@@ -54,7 +54,7 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 | D-48 | GSAP, ScrollTrigger e Lenis carregam sob demanda, só quando a cena vai rodar; os rótulos de `@sst/contracts` ficam num arquivo sem zod | O pacote inicial caiu de 228 para 150 KB (gzip). Medições em `docs/ensaios/site-metas-B9.md` | Nenhum |
 | D-49 | O `index.html` traz uma capa estática (cabeçalho, título, texto e chamadas) que o React substitui ao montar; um script curto a esconde fora de `/` | LCP no celular limitado caiu de 4,2 a 5,2 s para 1,1 s. O e2e confere que a capa diz o mesmo que o React | Nenhum |
 | D-50 | "Ler o TCC" abre uma cópia local do PDF em `/tcc.pdf` (de `TCC_OFICIAL.pdf`) | O site funciona sem rede externa na apresentação | Nenhum |
-| D-51 | Créditos ficam como [PREENCHER] em `CREDITOS`, no topo de `src/site/Site.tsx` | Nomes, curso e orientação são da dupla | Nenhum |
+| D-51 | Créditos ficam como [PREENCHER] em `CREDITOS`, no topo de `src/site/Site.tsx` | Nomes, curso e orientação são da dupla | Nenhum. **Superada em 23/12:** a dupla passou os dados, e `CREDITOS` segue a capa do TCC (D-63) |
 | D-52 | No R3F, todo `useFrame` do site usa prioridade 0 ou negativa | Prioridade positiva desliga a renderização automática e a tela fica vazia | Nenhum |
 | D-53 | A sinalização no site é sempre "demonstrativa, em maquete de baixa tensão" e o escopo diz que o sistema não comanda máquinas | B.2, regra 2 | Nenhum |
 | D-54 | O simulador tem um modo roteiro (`SIM_ROTEIRO=1`): nenhum trabalhador aleatório, uma única pessoa movida por HTTP em linha reta com EPI fixo e rastro `demo-<sessão>-<n>` | A demonstração precisa ser repetível e mostrar cada transição da Figura 6 na hora em que é narrada | Nenhum |
@@ -66,6 +66,7 @@ Registro para levar à monografia. "Impacto no texto" indica o que muda no TCC.
 | D-60 | Âmbar é permitido no logo também no portal; no resto do portal, continua sendo só estado | A cabeça âmbar faz parte do símbolo oficial e não pode mudar de cor | Nenhum |
 | D-61 | O site e o README apresentam o servidor central como prova de conceito para várias placas; a entrega do TCC usa uma placa só | Decisão com o Lucas: sem servidor separado nem ESP32 na entrega | 3.6 (Fase C) |
 | D-62 | O site separa o que a placa faz hoje na `main` do que só o simulador demonstra (confirmação por 1,5 s, zonas em polígono, "não foi possível verificar", Outbox e torre) e diz que a placa grava a foto de cada infração no pendrive. Antes e depois em `docs/REVISAO_SITE_MAIN.md` | O texto anterior descrevia o simulador como se fosse a placa e dizia que só a cápsula era guardada | Fase C: a mesma separação vale para o TCC |
+| D-63 | Fase C: o `TCC_OFICIAL.md` descreve a `main` `d2c6dc0` (NCNN, classes, vídeo e caixas em mensagens separadas) e trata o portal como prova de conceito com placa simulada, fora da entrega na placa. Créditos no site e na capa: UNASP, campus Engenheiro Coelho, 2027. O site passa a dizer que a placa "não envia nada para servidor externo; vídeo e fotos aparecem só na interface da placa, na rede local" | A monografia descrevia a `mvp-v1`, com brick de detecção, ESP32 e servidor em notebook; "não envia nada pela rede" era impreciso, porque a interface da placa usa a rede local | Pendências do Lucas e de medição continuam marcadas no TCC |
 
 ## Pendentes de validação pela dupla
 

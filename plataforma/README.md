@@ -46,7 +46,7 @@ Em `http://localhost:5173/`. Uma página com dez seções ("Do pixel ao piso"): 
 
 - `/?estatico=1` mostra a versão sem 3D, a mesma que aparece sem WebGL ou com movimento reduzido.
 - "Ler o TCC" abre `/tcc.pdf`, cópia local de `TCC_OFICIAL.pdf`. Se o PDF mudar, copie de novo para `apps/web/public/tcc.pdf`.
-- **Créditos:** preencha `CREDITOS`, no topo de `apps/web/src/site/Site.tsx`. Hoje estão como [PREENCHER].
+- **Créditos:** ficam em `CREDITOS`, no topo de `apps/web/src/site/Site.tsx`, iguais à capa do TCC: UNASP, campus Engenheiro Coelho; Ensino Médio com Habilitação Profissional de Técnico em Informática; Lucas Helou Perine e Victor Rodrigues Ferreira; orientação do Prof. Henrique Fernandes Costa; Engenheiro Coelho, SP, 2027.
 - **Capa estática:** o `index.html` traz o título e as chamadas para aparecerem antes do JavaScript. Se mudar o texto do início em `Site.tsx`, mude lá também. O e2e avisa se divergirem.
 - **Hospedagem:** o servidor precisa devolver o `index.html` para as rotas do portal (`/app/...`), como faz o `vite preview`. A `public/404.html` é só para endereços que não existem. Com um domínio definido, acrescente `canonical`, `sitemap.xml` e a URL absoluta do `og:image`.
 - **Medições** das metas B.9 (LCP, Lighthouse, FPS, contraste): [docs/ensaios/site-metas-B9.md](docs/ensaios/site-metas-B9.md).

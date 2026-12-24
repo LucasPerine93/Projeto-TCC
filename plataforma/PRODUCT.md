@@ -34,7 +34,7 @@ Servidor em notebook ou PC na rede local. Enquanto a placa não está integrada,
 - `TCC_OFICIAL.md` e o relatório em `docs/` do repositório.
 - Série oficial do MTE 2016–2025 (TCC, Tabela 1), sempre com a fonte visível.
 - Não existem clientes, depoimentos, logotipos nem resultados de campo. Não criar.
-- Instituição, autores e orientador: [PREENCHER].
+- Instituição: UNASP, campus Engenheiro Coelho. Curso: Ensino Médio com Habilitação Profissional de Técnico em Informática. Autores: Lucas Helou Perine e Victor Rodrigues Ferreira. Orientador: Prof. Henrique Fernandes Costa. Engenheiro Coelho, SP, 2027.
 
 ## Product Principles
 1. A borda decide; o servidor organiza.

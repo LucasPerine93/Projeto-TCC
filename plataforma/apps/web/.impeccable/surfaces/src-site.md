@@ -12,7 +12,7 @@ related_targets: []
 - **Público:** banca avaliadora e visitantes. Leem no notebook da apresentação, em sala com projetor, ou no celular depois.
 - **Tarefa:** entender em poucos minutos como uma câmera comum vira posição em metros, decisão local e tratativa, e então abrir a demonstração (login do portal) ou o TCC.
 - **Prova:** a série do MTE de 2016 a 2025 (Tabela 1 do TCC, com a fonte), a matemática da homografia, o ciclo de vida da Figura 6, os estados da torre da Figura 7, o mini-RIPD e as limitações. Métricas de IA, FPS e erro aparecem como "aguardando ensaios".
-- **Restrições:** B.2 do prompt. Âmbar só como acento, e a cena de zonas só em verde, vermelho e cinza. Nenhuma foto de pessoa. Créditos com [PREENCHER]. Nada de número inventado.
+- **Restrições:** B.2 do prompt. Âmbar só como acento, e a cena de zonas só em verde, vermelho e cinza. Nenhuma foto de pessoa. Créditos iguais à capa do TCC. Nada de número inventado.
 - **Decisões em aberto:** nenhuma.
 
 ## Direction contract

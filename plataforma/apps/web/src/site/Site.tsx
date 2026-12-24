@@ -12,13 +12,13 @@ import { ETAPAS_PIXEL, useEtapas, useNarrativa } from './narrativa.ts';
 
 const CenaSite = lazy(() => import('./CenaSite.tsx'));
 
-/** Instituição, autores e orientação: a dupla preenche aqui (TCC, folha de rosto). */
+/** Instituição, autores e orientação: os mesmos da capa e da folha de rosto do TCC. */
 const CREDITOS = {
-  instituicao: '[PREENCHER: NOME DA INSTITUIÇÃO DE ENSINO]',
-  curso: '[PREENCHER: NOME DO CURSO]',
-  autores: ['[PREENCHER: NOME COMPLETO DO AUTOR 1]', '[PREENCHER: NOME COMPLETO DO AUTOR 2]'],
-  orientacao: '[PREENCHER: TITULAÇÃO E NOME DO(A) ORIENTADOR(A)]',
-  local: '[PREENCHER: CIDADE], [PREENCHER: ANO]',
+  instituicao: 'UNASP, campus Engenheiro Coelho',
+  curso: 'Ensino Médio com Habilitação Profissional de Técnico em Informática',
+  autores: ['Lucas Helou Perine', 'Victor Rodrigues Ferreira'],
+  orientacao: 'Prof. Henrique Fernandes Costa',
+  local: 'Engenheiro Coelho, SP, 2027',
 };
 
 const FONTE_MTE = 'https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/canpat-2/canpat-2025/acidentes-de-trabalho-2016-a-2025.pdf';
@@ -524,7 +524,8 @@ function Offline({ estatico }: { estatico: boolean }) {
       </p>
       <p>
         Outbox, reenvio e servidor central são uma prova de conceito para várias placas, demonstrada no simulador. A placa de hoje grava as
-        ocorrências no pendrive e não envia nada pela rede. A entrega do TCC usa uma placa só.
+        ocorrências no pendrive e não envia nada para servidor externo; vídeo e fotos aparecem só na interface da placa, na rede local. A
+        entrega do TCC usa uma placa só.
       </p>
       {!estatico && (
         <p className="dado text-texto" aria-live="off">
@@ -581,7 +582,7 @@ const PRIVACIDADE = [
   { titulo: 'Sem reconhecimento facial nem biometria.', texto: 'O sistema não sabe quem é a pessoa e não liga nenhuma ocorrência a nome ou cadastro.' },
   { titulo: 'Foto das infrações no pendrive.', texto: 'Quando detecta uma infração, a placa grava uma foto da cena no pendrive, junto do registro, no máximo uma a cada 20 s para a mesma pessoa. A foto mostra quem estava lá e não vai para servidor.' },
   { titulo: 'Processamento local.', texto: 'O vídeo é analisado em memória na placa. Não há gravação contínua: só a foto de cada infração.' },
-  { titulo: 'No simulador, só metadados saem da placa.', texto: 'UUID, instante, zona, posição em metros, estados e o hash da evidência; a foto não vai ao servidor. A placa de hoje não envia nada pela rede.' },
+  { titulo: 'No simulador, só metadados saem da placa.', texto: 'UUID, instante, zona, posição em metros, estados e o hash da evidência; a foto não vai ao servidor. A placa de hoje não envia nada para servidor externo; vídeo e fotos aparecem só na interface da placa, na rede local.' },
   { titulo: 'Rastro temporário.', texto: 'Na placa, o identificador de rastro fica só na memória e é esquecido 20 s depois que a pessoa sai de vista. No portal, as posições são apagadas em 24 h (prazo provisório).' },
   { titulo: 'Finalidade só de SST.', texto: 'Nada de avaliação de desempenho, produtividade ou punição automática. Toda ocorrência passa por revisão humana.' },
 ];
