@@ -66,10 +66,10 @@ enum ReviewReason {
 }
 
 model Site {
-  id          String  @id @default(uuid()) @db.Uuid
-  name        String  @unique
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
   description String?
-  timezone    String  @default("America/Sao_Paulo")
+  timezone    String   @default("America/Sao_Paulo")
   areas       Area[]
   zones       Zone[]
   devices     Device[]
@@ -91,20 +91,20 @@ model Area {
 }
 
 model Device {
-  id              String    @id
-  siteId          String    @db.Uuid
-  areaId          String    @db.Uuid
+  id              String                 @id
+  siteId          String                 @db.Uuid
+  areaId          String                 @db.Uuid
   name            String
   /// SHA-256 do token. O token em si nunca é gravado.
-  tokenHash       String    @unique
-  active          Boolean   @default(true)
+  tokenHash       String                 @unique
+  active          Boolean                @default(true)
   /// Verdadeiro para o edge-sim: a interface rotula tudo o que vier dele como "dados simulados".
-  simulated       Boolean   @default(false)
-  lastSeenAt      DateTime? @db.Timestamptz(3)
+  simulated       Boolean                @default(false)
+  lastSeenAt      DateTime?              @db.Timestamptz(3)
   firmwareVersion String?
   modelVersion    String?
-  site            Site      @relation(fields: [siteId], references: [id])
-  area            Area      @relation(fields: [areaId], references: [id])
+  site            Site                   @relation(fields: [siteId], references: [id])
+  area            Area                   @relation(fields: [areaId], references: [id])
   events          DetectionEvent[]
   metrics         DeviceMetric[]
   observations    ObservationAggregate[]
@@ -132,18 +132,18 @@ model Calibration {
 
 /// Estado vigente da zona. Cada edição cria uma linha imutável em ZoneVersion.
 model Zone {
-  id           String   @id
-  siteId       String   @db.Uuid
-  areaId       String   @db.Uuid
+  id           String                 @id
+  siteId       String                 @db.Uuid
+  areaId       String                 @db.Uuid
   name         String
   /// Vértices [{x,z}] em metros, no plano do piso.
   polygonXZ    Json
   severity     Severity
-  restricted   Boolean  @default(false)
-  active       Boolean  @default(true)
-  version      Int      @default(1)
-  site         Site     @relation(fields: [siteId], references: [id])
-  area         Area     @relation(fields: [areaId], references: [id])
+  restricted   Boolean                @default(false)
+  active       Boolean                @default(true)
+  version      Int                    @default(1)
+  site         Site                   @relation(fields: [siteId], references: [id])
+  area         Area                   @relation(fields: [areaId], references: [id])
   versions     ZoneVersion[]
   events       DetectionEvent[]
   observations ObservationAggregate[]
@@ -156,10 +156,10 @@ model ZoneVersion {
   polygonXZ   Json
   severity    Severity
   restricted  Boolean
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
-  createdById String?  @db.Uuid
-  zone        Zone     @relation(fields: [zoneId], references: [id])
-  createdBy   User?    @relation(fields: [createdById], references: [id])
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  createdById String?       @db.Uuid
+  zone        Zone          @relation(fields: [zoneId], references: [id])
+  createdBy   User?         @relation(fields: [createdById], references: [id])
   rules       ZoneEpiRule[]
 
   @@id([zoneId, version])
@@ -238,18 +238,18 @@ model EventReview {
 }
 
 model Incident {
-  id           String           @id @default(uuid()) @db.Uuid
-  firstEventId String           @unique @db.Uuid
+  id           String             @id @default(uuid()) @db.Uuid
+  firstEventId String             @unique @db.Uuid
   title        String
-  status       IncidentStatus   @default(OPEN)
+  status       IncidentStatus     @default(OPEN)
   severity     Severity
-  openedAt     DateTime         @default(now()) @db.Timestamptz(3)
-  dueAt        DateTime?        @db.Timestamptz(3)
-  closedAt     DateTime?        @db.Timestamptz(3)
-  assignedToId String?          @db.Uuid
-  firstEvent   DetectionEvent   @relation("PrimeiroEvento", fields: [firstEventId], references: [eventId])
-  events       DetectionEvent[] @relation("EventosDoIncidente")
-  assignedTo   User?            @relation(fields: [assignedToId], references: [id])
+  openedAt     DateTime           @default(now()) @db.Timestamptz(3)
+  dueAt        DateTime?          @db.Timestamptz(3)
+  closedAt     DateTime?          @db.Timestamptz(3)
+  assignedToId String?            @db.Uuid
+  firstEvent   DetectionEvent     @relation("PrimeiroEvento", fields: [firstEventId], references: [eventId])
+  events       DetectionEvent[]   @relation("EventosDoIncidente")
+  assignedTo   User?              @relation(fields: [assignedToId], references: [id])
   actions      CorrectiveAction[]
 
   @@index([status, openedAt])
@@ -369,4 +369,27 @@ model EpiDelivery {
   quantity           Int
   signatureReference String?
   epiType            EpiType  @relation(fields: [epiTypeId], references: [id])
+}
+
+enum InterestStatus {
+  NOVO
+  RESPONDIDO
+}
+
+/// Contato enviado pelo formulário de interesse do site. Sem IP nem dado técnico do visitante.
+/// Apagado de vez pelo admin ou, sozinho, 12 meses depois de criado (prazo provisório, DECISOES.md).
+model Interessado {
+  id            String         @id @default(uuid()) @db.Uuid
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  name          String         @db.VarChar(120)
+  email         String         @db.VarChar(254)
+  organization  String?        @db.VarChar(160)
+  message       String         @db.VarChar(2000)
+  /// Quando o visitante marcou a caixa de autorização, e qual versão do aviso ele leu.
+  consentAt     DateTime       @db.Timestamptz(3)
+  noticeVersion String         @db.VarChar(20)
+  status        InterestStatus @default(NOVO)
+  answeredAt    DateTime?      @db.Timestamptz(3)
+
+  @@index([createdAt])
 }

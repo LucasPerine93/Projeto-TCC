@@ -20,6 +20,7 @@ function Objeto({ entidade, id }: { entidade: string; id: string | null }) {
   if (entidade === 'CorrectiveAction') return <span>ação <span className="dado">{idCurto(id)}</span></span>;
   if (entidade === 'Report') return <span className="dado">{id}</span>;
   if (entidade === 'User') return <span>usuário</span>;
+  if (entidade === 'Interessado') return <span>contato <span className="dado">{idCurto(id)}</span></span>;
   return <span className="dado">{entidade}</span>;
 }
 

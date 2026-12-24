@@ -19,6 +19,16 @@ Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fo
 - **Em aberto, não decidir:** que partes do portal vão para a placa e quando; tabelas do banco na placa.
 - **Proposta do Victor, NÃO aprovada pelo Lucas:** portal no navegador, placa servindo os arquivos e uma API em Python com SQLite. Levar primeiro zonas em metros, taxa de conformidade, tratativa e mapa de calor; replay, auditoria, três papéis e PDF no servidor como extra. A API em Node, o PostgreSQL, a Outbox e a sincronização ficam como prova de conceito de escalabilidade para várias placas.
 - **Textos:** "sem servidor" ou "sem nuvem" valem para o sistema da placa, nunca para o portal atual, que usa servidor separado.
+- **Hospedagem (decidida em 23/12):** o site vai para um servidor da escola, separado da placa; a placa fica local e nunca fala com esse servidor; o portal hospedado mostra só dados simulados. Nada foi publicado ainda, e a hospedagem não entra no TCC.
+
+## Interessados (Fase E)
+- Formulário do site → `POST /api/v1/interesse` (público, sem sessão) → tabela `Interessado`. Painel em `/app/interessados`, só ADMIN, com a permissão conferida na API.
+- Nunca guardar IP junto do contato nem no log. O IP só vira chave do limite (SHA-256, em memória, 1 hora). Limite: `INTERESSE_LIMITE_HORA` (padrão 30).
+- A auditoria dos contatos leva só o id; nunca nome, e-mail, empresa ou mensagem.
+- Retenção: 12 meses (provisório; o texto público não diz "provisório"). Mudar o texto do aviso exige subir `VERSAO_AVISO_INTERESSE` em `packages/contracts/src/interesse.ts`.
+- O e-mail do projeto fica em `apps/web/src/site/contato.ts`. Enquanto for [PREENCHER], `vite build` falha de propósito.
+- Com `NODE_ENV=production`, a API e o seed recusam os valores do `.env.example` e `WEB_ORIGIN` em localhost (`apps/api/src/producao.ts`). Ao mudar um valor de exemplo, mudar os dois arquivos; um teste confere.
+- Atrás de proxy, ajustar `trust proxy` (hoje `loopback`) antes de confiar no limite por IP (D-69).
 
 ## Marca Confere
 - Nome **Confere**; frase "Capacete? Confere. Colete? Confere." Sem ® nem ™ (o nome não foi consultado no INPI).

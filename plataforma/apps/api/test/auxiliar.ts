@@ -9,6 +9,6 @@ export const criarAppTeste = (extra: Partial<OpcoesApp> = {}) => criarApp({ banc
 
 /** Banco limpo e semeado. Os arquivos de teste rodam em sequência (vitest.config.ts). */
 export async function bancoLimpo() {
-  await banco.$executeRaw`TRUNCATE "Site", "User", "EpiType", "AuditLog" CASCADE`;
+  await banco.$executeRaw`TRUNCATE "Site", "User", "EpiType", "AuditLog", "Interessado" CASCADE`;
   await semear(banco);
 }

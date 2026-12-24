@@ -20,6 +20,10 @@ export const ROTULO_ACAO_AUDITORIA: Record<string, string> = {
   ZONE_ACTIVATE: 'Reativou zona',
   ZONE_DEACTIVATE: 'Desativou zona',
   REPLAY_VIEW: 'Abriu o replay de trajetórias',
+  INTEREST_LIST: 'Abriu a lista de interessados',
+  INTEREST_VIEW: 'Abriu um contato de interessado',
+  INTEREST_UPDATE: 'Alterou a situação de um contato',
+  INTEREST_DELETE: 'Apagou um contato de interessado',
 };
 
 /** Resumo legível dos detalhes gravados na auditoria. Nunca mostra dado pessoal: só o que a ação registrou. */
@@ -35,6 +39,8 @@ export function resumoMetadados(acao: string, m: unknown): string {
   }
   if (acao === 'ACTION_CREATE' && o.kind) partes.push(ROTULO_TIPO_ACAO[o.kind as TipoAcao]);
   if (acao === 'ACTION_UPDATE' && o.status) partes.push(ROTULO_STATUS_ACAO[o.status as StatusAcao]);
+  if (acao === 'INTEREST_UPDATE' && o.status) partes.push(o.status === 'RESPONDIDO' ? 'marcado como respondido' : 'voltou para novo');
+  if (acao === 'INTEREST_LIST' && typeof o.quantidade === 'number') partes.push(`${o.quantidade} ${o.quantidade === 1 ? 'contato' : 'contatos'}`);
   if (acao === 'EVENT_REVIEW' && o.reason) partes.push(ROTULO_MOTIVO[o.reason as MotivoRevisao]);
   if (typeof o.eventos === 'number') partes.push(`${o.eventos} ${o.eventos === 1 ? 'evento' : 'eventos'}`);
   if (typeof o.linhas === 'number') partes.push(`${o.linhas} linhas`);

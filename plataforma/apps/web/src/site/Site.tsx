@@ -7,6 +7,7 @@ import { Marca } from '@/ui/Marca.tsx';
 import { SeloOrigem } from '@/ui/marcas.tsx';
 import { contagemRede, ETAPAS_REDE, H, CANTOS, PIXELS_CALIBRACAO } from './cenario.ts';
 import { IlustracaoHomografia, IlustracaoPiso, IlustracaoQuadro, IlustracaoRede } from './Ilustracoes.tsx';
+import { FormularioInteresse } from './FormularioInteresse.tsx';
 import { MockupPortal } from './MockupPortal.tsx';
 import { ETAPAS_PIXEL, useEtapas, useNarrativa } from './narrativa.ts';
 
@@ -74,6 +75,7 @@ export function Site() {
         <Gestao />
         <Privacidade />
         <Escopo />
+        <Interesse />
       </main>
       <Creditos />
     </div>
@@ -699,7 +701,30 @@ function Escopo() {
   );
 }
 
-// ---------- 10. Créditos ----------
+// ---------- 10. Interesse ----------
+
+function Interesse() {
+  return (
+    <section id="interesse" aria-labelledby="interesse-t" className="relative border-t border-linha py-24 max-lg:bg-grafite lg:py-40">
+      <div className={GRADE}>
+        <div className="col-span-4 lg:col-span-5">
+          <h2 id="interesse-t" className="titulo text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] text-balance">
+            Tem interesse? Fale com a gente.
+          </h2>
+          <p className="mt-6 max-w-[52ch] leading-relaxed text-texto-secundario">
+            O Confere é um trabalho de conclusão do curso técnico em informática, não um produto à venda. Se você trabalha com segurança do trabalho,
+            ensina ou pesquisa o tema, ou quer ver uma demonstração, deixe seu contato. A dupla lê cada mensagem e responde pessoalmente.
+          </p>
+        </div>
+        <div className="col-span-4 mt-12 lg:col-span-6 lg:col-start-7 lg:mt-0">
+          <FormularioInteresse />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- 11. Créditos ----------
 
 function Creditos() {
   return (

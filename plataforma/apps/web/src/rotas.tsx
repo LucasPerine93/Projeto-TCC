@@ -28,6 +28,8 @@ export const roteador = createBrowserRouter([
       { path: 'gemeo/calor', lazy: tela(() => import('./portal/gemeo/MapaCalor.tsx'), 'MapaCalor') },
       { path: 'gemeo/replay', lazy: tela(() => import('./portal/gemeo/Replay.tsx'), 'Replay') },
       { path: 'zonas', lazy: tela(() => import('./portal/Zonas.tsx'), 'Zonas') },
+      { path: 'interessados', lazy: tela(() => import('./portal/Interessados.tsx'), 'Interessados') },
+      { path: 'interessados/:id', lazy: tela(() => import('./portal/Interessados.tsx'), 'Interessado') },
       { path: '*', element: <Navigate to="/app" replace /> },
     ],
   },

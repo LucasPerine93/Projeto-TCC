@@ -10,7 +10,8 @@ export type AcaoAuditada =
   | 'ACTION_CREATE' | 'ACTION_UPDATE'
   | 'REPORT_EXPORT'
   | 'ZONE_CREATE' | 'ZONE_UPDATE' | 'ZONE_ACTIVATE' | 'ZONE_DEACTIVATE'
-  | 'REPLAY_VIEW';
+  | 'REPLAY_VIEW'
+  | 'INTEREST_LIST' | 'INTEREST_VIEW' | 'INTEREST_UPDATE' | 'INTEREST_DELETE';
 
 type Cliente = Pick<Banco, 'auditLog'> | Prisma.TransactionClient;
 

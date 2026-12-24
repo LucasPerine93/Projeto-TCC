@@ -5,6 +5,7 @@ import { pinoHttp } from 'pino-http';
 import type { Banco } from './banco.ts';
 import { rotasBorda, type OpcoesBorda } from './edge/rotas.ts';
 import { ErroHttp } from './erros.ts';
+import { limiteInteresseDoAmbiente, rotasInteresse } from './interesse/rotas.ts';
 import { rotasAuth } from './portal/auth.ts';
 import { rotasPortal } from './portal/rotas.ts';
 import { Barramento } from './tempo-real/barramento.ts';
@@ -18,14 +19,24 @@ export type OpcoesApp = {
   origens?: readonly string[];
   tentativasLogin?: number;
   pulsoSseMs?: number;
+  /** Envios do formulário de interesse por IP por hora. Padrão: INTERESSE_LIMITE_HORA ou 30. */
+  limiteInteresse?: number;
 };
 
-export function criarApp({ banco, log, borda, barramento = new Barramento(), origens, tentativasLogin, pulsoSseMs }: OpcoesApp) {
+const CABECALHOS_DE_IP = new Set(['x-forwarded-for', 'x-real-ip', 'forwarded', 'cf-connecting-ip', 'true-client-ip']);
+const semIp = (h: Record<string, unknown> = {}) => Object.fromEntries(Object.entries(h).filter(([k]) => !CABECALHOS_DE_IP.has(k)));
+
+export function criarApp({ banco, log, borda, barramento = new Barramento(), origens, tentativasLogin, pulsoSseMs, limiteInteresse }: OpcoesApp) {
   const origensPortal = origens ?? [process.env.WEB_ORIGIN ?? 'http://localhost:5173'];
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
-  app.use(pinoHttp({ logger: log, redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'] }));
+  app.use(pinoHttp({
+    logger: log,
+    redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+    // O IP do visitante não vai para o log (aviso de privacidade do formulário de interesse).
+    serializers: { req: ({ remoteAddress: _a, remotePort: _p, ...req }) => ({ ...req, headers: semIp(req.headers) }) },
+  }));
   app.use(helmet());
 
   app.get('/api/v1/health', async (_req, res) => {
@@ -39,6 +50,7 @@ export function criarApp({ banco, log, borda, barramento = new Barramento(), ori
   });
   app.use('/api/v1/edge', rotasBorda(banco, barramento, borda));
   app.use('/api/v1/auth', rotasAuth(banco, { origens: origensPortal, ...(tentativasLogin && { tentativasLogin }) }));
+  app.use('/api/v1/interesse', rotasInteresse(banco, { origens: origensPortal, limite: limiteInteresse ?? limiteInteresseDoAmbiente() }));
   app.use('/api/v1/portal', rotasPortal(banco, barramento, { origens: origensPortal, ...(pulsoSseMs && { pulsoSseMs }) }));
 
   app.use((_req, res) => void res.status(404).json({ error: 'NOT_FOUND' }));

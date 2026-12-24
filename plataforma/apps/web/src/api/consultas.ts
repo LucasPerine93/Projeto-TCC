@@ -1,6 +1,6 @@
 import type {
   BaseCalor, Gemeo, MapaCalor, PedidoAtualizarZona, PedidoSalvarZona, Replay, VersaoZona, ZonaPlanta,
-  DispositivoSaude, EventoDetalhe, Evidencia, IncidenteDetalhe, IncidenteResumo, Indicadores, PaginaAuditoria, PaginaEventos, Planta,
+  DispositivoSaude, EventoDetalhe, InteressadoDetalhe, InteressadoResumo, StatusInteresse, Evidencia, IncidenteDetalhe, IncidenteResumo, Indicadores, PaginaAuditoria, PaginaEventos, Planta,
   StatusIncidente, Usuario, UsuarioResumo, VisaoGeral,
 } from '@sst/contracts';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,6 +23,8 @@ export const chaves = {
   versoesZona: (id: string) => ['zona-versoes', id] as const,
   calor: (base: string, de: string, ate: string) => ['calor', base, de, ate] as const,
   replay: (de: string, ate: string) => ['replay', de, ate] as const,
+  interessados: ['interessados'] as const,
+  interessado: (id: string) => ['interessado', id] as const,
 };
 
 export function useSessao() {
@@ -178,5 +180,30 @@ export function useAtivarZona() {
   return useMutation({
     mutationFn: ({ id, active, versaoBase }: { id: string; active: boolean; versaoBase: number }) => api<ZonaPlanta>(`/portal/zonas/${id}`, { method: 'PATCH', json: { active, versaoBase } }),
     onSettled: () => aposMudarZona(qc),
+  });
+}
+
+// Fase E: contatos do formulário de interesse do site, só para o admin.
+export const useInteressados = (ativo: boolean) =>
+  useQuery({ queryKey: chaves.interessados, queryFn: () => api<InteressadoResumo[]>('/portal/interessados'), enabled: ativo });
+export const useInteressado = (id: string, ativo: boolean) =>
+  useQuery({ queryKey: chaves.interessado(id), queryFn: () => api<InteressadoDetalhe>(`/portal/interessados/${id}`), enabled: ativo, retry: false });
+
+export function useStatusInteressado(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (status: StatusInteresse) => api<void>(`/portal/interessados/${id}`, { method: 'PATCH', json: { status } }),
+    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: chaves.interessado(id) }), qc.invalidateQueries({ queryKey: chaves.interessados })]),
+  });
+}
+
+export function useApagarInteressado(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>(`/portal/interessados/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: chaves.interessado(id) });
+      return qc.invalidateQueries({ queryKey: chaves.interessados });
+    },
   });
 }

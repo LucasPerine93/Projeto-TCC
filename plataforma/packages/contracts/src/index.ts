@@ -7,3 +7,4 @@ export * from './homografia.ts';
 export * from './portal.ts';
 export * from './gemeo.ts';
 export * from './rotulos.ts';
+export * from './interesse.ts';

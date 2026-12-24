@@ -2,6 +2,7 @@ import { PoligonoXZ, type CodigoEpi, type Severidade } from '@sst/contracts';
 import { exigir } from '../src/ambiente.ts';
 import { criarBanco, type Banco } from '../src/banco.ts';
 import { hashSenha, hashToken } from '../src/cripto.ts';
+import { exigirConfiguracaoDeProducao } from '../src/producao.ts';
 import { Prisma } from '../src/gerado/prisma/client.ts';
 import type { Role } from '../src/gerado/prisma/enums.ts';
 
@@ -90,6 +91,7 @@ export async function semear(banco: Banco) {
 }
 
 if (process.argv[1] && import.meta.filename === process.argv[1]) {
+  exigirConfiguracaoDeProducao('O seed');
   const banco = criarBanco(exigir('DATABASE_URL'));
   try {
     await semear(banco);

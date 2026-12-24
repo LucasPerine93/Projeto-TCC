@@ -1,6 +1,6 @@
 import { ROTULO_PAPEL } from '@sst/contracts';
 import { cn } from 'cn';
-import { Box, ChartColumn, ClipboardList, FileDown, Gauge, LogOut, Menu, Rows3, ScrollText, Shapes, type LucideIcon } from 'lucide-react';
+import { Box, ChartColumn, ClipboardList, FileDown, Gauge, Inbox, LogOut, Menu, Rows3, ScrollText, Shapes, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useDispositivos, useSair, useSessao } from '@/api/consultas.ts';
@@ -60,6 +60,7 @@ export function Layout() {
     ...(podeTratar(usuario) ? [{ para: '/app/zonas', rotulo: 'Zonas', Icone: Shapes }] : []),
     ...(podeTratar(usuario) ? [{ para: '/app/relatorios', rotulo: 'Relatórios', Icone: FileDown }] : []),
     ...(ehAdmin(usuario) ? [{ para: '/app/auditoria', rotulo: 'Auditoria', Icone: ScrollText }] : []),
+    ...(ehAdmin(usuario) ? [{ para: '/app/interessados', rotulo: 'Interessados', Icone: Inbox }] : []),
   ];
   const simulado = dispositivos?.some((d) => d.simulado) ?? false;
   const encerrar = () => sair.mutate(undefined, { onSettled: () => navegar('/app/entrar', { replace: true }) });

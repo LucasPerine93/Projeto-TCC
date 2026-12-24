@@ -11,7 +11,7 @@ export default async function preparar() {
   // migrate deploy cria o banco se ele ainda não existir.
   execSync('npx prisma migrate deploy', { cwd: path.resolve(import.meta.dirname, '../../api'), env: { ...process.env, DATABASE_URL: url }, stdio: 'ignore' });
   const banco = criarBanco(url);
-  await banco.$executeRaw`TRUNCATE "Site", "User", "EpiType", "AuditLog" CASCADE`;
+  await banco.$executeRaw`TRUNCATE "Site", "User", "EpiType", "AuditLog", "Interessado" CASCADE`;
   await semear(banco);
   const r = await popularDemo(banco);
   console.log(`Histórico simulado: ${r.eventos} eventos, ${r.agregados} janelas de amostras.`);

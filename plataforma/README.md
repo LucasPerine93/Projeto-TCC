@@ -26,7 +26,7 @@ npm run e2e -w @sst/web   # site e portal no navegador (Playwright)
 
 Os testes da API precisam do Docker no ar e usam um banco separado. A comparação da homografia com o código da borda precisa de Python com numpy; sem ele, esse teste é pulado.
 
-O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-4/`, `fase-5/` e `fase-6/` (site, com e sem 3D). As portas de desenvolvimento ficam livres.
+O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-4/`, `fase-5/`, `fase-6/` (site, com e sem 3D) e `faseE/` (formulário de interesse e painel Interessados). As portas de desenvolvimento ficam livres.
 
 ## Estado
 
@@ -39,16 +39,19 @@ O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a
 | 5. Portal 3D | Concluída |
 | 6. Site | Concluída |
 | 7. Demonstração | Pronta para revisão |
+| E. Formulário e painel de interessados | Pronta para revisão |
 
 ## Site
 
-Em `http://localhost:5173/`. Uma página com dez seções ("Do pixel ao piso"): a rolagem conduz uma única cena 3D, do quadro da CAM-01 à homografia, às zonas, à fila offline e ao portal.
+Em `http://localhost:5173/`. Uma página com onze seções ("Do pixel ao piso"): a rolagem conduz uma única cena 3D, do quadro da CAM-01 à homografia, às zonas, à fila offline e ao portal.
 
 - `/?estatico=1` mostra a versão sem 3D, a mesma que aparece sem WebGL ou com movimento reduzido.
 - "Ler o TCC" abre `/tcc.pdf`, cópia local de `TCC_OFICIAL.pdf`. Se o PDF mudar, copie de novo para `apps/web/public/tcc.pdf`.
 - **Créditos:** ficam em `CREDITOS`, no topo de `apps/web/src/site/Site.tsx`, iguais à capa do TCC: UNASP, campus Engenheiro Coelho; Ensino Médio com Habilitação Profissional de Técnico em Informática; Lucas Helou Perine e Victor Rodrigues Ferreira; orientação do Prof. Henrique Fernandes Costa; Engenheiro Coelho, SP, 2027.
 - **Capa estática:** o `index.html` traz o título e as chamadas para aparecerem antes do JavaScript. Se mudar o texto do início em `Site.tsx`, mude lá também. O e2e avisa se divergirem.
 - **Hospedagem:** o servidor precisa devolver o `index.html` para as rotas do portal (`/app/...`), como faz o `vite preview`. A `public/404.html` é só para endereços que não existem. Com um domínio definido, acrescente `canonical`, `sitemap.xml` e a URL absoluta do `og:image`.
+- **Formulário de interesse** (seção "Tem interesse? Fale com a gente.", antes dos créditos): nome, e-mail, empresa opcional, mensagem e autorização desmarcada, com o aviso de privacidade logo acima. Envia para `POST /api/v1/interesse`; se a API falhar, o texto fica no formulário. Limite de 30 envios por IP em 1 hora (`INTERESSE_LIMITE_HORA`).
+- **E-mail do projeto:** fica em `apps/web/src/site/contato.ts` e ainda é [PREENCHER]. `npm run build -w @sst/web` falha até ele ser preenchido, de propósito.
 - **Medições** das metas B.9 (LCP, Lighthouse, FPS, contraste): [docs/ensaios/site-metas-B9.md](docs/ensaios/site-metas-B9.md).
 - **Portão do júri:** [docs/JURY.md](docs/JURY.md).
 
@@ -67,10 +70,13 @@ Em `http://localhost:5173/app`. Entre com um dos usuários de `.env.example`.
 | Indicadores | `/app/indicadores` | sim | sim | sim |
 | Relatórios PDF e CSV | `/app/relatorios` | não | sim | sim |
 | Auditoria | `/app/auditoria` | não | não | sim |
+| Interessados (contatos do site) | `/app/interessados` | não | não | sim |
 
 A permissão é decidida na API; o menu só esconde o que a API recusaria. A evidência (hash e metadados, nunca imagem) é consultada sob demanda, e toda consulta ou tentativa negada vai para a auditoria. A tela atualiza ao vivo por SSE (`/api/v1/portal/tempo-real`).
 
 Na linha do tempo, marque eventos e use **Abrir incidente**. No incidente, registre ações corretivas; ele só encerra quando nenhuma ação está pendente. Um evento pode ser marcado como **detecção incorreta**, com motivo, sem ser apagado.
+
+Em **Interessados**, o admin vê os contatos enviados pelo site, abre a mensagem, marca como respondido (ou volta para novo) e apaga de vez, com confirmação. Abrir, alterar e apagar vão para a auditoria só com o id do contato. Cada contato é apagado sozinho 12 meses depois de recebido.
 
 Indicadores (definições em [docs/DECISOES.md](docs/DECISOES.md), D-23):
 
@@ -95,6 +101,10 @@ npm run torre    # http://127.0.0.1:4200 (também sobe com npm run dev)
 ```
 
 Mostra a torre Andon e um LED por zona, com o estado que o simulador da placa publica em `http://127.0.0.1:4100/sinal`, sem passar pela API. Sem mensagem por 5 s, mostra **Indisponível**. É sinalização demonstrativa: não aciona máquinas nem interrompe processos.
+
+## Produção
+
+Nada está publicado. Com `NODE_ENV=production`, a API e o seed recusam subir se alguma senha ou token ainda tiver o valor do `.env.example`, ou se `WEB_ORIGIN` faltar ou apontar para localhost. Atrás de um proxy, ajuste `trust proxy` em `apps/api/src/app.ts` antes de confiar no limite por IP do formulário (D-69).
 
 ## Demonstração
 
@@ -161,7 +171,7 @@ Para receber a placa real pela rede local, defina `API_HOST=0.0.0.0` no `.env`. 
 
 ## API do portal
 
-Sessão em cookie `sst_sessao` (httpOnly, SameSite=Strict, 12 h). Rotas em `/api/v1/auth` (`login`, `logout`, `me`) e `/api/v1/portal` (`visao-geral`, `dispositivos`, `planta`, `eventos`, `incidentes`, `acoes`, `usuarios`, `indicadores`, `relatorios/eventos.csv`, `relatorios/periodo.pdf`, `auditoria`, `tempo-real`, `gemeo`, `calor`, `replay`, `zonas`). `tempo-real` também envia as mensagens `rastro` e `zona`. Erros: `401 UNAUTHENTICATED` ou `INVALID_CREDENTIALS`, `403 FORBIDDEN` ou `ORIGIN_REJECTED`, `409 EVENT_ALREADY_LINKED`, `ACTIONS_PENDING`, `INCIDENT_CLOSED` ou `ZONE_VERSION_CONFLICT`, `422 EVENT_UNKNOWN`, `USER_UNKNOWN` ou `ZONE_OUT_OF_FLOOR`, `400 PERIOD_INVALID`, `429 RATE_LIMITED`.
+Sessão em cookie `sst_sessao` (httpOnly, SameSite=Strict, 12 h). Rotas em `/api/v1/auth` (`login`, `logout`, `me`) e `/api/v1/portal` (`visao-geral`, `dispositivos`, `planta`, `eventos`, `incidentes`, `acoes`, `usuarios`, `indicadores`, `relatorios/eventos.csv`, `relatorios/periodo.pdf`, `auditoria`, `tempo-real`, `gemeo`, `calor`, `replay`, `zonas`, `interessados`). O formulário do site usa `POST /api/v1/interesse`, sem sessão. `tempo-real` também envia as mensagens `rastro` e `zona`. Erros: `401 UNAUTHENTICATED` ou `INVALID_CREDENTIALS`, `403 FORBIDDEN` ou `ORIGIN_REJECTED`, `409 EVENT_ALREADY_LINKED`, `ACTIONS_PENDING`, `INCIDENT_CLOSED` ou `ZONE_VERSION_CONFLICT`, `422 EVENT_UNKNOWN`, `USER_UNKNOWN` ou `ZONE_OUT_OF_FLOOR`, `400 PERIOD_INVALID`, `429 RATE_LIMITED`.
 
 ## Documentos
 

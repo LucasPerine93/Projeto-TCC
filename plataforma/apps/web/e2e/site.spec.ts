@@ -75,7 +75,8 @@ test.describe.serial('site', () => {
     await expect(page.locator('canvas')).toHaveCount(0);
     await expect(page.getByRole('img', { name: /Quadro ilustrativo da câmera CAM-01/ })).toBeVisible();
     await expect(page.getByRole('img', { name: /homografia H/ })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(9);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(10);
+    await expect(page.getByRole('heading', { level: 2, name: 'Tem interesse? Fale com a gente.' })).toBeVisible();
   });
 
   test('acessibilidade: sem violação grave ou crítica (axe, WCAG 2.2 AA), com e sem 3D', async ({ page }) => {
