@@ -196,5 +196,13 @@
       text-align: left;
       font-weight: 500;
     }
+    /* Texto longo (ex.: começo da mensagem): rótulo em cima, texto alinhado à esquerda embaixo. */
+    .tabela td.empilhada {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding-block: 4px;
+      text-align: left;
+    }
   }
 }

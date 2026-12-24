@@ -6,6 +6,7 @@ Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fo
 1. Não alterar `../python/`, `../assets/` nem `../app.yaml`: são do Lucas; se achar um problema, avise o Victor. `git diff origin/main -- python assets app.yaml` deve ficar vazio. Os documentos do TCC (`../TCC_OFICIAL.md` e afins) são do Victor e só mudam na Fase C, depois da aprovação dele.
 7. Nenhum push, de nenhuma branch. Nenhum commit na `main` local.
 8. Nunca abrir, copiar ou mostrar `python/config.py` ou `.env`.
+9. Encerrar só processos que você mesmo iniciou, pelo PID (guarde o PID ao iniciar). Nunca usar `taskkill` (nem `pkill`, `killall` ou `Stop-Process -Name`) por nome de programa: no PC do Victor rodam outros programas node.
 2. O sistema é apoio complementar. Nunca escrever que evita acidentes, para máquinas ou é certificado.
 3. Número não medido aparece como "aguardando ensaios". Dado do simulador aparece como "dados simulados".
 4. Sem identidade ligada a eventos, sem reconhecimento facial, sem foto de pessoa. Imagem não vai ao servidor. Acesso a evidência gera `AuditLog`.

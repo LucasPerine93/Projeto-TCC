@@ -137,6 +137,8 @@ test.describe.serial('interesse', () => {
     await page.getByRole('navigation').first().getByRole('link', { name: 'Interessados' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Interessados' })).toBeVisible();
     await expect(page.getByText('Contatos enviados pelo site. Só o papel admin vê esta tela.')).toBeVisible();
+    // Os contatos são reais: aqui não há selo de dados simulados (nas outras telas ele continua).
+    await expect(page.getByText('dados simulados', { exact: true })).toHaveCount(0);
     const linha = page.getByRole('row').filter({ hasText: 'Carla Mendes' });
     await expect(linha).toContainText('Escola técnica (exemplo)');
     await expect(linha).toContainText('Novo');
@@ -146,6 +148,7 @@ test.describe.serial('interesse', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Carla Mendes' })).toBeVisible();
     await expect(page.getByText(EXEMPLOS[0]!.mensagem)).toBeVisible();
     await expect(page.getByRole('link', { name: 'carla.mendes@exemplo.com' })).toHaveAttribute('href', 'mailto:carla.mendes@exemplo.com');
+    await expect(page.getByText('dados simulados', { exact: true })).toHaveCount(0);
     await axe(page, 'painel-detalhe');
 
     await page.getByRole('button', { name: 'Marcar como respondido' }).click();
@@ -167,8 +170,9 @@ test.describe.serial('interesse', () => {
     await expect(page).toHaveURL(/\/app\/interessados$/);
     await expect(page.getByText('Nenhum contato recebido ainda.')).toBeVisible();
 
-    // A auditoria registra as quatro ações, sem nome nem mensagem.
+    // A auditoria registra as quatro ações, sem nome nem mensagem. Fora de Interessados, o selo volta.
     await page.goto('/app/auditoria');
+    await expect(page.getByText('dados simulados', { exact: true }).first()).toBeVisible();
     const tabela = page.getByRole('table', { name: 'Registros de auditoria' });
     for (const acao of ['Apagou um contato de interessado', 'Alterou a situação de um contato', 'Abriu um contato de interessado', 'Abriu a lista de interessados']) {
       await expect(tabela.getByText(acao).first()).toBeVisible();

@@ -50,7 +50,7 @@ export function criarApp({ banco, log, borda, barramento = new Barramento(), ori
   });
   app.use('/api/v1/edge', rotasBorda(banco, barramento, borda));
   app.use('/api/v1/auth', rotasAuth(banco, { origens: origensPortal, ...(tentativasLogin && { tentativasLogin }) }));
-  app.use('/api/v1/interesse', rotasInteresse(banco, { origens: origensPortal, limite: limiteInteresse ?? limiteInteresseDoAmbiente() }));
+  app.use('/api/v1/interesse', rotasInteresse(banco, { origens: origensPortal, limite: limiteInteresse ?? limiteInteresseDoAmbiente(), log }));
   app.use('/api/v1/portal', rotasPortal(banco, barramento, { origens: origensPortal, ...(pulsoSseMs && { pulsoSseMs }) }));
 
   app.use((_req, res) => void res.status(404).json({ error: 'NOT_FOUND' }));

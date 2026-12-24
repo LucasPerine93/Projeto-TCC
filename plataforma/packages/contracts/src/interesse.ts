@@ -8,6 +8,9 @@ export const LIMITES_INTERESSE = { nome: 120, email: 254, empresa: 160, mensagem
 /** Versão do aviso de privacidade aceito. Mude quando o texto do aviso mudar. */
 export const VERSAO_AVISO_INTERESSE = '2026-12-23';
 
+/** Nome do campo-armadilha. Não usar nada que o navegador ou um gerenciador de senhas reconheça. */
+export const CAMPO_ARMADILHA = 'cf_extra';
+
 const texto = (max: number) => z.string().trim().min(1).max(max);
 
 export const PedidoInteresse = z.object({
@@ -17,8 +20,11 @@ export const PedidoInteresse = z.object({
   mensagem: texto(LIMITES_INTERESSE.mensagem),
   /** Caixa de autorização: precisa vir marcada. */
   autorizacao: z.literal(true),
-  /** Campo-armadilha, escondido de pessoas. Se vier preenchido, a API responde como sucesso e não grava. */
-  site: z.string().max(500).optional(),
+  /**
+   * Campo-armadilha, escondido de pessoas. Se vier preenchido, a API responde como sucesso e não grava.
+   * Nome sem significado de propósito: "site", "url" ou "website" seriam preenchidos pelo navegador.
+   */
+  [CAMPO_ARMADILHA]: z.string().max(500).optional(),
 });
 export type PedidoInteresse = z.input<typeof PedidoInteresse>;
 

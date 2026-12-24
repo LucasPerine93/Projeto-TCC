@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Writable } from 'node:stream';
-import type { InteressadoDetalhe, InteressadoResumo } from '@sst/contracts';
+import { CAMPO_ARMADILHA, type InteressadoDetalhe, type InteressadoResumo } from '@sst/contracts';
 import { pino } from 'pino';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -86,10 +86,26 @@ describe('formulário de interesse (público)', () => {
     expect(await banco.interessado.count()).toBe(1);
   });
 
-  it('campo-armadilha preenchido responde como sucesso e não grava', async () => {
-    const r = await enviar({ ...CONTATO, site: 'http://spam.example' }).expect(201);
-    expect(r.body).toEqual({ status: 'RECEBIDO' });
+  it('campo-armadilha preenchido responde como sucesso, não grava e loga só a contagem', async () => {
+    const linhas: string[] = [];
+    const destino = new Writable({ write(pedaco, _c, feito) { linhas.push(String(pedaco)); feito(); } });
+    const comLog = criarAppTeste({ origens: [ORIGEM], log: pino({ level: 'info' }, destino) });
+    for (let i = 0; i < 2; i++) {
+      const r = await request(comLog).post('/api/v1/interesse').set('Origin', ORIGEM).set('User-Agent', 'RoboTeste/1.0')
+        .send({ ...CONTATO, [CAMPO_ARMADILHA]: 'http://spam.example' }).expect(201);
+      expect(r.body).toEqual({ status: 'RECEBIDO' });
+    }
     expect(await banco.interessado.count()).toBe(0);
+    const barrados = linhas.map((l) => JSON.parse(l)).filter((l) => 'interesseBarrados' in l);
+    expect(barrados.map((l) => l.interesseBarrados)).toEqual([1, 2]);
+    for (const l of barrados) {
+      expect(Object.keys(l).sort()).toEqual(['hostname', 'interesseBarrados', 'level', 'msg', 'pid', 'time']);
+      expect(JSON.stringify(l)).not.toMatch(/Maria|exemplo|spam|RoboTeste|127\.0\.0\.1/);
+    }
+  });
+
+  it('o campo-armadilha não tem nome que o navegador reconheça', () => {
+    expect(CAMPO_ARMADILHA).not.toMatch(/site|url|web|name|nome|mail|phone|tel|address|endereco|company|empresa|org/i);
   });
 
   it('recusa origem de outro site', async () => {

@@ -62,7 +62,9 @@ export function Layout() {
     ...(ehAdmin(usuario) ? [{ para: '/app/auditoria', rotulo: 'Auditoria', Icone: ScrollText }] : []),
     ...(ehAdmin(usuario) ? [{ para: '/app/interessados', rotulo: 'Interessados', Icone: Inbox }] : []),
   ];
-  const simulado = dispositivos?.some((d) => d.simulado) ?? false;
+  // Os contatos de Interessados vêm de pessoas reais pelo formulário do site: ali o selo não vale.
+  const telaDeContatosReais = /^\/app\/interessados(\/|$)/.test(local.pathname);
+  const simulado = !telaDeContatosReais && (dispositivos?.some((d) => d.simulado) ?? false);
   const encerrar = () => sair.mutate(undefined, { onSettled: () => navegar('/app/entrar', { replace: true }) });
 
   const rodape = (

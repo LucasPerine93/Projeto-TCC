@@ -1,4 +1,4 @@
-import { LIMITES_INTERESSE, PedidoInteresse } from '@sst/contracts';
+import { CAMPO_ARMADILHA, LIMITES_INTERESSE, PedidoInteresse } from '@sst/contracts';
 import { cn } from 'cn';
 import { CircleCheck, LoaderCircle } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode } from 'react';
@@ -75,7 +75,7 @@ export function FormularioInteresse() {
     try {
       await api('/interesse', {
         method: 'POST',
-        json: { ...valores, empresa: valores.empresa || undefined, site: armadilha.current?.value || undefined },
+        json: { ...valores, empresa: valores.empresa || undefined, [CAMPO_ARMADILHA]: armadilha.current?.value || undefined },
       });
       setValores(VAZIO);
       setTentou(false);
@@ -154,8 +154,21 @@ export function FormularioInteresse() {
 
       {/* Campo-armadilha: fora da tela e fora da ordem de tabulação. Pessoas não o veem; robôs costumam preencher. */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
-        <label htmlFor={`${id}-site`}>Não preencha este campo</label>
-        <input ref={armadilha} id={`${id}-site`} name="site" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+        <label htmlFor={`${id}-extra`}>Não preencha este campo</label>
+        {/* Atributos para navegador e gerenciadores de senha (1Password, LastPass, Bitwarden, Dashlane) não preencherem. */}
+        <input
+          ref={armadilha}
+          id={`${id}-extra`}
+          name={CAMPO_ARMADILHA}
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          data-1p-ignore=""
+          data-lpignore="true"
+          data-bwignore=""
+          data-form-type="other"
+          defaultValue=""
+        />
       </div>
 
       <div className="rounded-md border border-linha bg-superficie p-5 text-[0.875rem] leading-relaxed text-texto-secundario">

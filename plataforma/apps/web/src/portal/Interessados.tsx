@@ -60,7 +60,7 @@ export function Interessados() {
                       <Link to={`/app/interessados/${i.id}`} className={cn('hover:underline', i.status === 'NOVO' && 'font-semibold')}>{i.nome}</Link>
                     </td>
                     <td data-rotulo="Empresa ou instituição">{i.empresa ?? <span className="text-texto-secundario">—</span>}</td>
-                    <td className="max-w-[44ch] text-texto-secundario" data-rotulo="Mensagem">{i.inicio}</td>
+                    <td className="empilhada max-w-[44ch] text-texto-secundario max-[899px]:max-w-none" data-rotulo="Mensagem">{i.inicio}</td>
                     <td className="whitespace-nowrap" data-rotulo="Situação"><Situacao status={i.status} /></td>
                   </tr>
                 ))}
