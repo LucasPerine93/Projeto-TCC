@@ -69,7 +69,7 @@ export function Layout() {
 
   const rodape = (
     <div className="border-t border-linha px-3 pt-4">
-      <p className="truncate text-sm font-medium">{usuario.name}</p>
+      <p className="text-sm leading-snug font-medium text-balance break-words">{usuario.name}</p>
       <p className="text-xs text-texto-secundario">{ROTULO_PAPEL[usuario.role]}</p>
       <Button variant="ghost" size="sm" className="mt-3 -ml-3" onClick={encerrar} aria-busy={sair.isPending}>
         <LogOut aria-hidden strokeWidth={1.5} /> Sair

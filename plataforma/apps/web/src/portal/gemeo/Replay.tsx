@@ -149,7 +149,7 @@ export function Replay() {
     return (
       <>
         <CabecalhoPagina titulo="Gêmeo digital"><AbasGemeo /></CabecalhoPagina>
-        <Aviso>O replay reconstrói trajetórias e fica disponível para Técnico de SST e Administração.</Aviso>
+        <Aviso>O replay reconstrói trajetórias e fica disponível para o técnico de segurança do trabalho e a administração.</Aviso>
       </>
     );
   }

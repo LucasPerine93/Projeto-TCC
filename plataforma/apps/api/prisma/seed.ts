@@ -23,6 +23,8 @@ const ZONAS: ZonaSeed[] = [
   },
 ];
 
+const NOME_ANTIGO_TECNICO = 'Técnico SST (demo)';
+
 /** Idempotente: só cria o que falta. Não desfaz zonas editadas nem senhas trocadas depois. */
 export async function semear(banco: Banco) {
   const site = await banco.site.upsert({
@@ -44,12 +46,17 @@ export async function semear(banco: Banco) {
 
   const usuarios: [Role, string, string][] = [
     ['ADMIN', 'Administração (demo)', 'ADMIN'],
-    ['TECNICO_SST', 'Técnico SST (demo)', 'TECNICO'],
+    ['TECNICO_SST', 'Técnico de segurança do trabalho (demo)', 'TECNICO'],
     ['OPERADOR', 'Operador (demo)', 'OPERADOR'],
   ];
   for (const [role, name, chave] of usuarios) {
     const email = exigir(`SEED_${chave}_EMAIL`);
-    if (await banco.user.findUnique({ where: { email } })) continue;
+    const existente = await banco.user.findUnique({ where: { email } });
+    if (existente) {
+      // Bancos semeados antes de 24/12 têm o nome antigo, com a sigla SST sem explicação. Só esse nome é trocado.
+      if (existente.name === NOME_ANTIGO_TECNICO) await banco.user.update({ where: { email }, data: { name } });
+      continue;
+    }
     await banco.user.create({ data: { email, name, role, passwordHash: await hashSenha(exigir(`SEED_${chave}_PASSWORD`)) } });
   }
 

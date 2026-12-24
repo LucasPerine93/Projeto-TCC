@@ -66,7 +66,7 @@ export function AbrirIncidente({ eventos, aberto, aoFechar }: { eventos: EventoR
               <Label htmlFor="inc-titulo">Título</Label>
               <Input id="inc-titulo" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} required minLength={3} />
             </div>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5">
               <div className="space-y-1.5">
                 <Label htmlFor="inc-resp">Responsável</Label>
                 <Select value={responsavel} onValueChange={setResponsavel}>

@@ -33,7 +33,7 @@ test.describe.serial('portal', () => {
     const painel = page.getByRole('dialog', { name: 'Abrir incidente' });
     await expect(painel.getByLabel('Título')).toHaveValue(/EPI exigido não detectado/);
     await painel.getByLabel('Título').fill('Capacete não detectado na bancada, teste de ponta a ponta');
-    await escolher(page, 'inc-resp', /Técnico SST \(demo\)/);
+    await escolher(page, 'inc-resp', /Técnico de segurança do trabalho \(demo\)/);
     await painel.getByRole('button', { name: 'Abrir incidente' }).click();
 
     await expect(page).toHaveURL(/\/app\/incidentes\/[0-9a-f-]{36}$/);
@@ -41,7 +41,7 @@ test.describe.serial('portal', () => {
     await expect(page.locator('header').getByText('Em tratativa')).toBeVisible();
 
     await page.getByLabel('Descrição').fill('Orientar a equipe sobre o capacete na bancada de montagem.');
-    await escolher(page, 'acao-dono', 'Técnico SST (demo)');
+    await escolher(page, 'acao-dono', 'Técnico de segurança do trabalho (demo)');
     await page.getByRole('button', { name: 'Registrar ação' }).click();
     await expect(page.getByText('Orientar a equipe sobre o capacete na bancada de montagem.')).toBeVisible();
 
@@ -70,7 +70,7 @@ test.describe.serial('portal', () => {
     await page.goto('/app/eventos');
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('link', { name: /Abrir evento/ }).first().click();
-    await expect(page.getByText('Evidências são restritas a técnicos de SST e à administração.')).toBeVisible();
+    await expect(page.getByText('Evidências são restritas a técnicos de segurança do trabalho e à administração.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver evidência' })).toHaveCount(0);
 
     // A interface esconde, mas quem recusa é o servidor.

@@ -122,7 +122,7 @@ async function ate<T>(ler: () => Promise<T>, cond: (v: T) => boolean, prazoMs = 
 }
 const chegar = () => ate(placa, (e) => !!e.pessoa?.chegou, 30_000);
 
-// ---------- portal (como o técnico de SST) ----------
+// ---------- portal (como o técnico de segurança do trabalho) ----------
 let cookie = '';
 async function portal<T>(caminho: string, metodo = 'GET', corpo?: unknown): Promise<T> {
   const r = await fetch(`${API}/api/v1${caminho}`, {
@@ -397,9 +397,9 @@ async function principal() {
   // 10
   cabecalho(10, 'Limitações');
   for (const l of [
-    'É um sistema de apoio ao monitoramento de SST, com sinalização demonstrativa em maquete de baixa tensão.',
+    'É um sistema de apoio ao monitoramento da segurança do trabalho, com sinalização demonstrativa em maquete de baixa tensão.',
     'Não reconhece identidade: guarda posição, zona e estados dos EPIs, nunca quem estava lá.',
-    'Não substitui a avaliação do profissional de SST nem dispositivos certificados de segurança de máquinas.',
+    'Não substitui a avaliação do profissional de segurança do trabalho nem dispositivos certificados de segurança de máquinas.',
     'Os números desta demonstração são do simulador ("dados simulados"); precisão do detector e erro da homografia aguardam os ensaios E1 a E5.',
   ]) dizer(`  — ${l}`);
   await controlar('/roteiro/pessoa', 'DELETE');

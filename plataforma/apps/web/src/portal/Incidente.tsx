@@ -85,7 +85,7 @@ function NovaAcao({ incidenteId, usuarios }: { incidenteId: string; usuarios: Us
         <Label htmlFor="acao-desc">Descrição</Label>
         <Textarea id="acao-desc" value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={500} placeholder="O que será feito, onde e por quê." />
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
           <Label htmlFor="acao-tipo">Tipo</Label>
           <Select value={tipo} onValueChange={(v) => setTipo(v as TipoAcao)}>
@@ -149,7 +149,7 @@ export function Incidente() {
       </header>
 
       <Painel titulo="Tratativa" id="tratativa" className="mb-6">
-        <div className="grid gap-4 p-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="inc-status">Situação</Label>
             <Select value={i.status} onValueChange={(v) => salvar({ status: v as StatusIncidente }, v === 'CLOSED' ? 'Incidente encerrado.' : 'Situação atualizada.')}>

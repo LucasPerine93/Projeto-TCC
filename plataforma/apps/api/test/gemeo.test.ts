@@ -51,7 +51,7 @@ describe('editor de zonas', () => {
     // A versão 1 continua intacta, com as regras dela: eventos antigos são lidos com a regra da época.
     const versoes = (await tecnico.get('/api/v1/portal/zonas/Z02/versoes').expect(200)).body as VersaoZona[];
     expect(versoes.map((v) => [v.version, v.requiredEpi])).toEqual([[2, ['VEST']], [1, ['HELMET', 'VEST']]]);
-    expect(versoes[0]!.createdBy?.name).toBe('Técnico SST (demo)');
+    expect(versoes[0]!.createdBy?.name).toBe('Técnico de segurança do trabalho (demo)');
 
     expect((await banco.auditLog.findMany({ where: { entity: 'Zone' }, orderBy: { id: 'asc' } })).map((a) => [a.action, a.entityId]))
       .toEqual([['ZONE_CREATE', 'Z04'], ['ZONE_UPDATE', 'Z02']]);

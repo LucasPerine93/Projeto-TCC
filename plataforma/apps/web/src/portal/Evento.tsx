@@ -228,7 +228,7 @@ export function Evento() {
           ) : (
             <Painel titulo="Evidência" id="evidencia">
               <p className="flex items-start gap-2 p-4 text-sm text-texto-secundario">
-                <LockKeyhole aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} /> Evidências são restritas a técnicos de SST e à administração.
+                <LockKeyhole aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} /> Evidências são restritas a técnicos de segurança do trabalho e à administração.
               </p>
             </Painel>
           )}

@@ -9,7 +9,7 @@ export const ROTULO_EPI: Record<EpiAssessment, string> = {
   NOT_DETECTED: 'Não detectado',
   UNKNOWN: 'Não foi possível verificar',
 };
-export const ROTULO_PAPEL: Record<Papel, string> = { ADMIN: 'Administração', TECNICO_SST: 'Técnico de SST', OPERADOR: 'Operador' };
+export const ROTULO_PAPEL: Record<Papel, string> = { ADMIN: 'Administração', TECNICO_SST: 'Técnico de segurança do trabalho', OPERADOR: 'Operador' };
 export const ROTULO_TIPO: Record<EventType, string> = {
   PPE_MISSING: 'EPI exigido não detectado',
   ZONE_INTRUSION: 'Entrada em zona de risco',

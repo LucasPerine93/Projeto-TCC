@@ -67,7 +67,7 @@ export function MockupPortal() {
                       <span className="font-medium">{ROTULO_TIPO_ACAO[a.tipo]}</span>
                       <span className="text-[0.8125rem] text-texto-secundario">{a.texto}</span>
                       <span className="text-[0.8125rem] text-texto-secundario">
-                        Técnico de SST · prazo {a.prazo} · <span className="text-texto">{ROTULO_STATUS_ACAO[a.status]}</span>
+                        Técnico de segurança do trabalho · prazo {a.prazo} · <span className="text-texto">{ROTULO_STATUS_ACAO[a.status]}</span>
                       </span>
                     </li>
                   ))}

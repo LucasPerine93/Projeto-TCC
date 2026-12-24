@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import type { EventoResumo, IncidenteDetalhe, Indicadores, PaginaEventos } from '@sst/contracts';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { semear } from '../prisma/seed.ts';
 import { exigir } from '../src/ambiente.ts';
 import { Barramento } from '../src/tempo-real/barramento.ts';
 import { banco, bancoLimpo, criarAppTeste } from './auxiliar.ts';
@@ -42,7 +43,7 @@ const acoes = async (action: string) => banco.auditLog.findMany({ where: { actio
 describe('sessão', () => {
   it('login abre sessão em cookie httpOnly, SameSite=Strict, com o token guardado só como hash', async () => {
     const r = await request(app).post('/api/v1/auth/login').set('Origin', ORIGEM).send(credencial('TECNICO')).expect(200);
-    expect(r.body).toMatchObject({ role: 'TECNICO_SST', name: 'Técnico SST (demo)' });
+    expect(r.body).toMatchObject({ role: 'TECNICO_SST', name: 'Técnico de segurança do trabalho (demo)' });
     expect(r.body).not.toHaveProperty('passwordHash');
     const cookie = String(r.headers['set-cookie']);
     expect(cookie).toMatch(/sst_sessao=[\w-]{43};/);
@@ -182,7 +183,7 @@ describe('linha do tempo', () => {
     const tec = await entrar('TECNICO');
     await tec.put(`/api/v1/portal/eventos/${id}/revisao`).set('Origin', ORIGEM).send({ reason: 'SIMILAR_CLOTHING', note: 'colete laranja de outra equipe' }).expect(204);
     const d = (await tec.get(`/api/v1/portal/eventos/${id}`).expect(200)).body;
-    expect(d.review).toMatchObject({ reason: 'SIMILAR_CLOTHING', note: 'colete laranja de outra equipe', reviewedBy: 'Técnico SST (demo)' });
+    expect(d.review).toMatchObject({ reason: 'SIMILAR_CLOTHING', note: 'colete laranja de outra equipe', reviewedBy: 'Técnico de segurança do trabalho (demo)' });
     await tec.put(`/api/v1/portal/eventos/${id}/revisao`).set('Origin', ORIGEM).send({ reason: 'MOTIVO' }).expect(400);
     await tec.delete(`/api/v1/portal/eventos/${id}/revisao`).set('Origin', ORIGEM).expect(204);
     expect(await banco.eventReview.count()).toBe(0);
@@ -373,5 +374,17 @@ describe('planta', () => {
     expect(p.zonas.map((z: { id: string }) => z.id)).toEqual(['Z01', 'Z02', 'Z03']);
     expect(p.zonas[2]).toMatchObject({ restricted: true, severity: 'HIGH' });
     expect(p.zonas[0].polygonXZ.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('seed', () => {
+  it('troca o nome antigo do técnico de demonstração, com a sigla SST, e não mexe em nome editado', async () => {
+    const email = exigir('SEED_TECNICO_EMAIL');
+    await banco.user.update({ where: { email }, data: { name: 'Técnico SST (demo)' } });
+    await semear(banco);
+    expect((await banco.user.findUniqueOrThrow({ where: { email } })).name).toBe('Técnico de segurança do trabalho (demo)');
+    await banco.user.update({ where: { email }, data: { name: 'Ana, técnica' } });
+    await semear(banco);
+    expect((await banco.user.findUniqueOrThrow({ where: { email } })).name).toBe('Ana, técnica');
   });
 });

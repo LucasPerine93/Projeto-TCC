@@ -1,7 +1,7 @@
 import { CAMPO_ARMADILHA, LIMITES_INTERESSE, PedidoInteresse } from '@sst/contracts';
 import { cn } from 'cn';
 import { CircleCheck, LoaderCircle } from 'lucide-react';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { api, ErroApi } from '@/api/cliente.ts';
 import { EMAIL_PROJETO, emailPreenchido } from './contato.ts';
 
@@ -50,6 +50,11 @@ export function FormularioInteresse() {
   const formulario = useRef<HTMLFormElement>(null);
   const id = useId();
 
+  // Leva o foco para a confirmação depois que ela existe no DOM (o leitor de tela anuncia e o teclado continua dali).
+  useEffect(() => {
+    if (envio.estado === 'enviado') sucesso.current?.focus();
+  }, [envio.estado]);
+
   const mudar = <K extends keyof Valores>(campo: K, valor: Valores[K]) => {
     const novos = { ...valores, [campo]: valor };
     setValores(novos);
@@ -80,7 +85,6 @@ export function FormularioInteresse() {
       setValores(VAZIO);
       setTentou(false);
       setEnvio({ estado: 'enviado' });
-      requestAnimationFrame(() => sucesso.current?.focus());
     } catch (e) {
       if (e instanceof ErroApi && e.codigo === 'RATE_LIMITED') return setEnvio({ estado: 'falhou', mensagem: ERRO_ENVIO.limite });
       if (e instanceof ErroApi && e.codigo === 'SCHEMA_INVALID' && Array.isArray(e.detalhe)) {

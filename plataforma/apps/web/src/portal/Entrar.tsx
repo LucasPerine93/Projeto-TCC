@@ -96,7 +96,7 @@ export function Entrar() {
           )}
         </div>
         <p className="max-w-[52ch] text-xs text-texto-secundario">
-          Ferramenta complementar de apoio ao monitoramento de SST. Não é dispositivo de segurança e não substitui inspeção nem treinamento.
+          Ferramenta complementar de apoio ao monitoramento da segurança do trabalho. Não é dispositivo de segurança e não substitui inspeção nem treinamento.
         </p>
       </div>
       <div className="hidden border-l border-linha bg-superficie px-12 lg:block">

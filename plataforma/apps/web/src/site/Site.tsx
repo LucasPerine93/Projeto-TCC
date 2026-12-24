@@ -236,7 +236,7 @@ function Inicio({ estatico, pronta }: { estatico: boolean; pronta: boolean }) {
         <p className="col-span-4 flex flex-wrap gap-x-6 gap-y-1 font-mono text-xs text-texto-secundario lg:col-span-12">
           <span>CAM-01 · ilustração</span>
           <Relogio />
-          <span>Ferramenta de apoio ao monitoramento de SST</span>
+          <span>Ferramenta de apoio ao monitoramento da segurança do trabalho</span>
         </p>
       </div>
       {!estatico && (
@@ -557,7 +557,7 @@ function Gestao() {
           </h2>
           <div className="mt-6 grid max-w-[60ch] gap-4 leading-relaxed text-texto-secundario">
             <p>
-              No portal, o técnico de SST revisa o evento, junta ocorrências num incidente e registra ações com responsável e prazo. O incidente
+              No portal, o técnico de segurança do trabalho revisa o evento, junta ocorrências num incidente e registra ações com responsável e prazo. O incidente
               só encerra quando nenhuma ação está pendente.
             </p>
             <p>
@@ -586,7 +586,7 @@ const PRIVACIDADE = [
   { titulo: 'Processamento local.', texto: 'O vídeo é analisado em memória na placa. Não há gravação contínua: só a foto de cada infração.' },
   { titulo: 'No simulador, só metadados saem da placa.', texto: 'UUID, instante, zona, posição em metros, estados e o hash da evidência; a foto não vai ao servidor. A placa de hoje não envia nada para servidor externo; vídeo e fotos aparecem só na interface da placa, na rede local.' },
   { titulo: 'Rastro temporário.', texto: 'Na placa, o identificador de rastro fica só na memória e é esquecido 20 s depois que a pessoa sai de vista. No portal, as posições são apagadas em 24 h (prazo provisório).' },
-  { titulo: 'Finalidade só de SST.', texto: 'Nada de avaliação de desempenho, produtividade ou punição automática. Toda ocorrência passa por revisão humana.' },
+  { titulo: 'Só para segurança do trabalho.', texto: 'Nada de avaliação de desempenho, produtividade ou punição automática. Toda ocorrência passa por revisão humana.' },
 ];
 
 function Privacidade() {
@@ -660,7 +660,7 @@ function Escopo() {
           </h2>
           <div className="mt-6 grid max-w-[60ch] gap-4 leading-relaxed text-texto-secundario">
             <p>
-              O sistema ajuda a equipe de SST a perceber, localizar e tratar. Não substitui o registro de fornecimento da NR-6, o dever de exigir o
+              O sistema ajuda a equipe de segurança do trabalho a perceber, localizar e tratar. Não substitui o registro de fornecimento da NR-6, o dever de exigir o
               uso nem a avaliação do profissional. <strong className="font-semibold text-texto">Não comanda máquinas nem aciona disjuntores</strong>,
               e não é dispositivo de segurança funcional certificado.
             </p>

@@ -58,7 +58,7 @@ export function Auditoria() {
                   {itens.map((r) => (
                     <tr key={r.id}>
                       <td className="principal dado" data-rotulo="Instante">{dataHora(r.createdAt)}</td>
-                      <td data-rotulo="Usuário">{r.usuario ? <>{r.usuario.name} <span className="text-texto-secundario">· {ROTULO_PAPEL[r.usuario.role]}</span></> : <span className="text-texto-secundario">não identificado</span>}</td>
+                      <td className="empilhada" data-rotulo="Usuário">{r.usuario ? <span>{r.usuario.name} <span className="text-texto-secundario">· {ROTULO_PAPEL[r.usuario.role]}</span></span> : <span className="text-texto-secundario">não identificado</span>}</td>
                       <td data-rotulo="Ação">{ROTULO_ACAO_AUDITORIA[r.action] ?? r.action}</td>
                       <td data-rotulo="Objeto"><Objeto entidade={r.entity} id={r.entityId} /></td>
                       <td className="text-[0.8125rem] text-texto-secundario" data-rotulo="Detalhe">{resumoMetadados(r.action, r.metadata) || '—'}</td>

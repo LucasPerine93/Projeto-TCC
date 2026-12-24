@@ -107,7 +107,7 @@ function gerarPdf(ind: Indicadores, incidentes: { title: string; status: keyof t
 
   doc.font('forte').fontSize(20).fillColor('#111').text('Relatório do período');
   doc.font('texto').fontSize(10).fillColor(cinza)
-    .text('Confere. Ferramenta complementar de apoio ao monitoramento de SST.')
+    .text('Confere. Ferramenta complementar de apoio ao monitoramento da segurança do trabalho.')
     .moveDown(0.6)
     .fillColor('#111')
     .text(`De ${quando(ind.periodo.de)} a ${quando(ind.periodo.ate)} (horário de Brasília)`)

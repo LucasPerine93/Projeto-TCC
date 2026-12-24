@@ -11,7 +11,7 @@ const credencial = (papel: 'ADMIN' | 'TECNICO' | 'OPERADOR') => ({ email: proces
 // Contatos fictícios, só para os testes e as capturas.
 const EXEMPLOS = [
   { nome: 'Carla Mendes', email: 'carla.mendes@exemplo.com', empresa: 'Escola técnica (exemplo)', mensagem: 'Dou aula de segurança do trabalho e queria mostrar o projeto para a turma. Vocês fariam uma demonstração no laboratório?' },
-  { nome: 'Rafael Lima', email: 'rafael@exemplo.com', empresa: 'Metalúrgica (exemplo)', mensagem: 'Sou técnico de SST. Fiquei curioso sobre a calibração do piso e sobre como o sistema lida com oclusão perto das máquinas.' },
+  { nome: 'Rafael Lima', email: 'rafael@exemplo.com', empresa: 'Metalúrgica (exemplo)', mensagem: 'Sou técnico de segurança do trabalho. Fiquei curioso sobre a calibração do piso e sobre como o sistema lida com oclusão perto das máquinas.' },
   { nome: 'Beatriz Souza', email: 'bia.souza@exemplo.com', mensagem: 'Pesquiso visão computacional no mestrado. Gostaria de ler mais sobre a homografia e os ensaios planejados.' },
 ];
 

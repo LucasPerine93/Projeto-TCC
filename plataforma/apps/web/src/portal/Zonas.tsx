@@ -86,7 +86,7 @@ export function Zonas() {
     return (
       <>
         <CabecalhoPagina titulo="Zonas" />
-        <Aviso>A edição de zonas e regras fica disponível para Técnico de SST e Administração. As zonas vigentes aparecem no gêmeo digital.</Aviso>
+        <Aviso>A edição de zonas e regras fica disponível para o técnico de segurança do trabalho e a administração. As zonas vigentes aparecem no gêmeo digital.</Aviso>
       </>
     );
   }
