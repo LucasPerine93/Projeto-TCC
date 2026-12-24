@@ -1,6 +1,10 @@
 name: Projeto TCC
-description: ""
+description: Sistema autônomo embarcado de monitoramento em tempo real, auditoria e gestão de Equipamentos de Proteção Individual (EPIs) — com detecção
 ports: []
 bricks:
-- arduino:web_ui: {}
+- arduino:web_ui
+- arduino:llm:
+    variables:
+      LLAMA_ARG_CTX_SIZE: "4096"
+      LLAMA_ARG_THREADS: "4"
 icon: 🛡️

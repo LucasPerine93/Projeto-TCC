@@ -6,6 +6,7 @@ import "./telas/dashboard/tela_dashboard.js";
 import "./telas/galeria/tela_galeria.js";
 import "./telas/3d/tela_3d.js";
 import "./telas/3d/calibrar_3d.js";
+import "./telas/chat_llm/llm.js";
 
 import { ui } from "./core/conexao_ui.js";
 import { campoSenha } from "./telas/tela_bloqueio.js";
@@ -20,6 +21,7 @@ export function navegarPara(tela) {
   document.getElementById("dashboard").style.display = "none";
   document.getElementById("tela-3d").style.display = "none";
   document.getElementById("tela-calibrar").style.display = "none";
+  document.getElementById("chat-llm").style.display = "none";
 
   if (tela === "telaBloqueio") {
     document.getElementById("tela-bloqueio").style.display = "block";
@@ -44,6 +46,9 @@ export function navegarPara(tela) {
 
   } else if(tela === "calibrar3d") {
     document.getElementById("tela-calibrar").style.display = "block";
+
+  } else if(tela === "chatllm") {
+    document.getElementById("chat-llm").style.display = "block";
 
   } else {
     console.error("Tela não encontrada");

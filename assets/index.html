@@ -43,6 +43,9 @@
         <button id="modelo-3d" class="nav-botao" data-tooltip="Modelo 3D" aria-label="Modelo 3D">
           <svg class="ic" aria-hidden="true"><use href="icones.svg#cubo-3d" /></svg>
         </button>
+        <button id="botao-chat-llm" class="nav-botao" data-tooltip="Assistente IA" aria-label="Assistente IA">
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#chat-ia" /></svg>
+        </button>
       </div>
 
       <div class="nav-rodape">
@@ -481,6 +484,42 @@
         </div>
       </div>
     </div>
+
+    <!-- ================= CHAT COM IA LOCAL ================= -->
+    <section id="chat-llm" style="display: none">
+      <header class="chat-cabecalho">
+        <h1>
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#chat-ia" /></svg>
+          Assistente IA Local
+        </h1>
+        <p class="subtitulo">Consultas e Análises de Segurança 100% Offline</p>
+      </header>
+
+      <div class="chat-palco">
+        <div id="galeria-chat-llm"></div>
+
+        <span id="mensagem-erro-llm"></span>
+
+        <div class="chat-barra-inferior">
+          <div class="chat-acoes-esquerda">
+            <button id="limpar-chat-llm" class="chat-botao chat-botao-limpar" title="Limpar conversa" aria-label="Limpar conversa">
+              <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar-chat" /></svg>
+            </button>
+            <button id="parar-resposta-llm" class="chat-botao chat-botao-parar" title="Parar resposta" aria-label="Parar resposta">
+              <svg class="ic" aria-hidden="true"><use href="icones.svg#parar-stream" /></svg>
+            </button>
+          </div>
+
+          <div class="chat-caixa-entrada">
+            <input type="text" id="campo-texto-llm" placeholder="Digite aqui..." autocomplete="off" />
+            <button id="botao-enviar-llm" class="chat-botao chat-botao-enviar" title="Enviar mensagem" aria-label="Enviar mensagem">
+              <svg class="ic" aria-hidden="true"><use href="icones.svg#seta-cima" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
 
     <script src="libs/socket.io.min.js"></script>
     <script src="libs/chart.umd.min.js"></script>

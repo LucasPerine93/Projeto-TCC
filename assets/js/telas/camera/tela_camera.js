@@ -10,6 +10,8 @@ const botaoBloquear = document.getElementById("bloquear");
 const botaoDashBoard = document.getElementById("botao-dashboard");
 const botaoVerGaleria = document.getElementById("ver-galeria");
 const botaoTela3d = document.getElementById("modelo-3d");
+const botaoChatLLM = document.getElementById("botao-chat-llm");
+
 const mostrarLogs = document.getElementById("mostrar-logs");
 const botaoPausaCamera = document.getElementById("controle-camera");
 const mensagemMonitoramento = document.getElementById("mensagem-monitoramento");
@@ -171,10 +173,12 @@ botaoLimparLogs.addEventListener("click", () => mostrarLogs.innerHTML = "");
 
 botaoNavCamera.addEventListener("click", () => navegarPara("camera"));
 
-botaoBloquear.addEventListener("click", () => navegarPara("telaBloqueio"));
-
 botaoDashBoard.addEventListener("click", () => navegarPara("painel"));
 
 botaoVerGaleria.addEventListener("click", () => navegarPara("galeria"));
 
 botaoTela3d.addEventListener("click", () => navegarPara("tela3d"));
+
+botaoChatLLM.addEventListener("click", () => navegarPara("chatllm"));
+
+botaoBloquear.addEventListener("click", () => navegarPara("telaBloqueio"));

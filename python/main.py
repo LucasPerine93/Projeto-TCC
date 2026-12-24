@@ -6,6 +6,7 @@ import threading
 from arduino.app_peripherals.camera.errors import CameraError
 from arduino.app_utils import App
 from arduino.app_peripherals.camera import Camera
+from arduino.app_bricks.llm import LargeLanguageModel
 
 from visao.camera import CameraPausavel
 from visao.modelo_yolo import ModeloYoloNCNN
@@ -15,6 +16,7 @@ from web.seguranca import Seguranca
 from web.servidor import Servidor
 from sistema.banco import Banco
 from sistema.telemetria import Telemetria
+from sistema.chat_llm import ChatLLM
 from sistema import pendrive
 import config
 
@@ -101,6 +103,17 @@ deteccao = Deteccao(
     enviar_caixas=servidor.enviar_caixas
 )
 
+# ------ INSTANCIA O MODELO LLM ------ #
+PROMPT_BASE = "You are a generic AI Chatbot Assistant. Always be concise and reply always with the minimum words needed."
+llm = LargeLanguageModel(max_tokens=2048, system_prompt=PROMPT_BASE)
+
+# ------ INSTANCIA O CHAT DO MODELO LLM ------ #
+chat_llm = ChatLLM(
+    llm=llm, 
+    enviar_resposta=servidor.enviar_resposta_llm,
+    novo_campo=servidor.criar_novo_campo_llm,
+    log=servidor.enviar_log
+)
 
 # Calibrar o ambiente 3D
 homografia.carregar_calibracao()
@@ -112,7 +125,9 @@ servidor.conectar_rotas(
     seguranca=seguranca, 
     detector=deteccao, 
     camera=camera_deteccao, 
-    banco=banco)
+    banco=banco,
+    chat_llm=chat_llm
+)
 
 try:
     camera_deteccao.start()

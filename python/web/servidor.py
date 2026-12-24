@@ -15,6 +15,7 @@ class Servidor:
         self._detector = None
         self._camera = None
         self._banco = None
+        self._chat_llm = None
 
     def calcular_area(self, _, data):
         self.box_risco = [data["x1"], data["y1"], data["x2"], data["y2"]]
@@ -119,13 +120,20 @@ class Servidor:
     def enviar_operarios_3d(self, lista_3d):
         self._ui.send_message("operarios_3d", lista_3d)
 
-    def conectar_rotas(self, telemetria, homografia, seguranca, detector, camera, banco):
+    def enviar_resposta_llm(self, resposta, cliente):
+        self._ui.send_message("resposta", resposta, room=cliente)
+
+    def criar_novo_campo_llm(self, cliente):
+        self._ui.send_message("criar_novo_campo", {}, room=cliente)
+
+    def conectar_rotas(self, telemetria, homografia, seguranca, detector, camera, banco, chat_llm):
         self._telemetria = telemetria
         self._homografia = homografia
         self._seguranca = seguranca
         self._detector = detector
         self._camera = camera
         self._banco = banco
+        self._chat_llm = chat_llm
 
         self._registrar_websockets()
         self._registrar_rotas_http()
@@ -139,6 +147,8 @@ class Servidor:
         self._ui.on_message("retornar_calibracao", self.retornar_calibracao)
         self._ui.on_message("alternar_estado_camera", self.alternar_pausa)
         self._ui.on_message("retornar_estado_camera", self.retornar_estado_camera)
+        self._ui.on_message("rodar_inferencia_llm", self._chat_llm.executar_inferencia)
+        self._ui.on_message("executar_comando_llm", self._chat_llm.executar_comando)
 
     def _registrar_rotas_http(self):
         # O FastAPI entende que {nome_foto} recebe o nome do arquivo da foto
