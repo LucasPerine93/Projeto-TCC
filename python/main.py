@@ -105,14 +105,20 @@ deteccao = Deteccao(
 
 # ------ INSTANCIA O MODELO LLM ------ #
 PROMPT_BASE = "You are a generic AI Chatbot Assistant. Always be concise and reply always with the minimum words needed."
-llm = LargeLanguageModel(max_tokens=2048, system_prompt=PROMPT_BASE)
+llm = LargeLanguageModel(
+    max_tokens=2048, 
+    system_prompt=PROMPT_BASE,
+    temperature=0.4
+)
 
 # ------ INSTANCIA O CHAT DO MODELO LLM ------ #
 chat_llm = ChatLLM(
     llm=llm, 
     enviar_resposta=servidor.enviar_resposta_llm,
     novo_campo=servidor.criar_novo_campo_llm,
-    log=servidor.enviar_log
+    estado_pausa_camera=camera_deteccao.retornar_estado_pausa,
+    enviar_estado_inferencia=servidor.enviar_estado_inferencia,
+    erro_llm=servidor.enviar_erro_llm
 )
 
 # Calibrar o ambiente 3D

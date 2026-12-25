@@ -69,7 +69,8 @@ class Servidor:
             if troca_estado is None:
                 self._ui.send_message("estado_camera_erro", {}, room=cliente)
                 return
-            
+
+            self._chat_llm.interromper_inferencia()
             self._ui.send_message("estado_camera_aprovado", {"estado": troca_estado})
             
         else:
@@ -125,6 +126,12 @@ class Servidor:
 
     def criar_novo_campo_llm(self, cliente):
         self._ui.send_message("criar_novo_campo", {}, room=cliente)
+
+    def enviar_erro_llm(self, erro_llm, cliente):
+        self._ui.send_message("erro", erro_llm, room=cliente)
+
+    def enviar_estado_inferencia(self, estado):
+        self._ui.send_message("estado_inferencia", estado)
 
     def conectar_rotas(self, telemetria, homografia, seguranca, detector, camera, banco, chat_llm):
         self._telemetria = telemetria

@@ -21,6 +21,8 @@ const botaoConfirmarSenha = document.getElementById("confirmar-senha");
 const botaoCancelarSenha = document.getElementById("cancelar-senha");
 const mensagemEstadoCamera = document.getElementById("mensagem-camera");
 
+let timerCamera = null;
+
 ui.on_message("frame_camera", (dados) => {
   videoDeteccao.src = `data:image/jpeg;base64,${dados.frame}`;
 });
@@ -100,13 +102,7 @@ botaoConfirmarSenha.addEventListener("click", () => {
   const senha = String(inputSenha.value).trim();
 
   if (senha === "") {
-    campoSenhaMonitoramento.style.display = "none";
-    
-    mensagemEstadoCamera.innerText = "Acesso negado";
-    setTimeout(() => {
-      mensagemEstadoCamera.innerHTML = "";
-    }, 2000);
-
+    mostrarMensagemCamera("O campo da senha está vazio");
     return;
   }
 
@@ -117,11 +113,8 @@ botaoConfirmarSenha.addEventListener("click", () => {
 botaoCancelarSenha.addEventListener("click", () => {
   inputSenha.value = "";
   campoSenhaMonitoramento.style.display = "none";
-
-  mensagemEstadoCamera.innerText = "Operação cancelada";
-  setTimeout(() => {
-    mensagemEstadoCamera.innerHTML = "";
-  }, 2000);
+  
+  mostrarMensagemCamera("Operação cancelada");
 });
 
 function alterarVisualPausa(estado) {
@@ -139,34 +132,36 @@ function alterarVisualPausa(estado) {
 ui.on_message("estado_camera_aprovado", (dados) => {
   campoSenhaMonitoramento.style.display = "none";
   alterarVisualPausa(dados.estado);
-
-  mensagemEstadoCamera.innerText = "Operação executada com sucesso";
-  setTimeout(() => {
-    mensagemEstadoCamera.innerHTML = "";
-  }, 2000);
+  
+  mostrarMensagemCamera("Operação executada com sucesso");
 });
 
 ui.on_message("estado_camera_negada", () => {
   campoSenhaMonitoramento.style.display = "none";
-
-  mensagemEstadoCamera.innerText = "Acesso negado";
-  setTimeout(() => {
-  mensagemEstadoCamera.innerHTML = "";
-  }, 2000);
+  
+  mostrarMensagemCamera("Acesso negado");
 });
 
 ui.on_message("estado_camera_erro", () => {
   campoSenhaMonitoramento.style.display = "none";
-
-  mensagemEstadoCamera.innerText = "Falha ao trocar estado da câmera";
-  setTimeout(() => {
-  mensagemEstadoCamera.innerHTML = "";
-  }, 2000);
+  
+  mostrarMensagemCamera("Falha ao trocar estado da câmera");
 });
 
 ui.on_message("estado_camera", (dados) => {
     alterarVisualPausa(dados.estado);
-  });
+});
+
+function mostrarMensagemCamera(mensagem) {
+    if (timerCamera) {
+      clearTimeout(timerCamera);
+    }
+  
+    mensagemEstadoCamera.innerText = mensagem;
+    timerCamera = setTimeout(() => {
+        mensagemEstadoCamera.innerText = "";
+    }, 2500);
+}
 
 
 botaoLimparLogs.addEventListener("click", () => mostrarLogs.innerHTML = "");

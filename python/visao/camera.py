@@ -49,3 +49,6 @@ class CameraPausavel:
                 return None
                 
         return self.pausada
+
+    def retornar_estado_pausa(self) -> bool:
+        return self.pausada
