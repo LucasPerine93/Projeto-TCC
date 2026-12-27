@@ -14,12 +14,28 @@ export const ROTULO_TURNO = { ...Object.fromEntries(TURNOS.map((t) => [t.id, t.r
 /** Turno de uma hora local de 0 a 23. O fim não pertence ao turno: 12h já é tarde. */
 export const turnoDaHora = (hora: number): Turno => TURNOS.find((t) => hora >= t.inicioH && hora < t.fimH)?.id ?? 'fora';
 
+/** Tempo que a placa observa em um dia normal: as horas dos turnos, ou as do turno filtrado. */
+export function segundosNormais(turno?: Turno): number {
+  const dosTurnos = TURNOS.reduce((s, t) => s + t.fimH - t.inicioH, 0);
+  const t = TURNOS.find((x) => x.id === turno);
+  return (turno === 'fora' ? 24 - dosTurnos : t ? t.fimH - t.inicioH : dosTurnos) * 3600;
+}
+/** Dia com menos do que isso do tempo normal fica listrado e fora das médias (D-93). */
+export const MINIMO_DIA_COMPLETO = 0.7;
+
 /** Feriados nacionais de data fixa. Os móveis (Carnaval, Sexta-feira Santa, Corpus Christi) ficam de fora. */
 const FERIADOS = new Set(['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25']);
 /** Dia útil (AAAA-MM-DD): segunda a sexta, fora de feriado nacional de data fixa. */
 export function diaDeOperacao(dia: string): boolean {
   const semana = new Date(`${dia}T12:00:00Z`).getUTCDay();
   return semana !== 0 && semana !== 6 && !FERIADOS.has(dia.slice(5));
+}
+
+/** Os últimos `n` dias úteis até `dia`, do mais antigo para o mais novo. O próprio dia entra se for útil. */
+export function ultimosDiasUteis(dia: string, n: number): string[] {
+  const dias: string[] = [];
+  for (let d = dia; dias.length < n; d = somarDias(d, -1)) if (diaDeOperacao(d)) dias.unshift(d);
+  return dias;
 }
 
 export const somarDias = (dia: string, n: number) => new Date(Date.parse(`${dia}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

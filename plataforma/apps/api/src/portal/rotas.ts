@@ -2,6 +2,7 @@ import express, { Router } from 'express';
 import type { Banco } from '../banco.ts';
 import type { Barramento } from '../tempo-real/barramento.ts';
 import { canalSse } from '../tempo-real/sse.ts';
+import { rotasAnalise } from './analise.ts';
 import { rotasAuditoria } from './auditoria-rotas.ts';
 import { rotasAjustes } from './ajustes.ts';
 import { rotasCasos } from './casos.ts';
@@ -32,6 +33,7 @@ export function rotasPortal(banco: Banco, barramento: Barramento, { origens, pul
   r.use(rotasIndicadores(banco));
   r.use(rotasRisco(banco));
   r.use(rotasPainel(banco));
+  r.use(rotasAnalise(banco));
   r.use(rotasAjustes(banco));
   r.use(rotasRelatorios(banco));
   r.use(rotasAuditoria(banco));

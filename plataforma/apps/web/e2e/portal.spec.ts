@@ -2,7 +2,7 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import '@sst/api/ambiente';
-import type { Painel } from '@sst/contracts';
+import type { CasoDetalhe, CasoResumo, ListaCasos, Painel } from '@sst/contracts';
 
 const CAPTURAS = path.resolve(import.meta.dirname, '../../../docs/screenshots/fase-f');
 const credencial = (papel: 'ADMIN' | 'TECNICO' | 'OPERADOR') => ({ email: process.env[`SEED_${papel}_EMAIL`]!, senha: process.env[`SEED_${papel}_PASSWORD`]! });
@@ -57,6 +57,8 @@ test.describe.serial('portal', () => {
 
     // Evidência: sob demanda, com aviso de auditoria.
     await page.getByRole('region', { name: /Eventos vinculados/ }).getByRole('link', { name: /Abrir evento/ }).first().click();
+    await expect(page.getByRole('region', { name: 'Resolução' }).getByText('Com tratativa')).toBeVisible();
+    await page.getByRole('link', { name: 'Dados deste registro' }).click();
     await expect(page.getByText('Ver o incidente vinculado')).toBeVisible();
     await page.getByRole('button', { name: 'Ver evidência' }).click();
     await expect(page.getByText(/^[0-9a-f]{64}$/)).toBeVisible();
@@ -73,14 +75,15 @@ test.describe.serial('portal', () => {
     await expect(page.getByRole('link', { name: 'Placa e câmera' })).toBeVisible();
     for (const proibido of ['Zonas', 'Auditoria', 'Interessados']) await expect(page.getByRole('link', { name: proibido })).toHaveCount(0);
 
-    await page.goto('/app/ocorrencias');
+    await page.goto('/app/ocorrencias?tipo=PPE_MISSING');
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('link', { name: /Abrir evento/ }).first().click();
+    await page.getByRole('link', { name: 'Dados deste registro' }).click();
     await expect(page.getByText('Evidências são restritas a técnicos de segurança do trabalho e à administração.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver evidência' })).toHaveCount(0);
 
     // A interface esconde, mas quem recusa é o servidor.
-    const id = page.url().split('/').at(-1)!;
+    const id = page.url().split('/').at(-2)!;
     expect((await page.request.get(`/api/v1/portal/eventos/${id}/evidencia`)).status()).toBe(403);
     await page.goto('/app/tratativas');
     await expect(page.getByText('Seu papel não tem acesso a esta informação.')).toBeVisible();
@@ -128,6 +131,126 @@ test.describe.serial('portal', () => {
     await expect(page.getByRole('region', { name: 'Por zona' }).getByRole('row')).toHaveCount(2);
     await page.goto('/app?periodo=ano');
     await expect(page.getByRole('combobox', { name: 'Período', exact: true })).toHaveValue('hoje');
+  });
+
+  /** Casos antigos o bastante para a placa simulada, que continua mandando registros, não mexer neles. */
+  async function casosParados(page: Page) {
+    const l = (await (await page.request.get('/api/v1/portal/casos?periodo=7d&situacao=REVISAR&limite=500')).json()) as ListaCasos;
+    return l.itens.filter((c) => Date.parse(c.inicio) < Date.now() - 2 * 3_600_000);
+  }
+  const abrirCaso = async (page: Page, c: CasoResumo) => {
+    await page.goto(`/app/ocorrencias/${c.id}?periodo=7d`);
+    await expect(page.getByRole('region', { name: 'Resolver' })).toBeVisible();
+  };
+  const lista = (page: Page) => page.getByRole('region', { name: 'Para revisar' });
+  const situacao = async (page: Page, id: string) => ((await (await page.request.get(`/api/v1/portal/casos/${id}`)).json()) as CasoDetalhe).situacao;
+
+  test('caso: trocar de registro, abrir a tratativa, desfazer e conferir na auditoria', async ({ page }) => {
+    await entrar(page, 'ADMIN');
+    const parados = await casosParados(page);
+    const alvo = parados.find((c) => c.registros > 1) ?? parados[0]!;
+    await abrirCaso(page, alvo);
+    await expect(page.getByText(`registro 1 de ${alvo.registros}`)).toBeVisible();
+    await page.getByRole('tab', { name: /Registro 1,/ }).press('ArrowRight');
+    await expect(page.getByRole('tab', { name: /Registro 2,/ })).toBeFocused();
+    await expect(page.getByText(`registro 2 de ${alvo.registros}`)).toBeVisible();
+    await expect(page.getByText('não identificadas; pode ser uma ou várias')).toBeVisible();
+
+    const atual = lista(page).locator('a[aria-current]');
+    const [antes, seguinte] = [await atual.innerText(), await lista(page).locator('li:has(a[aria-current]) + li a').innerText()];
+    const painel = page.getByRole('region', { name: 'Resolver' });
+    // Sem responsável, nada é enviado.
+    await painel.getByRole('button', { name: 'Abrir tratativa' }).click();
+    expect(await situacao(page, alvo.id)).toBe('REVISAR');
+    await painel.getByLabel('Outra ação').check();
+    await painel.getByLabel('Qual ação').fill('Trocar a placa de aviso, teste de ponta a ponta');
+    await painel.getByLabel('Responsável').selectOption({ label: 'Técnico de segurança do trabalho (demo)' });
+    await expect(painel.getByLabel('Prazo')).toHaveValue(/^\d{4}-\d\d-\d\d$/);
+    await painel.getByRole('button', { name: 'Abrir tratativa' }).click();
+
+    // Abre o próximo da lista, com o foco no título e o "Desfazer" à mão.
+    const barra = page.getByRole('status');
+    await expect(barra.getByText(/^Tratativa aberta: /)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await expect(atual).toHaveText(seguinte.replace('\n', ''));
+    expect(await situacao(page, alvo.id)).toBe('TRATATIVA');
+
+    await barra.getByRole('button', { name: 'Desfazer' }).click();
+    await expect(barra.getByText('Desfeito. O caso voltou para a lista.')).toBeVisible();
+    await expect(atual).toHaveText(antes.replace('\n', ''));
+    expect(await situacao(page, alvo.id)).toBe('REVISAR');
+    await page.goto('/app/ajustes/auditoria');
+    const tabela = page.getByRole('table', { name: 'Registros de auditoria' });
+    await expect(tabela.getByText('Resolveu caso').first()).toBeVisible();
+    await expect(tabela.getByText('Desfez a resolução de um caso').first()).toBeVisible();
+  });
+
+  test('caso: duas pessoas ao mesmo tempo, a segunda é avisada e nada sai em dobro', async ({ page, browser }) => {
+    await entrar(page, 'TECNICO');
+    const [alvo] = await casosParados(page);
+    const outra = await (await browser.newContext()).newPage();
+    // Sem o canal em tempo real, a segunda tela continua mostrando o caso como aberto: é o pior caso.
+    await outra.route('**/portal/tempo-real', (r) => r.abort());
+    await entrar(outra, 'ADMIN');
+    await abrirCaso(page, alvo!);
+    await abrirCaso(outra, alvo!);
+    await page.getByRole('button', { name: 'Só registrar' }).click();
+    await expect(page.getByRole('status').getByText(/^Caso só registrado: /)).toBeVisible();
+
+    await outra.getByRole('button', { name: 'Detecção errada' }).click();
+    await expect(outra.getByText('Marcar não muda o tempo em risco.', { exact: false })).toBeVisible();
+    await outra.getByLabel('Motivo').selectOption('REFLECTION');
+    await outra.getByRole('button', { name: 'Marcar detecção errada' }).click();
+    await expect(outra.getByRole('status').getByText(/^Técnico de segurança do trabalho \(demo\) já resolveu este caso em .+ \(só registrado\)\. Nada foi gravado\.$/)).toBeVisible();
+    await expect(outra.getByRole('region', { name: 'Resolução' }).getByText('Só registrado')).toBeVisible();
+    const c = (await (await outra.request.get(`/api/v1/portal/casos/${alvo!.id}`)).json()) as CasoDetalhe;
+    expect(c.situacao).toBe('REGISTRADO');
+    expect(c.registrosLista.every((r) => r.review === null)).toBe(true);
+    await outra.context().close();
+  });
+
+  test('caso: não desfaz a tratativa em que alguém já mexeu', async ({ page, browser }) => {
+    await entrar(page, 'TECNICO');
+    const [alvo] = await casosParados(page);
+    await abrirCaso(page, alvo!);
+    const painel = page.getByRole('region', { name: 'Resolver' });
+    await painel.getByLabel('Responsável').selectOption({ label: 'Técnico de segurança do trabalho (demo)' });
+    await painel.getByRole('button', { name: 'Abrir tratativa' }).click();
+    const barra = page.getByRole('status');
+    await expect(barra.getByText(/^Tratativa aberta: /)).toBeVisible();
+
+    const outra = await (await browser.newContext()).newPage();
+    await entrar(outra, 'ADMIN');
+    await outra.goto((await barra.getByRole('link', { name: 'Ver tratativa' }).getAttribute('href'))!);
+    await outra.getByRole('button', { name: 'Concluir' }).click();
+    await expect(outra.getByText(/Concluída em/)).toBeVisible();
+    await outra.context().close();
+
+    await barra.getByRole('button', { name: 'Desfazer' }).click();
+    await expect(barra.getByText('Alguém já trabalhou nesta tratativa. Cancele pela tela da tratativa.')).toBeVisible();
+    expect(await situacao(page, alvo!.id)).toBe('TRATATIVA');
+    await barra.getByRole('link', { name: 'Ver tratativa' }).click();
+    await expect(page.getByText(/Concluída em/)).toBeVisible();
+  });
+
+  test('caso sem fim registrado não ganha duração', async ({ page }) => {
+    await entrar(page, 'TECNICO');
+    const alvo = (await casosParados(page)).find((c) => c.semFim > 0)!;
+    await abrirCaso(page, alvo);
+    await expect(page.getByText(/, \d\d:\d\d, fim não registrado$/)).toBeVisible();
+    const somado = page.getByRole('row', { name: /^Tempo somado/ });
+    await expect(somado).toContainText(alvo.semFim === alvo.registros ? 'não dá para somar: fim não registrado' : /sem contar \d+ registros? sem fim/);
+  });
+
+  test('operador abre o caso, mas não resolve nem desfaz', async ({ page }) => {
+    await entrar(page, 'OPERADOR');
+    const [alvo] = await casosParados(page);
+    await page.goto(`/app/ocorrencias/${alvo!.id}?periodo=7d`);
+    await expect(page.getByText('Só o técnico de segurança do trabalho e a administração resolvem casos.')).toBeVisible();
+    for (const nome of ['Abrir tratativa', 'Só registrar', 'Detecção errada', 'Desfazer']) await expect(page.getByRole('button', { name: nome })).toHaveCount(0);
+    const headers = { origin: new URL(page.url()).origin };
+    expect((await page.request.post(`/api/v1/portal/casos/${alvo!.id}/resolver`, { headers, data: { desfecho: 'REGISTRO', eventIds: [alvo!.id] } })).status()).toBe(403);
+    expect((await page.request.post(`/api/v1/portal/resolucoes/${alvo!.id}/desfazer`, { headers })).status()).toBe(403);
   });
 
   test('tema e blocos do Painel ficam gravados na conta', async ({ page, browser }) => {
@@ -205,11 +328,17 @@ test.describe.serial('portal', () => {
         await page.waitForTimeout(400);
         await verificar(nome);
       }
-      await page.goto('/app/ocorrencias');
-      await page.getByRole('link', { name: /Abrir evento/ }).first().click();
+      const [caso] = await casosParados(page);
+      await abrirCaso(page, caso!);
+      await verificar('caso');
+      await page.getByRole('button', { name: 'Detecção errada' }).click();
+      await verificar('caso, detecção errada');
+      await page.getByRole('link', { name: 'Dados deste registro' }).click();
       await expect(page.getByRole('region', { name: 'Onde' })).toBeVisible();
-      await verificar('ocorrencia');
+      await verificar('registro');
       await page.setViewportSize({ width: 390, height: 844 });
+      await abrirCaso(page, caso!);
+      await verificar('caso no celular');
       await page.goto('/app');
       await page.getByRole('button', { name: 'Filtros' }).click();
       await verificar('painel no celular');
@@ -250,10 +379,12 @@ test.describe.serial('portal', () => {
       await page.getByRole('link', { name: 'Entradas repetidas no entorno da máquina' }).click();
       await expect(page.getByRole('region', { name: 'Histórico' })).toBeVisible();
       await capturar('tratativa');
-      await page.goto('/app/ocorrencias?tipo=ZONE_INTRUSION');
-      await page.getByRole('link', { name: /Abrir evento/ }).first().click();
+      const [caso] = await casosParados(page);
+      await abrirCaso(page, caso!);
+      await capturar('caso');
+      await page.getByRole('link', { name: 'Dados deste registro' }).click();
       await expect(page.getByRole('region', { name: 'Onde' }).locator('svg')).toBeVisible();
-      await capturar('ocorrencia');
+      await capturar('registro');
     });
   }
 });

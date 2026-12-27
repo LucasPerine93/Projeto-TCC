@@ -1,7 +1,7 @@
 import { ROTULO_MOTIVO, ROTULO_SEVERIDADE, type Evidencia, type MotivoRevisao } from '@sst/contracts';
 import { ArrowLeft, Link2, LockKeyhole } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { ErroApi, mensagemErro } from '@/api/cliente.ts';
 import { useEvento, usePlanta, useRevisao, useSessao, useVerEvidencia } from '@/api/consultas.ts';
@@ -124,15 +124,18 @@ function PainelRevisao({ id, atual }: { id: string; atual: { reason: MotivoRevis
 
 export function Evento() {
   const { id = '' } = useParams();
+  const { search } = useLocation();
   const { data: e, isPending, error } = useEvento(id);
   const { data: planta } = usePlanta();
   const { data: usuario } = useSessao();
   const [abrindo, setAbrindo] = useState(false);
   const tratar = podeTratar(usuario);
 
+  // Só ocorrência tem caso; "sem verificação" e encerramento voltam para a lista.
+  const temCaso = e?.eventType === 'PPE_MISSING' || e?.eventType === 'ZONE_INTRUSION';
   const voltar = (
-    <Link to="/app/ocorrencias" className="mb-4 inline-flex items-center gap-1.5 text-[0.8125rem] text-texto-secundario hover:text-texto">
-      <ArrowLeft aria-hidden className="size-3.5" /> Linha do tempo
+    <Link to={temCaso ? `/app/ocorrencias/${id}${search}` : '/app/ocorrencias'} className="mb-4 inline-flex items-center gap-1.5 text-[0.8125rem] text-texto-secundario hover:text-texto">
+      <ArrowLeft aria-hidden className="size-3.5" /> {temCaso ? 'Voltar ao caso' : 'Ocorrências'}
     </Link>
   );
   if (error) {
@@ -187,7 +190,7 @@ export function Evento() {
               <ol className="divide-y divide-linha">
                 {e.relacionados.map((r) => (
                   <li key={r.eventId}>
-                    <Link to={`/app/ocorrencias/${r.eventId}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-elevada">
+                    <Link to={`/app/ocorrencias/${r.eventId}/registro`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-elevada">
                       <TipoEvento tipo={r.eventType} />
                       <Instante iso={r.capturedAt} />
                     </Link>

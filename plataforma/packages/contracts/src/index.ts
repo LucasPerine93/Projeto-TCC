@@ -11,5 +11,6 @@ export * from './turnos.ts';
 export * from './casos.ts';
 export * from './ajustes.ts';
 export * from './painel.ts';
+export * from './analise.ts';
 export * from './rotulos.ts';
 export * from './interesse.ts';

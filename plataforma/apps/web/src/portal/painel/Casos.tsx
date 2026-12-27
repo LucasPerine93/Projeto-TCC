@@ -32,7 +32,6 @@ const Epi = ({ epi }: { epi: EpiNoCaso }) => <span className={epi.estado === 'SE
 
 /** Casos em tabela no computador e em lista no celular. `comDia`: com vários dias, só a hora não diz quando foi. */
 export function ListaDeCasos({ casos, planta, comDia, filtros, situacao }: { casos: CasoResumo[]; planta: Planta | undefined; comDia: boolean; filtros: string; situacao?: (c: CasoResumo) => ReactNode }) {
-  const zona = (c: CasoResumo) => planta?.zonas.find((z) => z.id === c.zone?.id);
   const inicio = (c: CasoResumo) => (comDia ? `${diaMes(c.inicio)} ${horaMin(c.inicio)}` : horaMin(c.inicio));
   return (
     <>
@@ -44,7 +43,7 @@ export function ListaDeCasos({ casos, planta, comDia, filtros, situacao }: { cas
           <tbody>
             {casos.map((c) => (
               <tr key={c.id} className="relative hover:bg-elevada">
-                <td><QuadroReconstituido planta={planta} zona={zona(c)} quadro={c.quadro} perto className="w-[85px]" /></td>
+                <td><QuadroReconstituido planta={planta} quadro={c.quadro} perto className="w-[85px]" /></td>
                 <td>
                   <Link to={enderecoDoCaso(c, filtros)} className="flex items-center gap-[7px] font-semibold whitespace-nowrap after:absolute after:inset-0">
                     <MarcaTipo tipo={c.eventType} />{TIPO_CASO[c.eventType]}
@@ -66,7 +65,7 @@ export function ListaDeCasos({ casos, planta, comDia, filtros, situacao }: { cas
         {casos.map((c) => (
           <li key={c.id}>
             <Link to={enderecoDoCaso(c, filtros)} className="flex items-center gap-3 px-3.5 py-[9px]">
-              <QuadroReconstituido planta={planta} zona={zona(c)} quadro={c.quadro} perto className="w-24 shrink-0" />
+              <QuadroReconstituido planta={planta} quadro={c.quadro} perto className="w-24 shrink-0" />
               <span className="min-w-0">
                 <span className="block text-[15px] font-semibold">{c.zone?.name ?? 'Fora das zonas'}, {inicio(c)}</span>
                 <span className="block text-texto-secundario">{TIPO_CASO[c.eventType]}</span>

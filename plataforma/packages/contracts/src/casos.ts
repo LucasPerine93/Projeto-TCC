@@ -3,7 +3,7 @@ import { InstanteUtc, ZoneId, type EpiAssessment, type EstadosEpi } from './comu
 import type { EventType } from './evento.ts';
 import { PERIODOS_PAINEL } from './painel.ts';
 import { MotivoRevisao, Periodo, TipoAcao } from './portal.ts';
-import { IDS_TURNO, type Turno } from './turnos.ts';
+import { horaLocal, IDS_TURNO, turnoDaHora, type Turno } from './turnos.ts';
 import type { CodigoEpi } from './zona.ts';
 
 // Casos (D-78): registros seguidos da mesma placa, na mesma zona e do mesmo tipo. Calculados na leitura, nunca gravados.
@@ -18,6 +18,8 @@ export type EstadoEpiCaso = 'SEM' | 'SEM_VERIFICACAO' | 'COM' | 'NAO_EXIGIDO';
 /** Em quantos registros o EPI faltou ou não deu para ver, entre os que o exigiam. Sem isso, a tabela e o quadro de um registro parecem discordar. */
 export type EpiNoCaso = { estado: EstadoEpiCaso; exigido: number; faltou: number; semVerificacao: number };
 
+export type ContornoZona = { polygonXZ: { x: number; z: number }[]; restricted: boolean };
+
 export type RegistroCaso = {
   eventId: string;
   capturedAt: string;
@@ -28,6 +30,8 @@ export type RegistroCaso = {
   trackRef: string | null;
   zoneVersion: number | null;
   requiredEpi: CodigoEpi[];
+  /** Contorno da zona na versão que valia na hora do registro: editar a zona depois não muda o desenho (D-91). Nulo se a versão não foi gravada. */
+  zona: ContornoZona | null;
   review: { reason: MotivoRevisao } | null;
 };
 
@@ -48,7 +52,7 @@ export type CasoResumo = {
   tempoSomadoS: number;
   epi: { helmet: EpiNoCaso; vest: EpiNoCaso };
   /** O registro que representa o caso na miniatura: o que tem mais EPI faltando; no empate, o primeiro. */
-  quadro: Pick<RegistroCaso, 'eventId' | 'position' | 'ppe' | 'requiredEpi'>;
+  quadro: Pick<RegistroCaso, 'eventId' | 'position' | 'ppe' | 'requiredEpi' | 'zona'>;
   situacao: SituacaoCaso;
   resolucao: { id: string; por: string; em: string } | null;
   incidentId: string | null;
@@ -81,6 +85,20 @@ export type PedidoResolverCaso = z.input<typeof PedidoResolverCaso>;
 export type RespostaResolucao = { resolucaoId: string; incidentId: string | null };
 /** Detalhe do 409 CASE_ALREADY_RESOLVED: é o aviso que a segunda pessoa recebe. */
 export type CasoJaResolvido = { por: string | null; em: string | null; situacao: SituacaoCaso };
+
+export type AcaoSugerida = { kind: z.infer<typeof TipoAcao>; descricao: string };
+const EQUIPE: Record<Turno, string> = { manha: 'Conversar com a equipe da manhã', tarde: 'Conversar com a equipe da tarde', fora: 'Conversar com quem estava no local' };
+/**
+ * Tabela fixa de sugestões, por tipo de caso e EPI que faltou na zona. Não é IA nem recomendação do sistema: são as duas
+ * ações mais comuns, para não começar do campo vazio. A pessoa escolhe ou escreve outra.
+ */
+export function acoesSugeridas(c: Pick<CasoResumo, 'eventType' | 'epi' | 'inicio'>): AcaoSugerida[] {
+  const conversa: AcaoSugerida = { kind: 'GUIDANCE', descricao: EQUIPE[turnoDaHora(horaLocal(new Date(c.inicio)).hora)] };
+  if (c.eventType === 'ZONE_INTRUSION') return [{ kind: 'MAINTENANCE', descricao: 'Refazer a marcação do piso' }, conversa];
+  const [capacete, colete] = [c.epi.helmet.faltou > 0, c.epi.vest.faltou > 0];
+  const falta = capacete && colete ? 'capacete e colete disponíveis' : capacete ? 'capacete disponível' : 'colete disponível';
+  return [{ kind: 'INSPECTION', descricao: `Conferir se há ${falta} no local` }, conversa];
+}
 
 /** `estados`: um por registro em que a zona exigia o EPI. */
 export function epiNoCaso(estados: readonly EpiAssessment[]): EpiNoCaso {

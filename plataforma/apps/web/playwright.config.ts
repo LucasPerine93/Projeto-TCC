@@ -32,7 +32,7 @@ export default defineConfig({
     {
       command: `npx vite --port ${WEB} --strictPort`,
       url: origem,
-      env: { API_PORT: String(API) },
+      env: { API_PORT: String(API), VITE_CACHE: `.vite-e2e-${GRUPO}` },
       reuseExistingServer: false,
       timeout: 60_000,
     },

@@ -2,11 +2,7 @@ import { ROTULO_TURNO, turnoDaHora, TURNOS, horaLocal, type Painel, type Turno }
 import { useState } from 'react';
 import { numero, tempo } from '@/lib/formato.ts';
 import { Bloco, BotaoTabela, nomeComparacao, nomePeriodo, tempoOuNada, useLargura } from './base.tsx';
-
-/** Passo do eixo, em minutos: até três linhas acima do zero. */
-function passoDoEixo(maximo: number) {
-  for (let b = 1; ; b *= 10) for (const m of [1, 2, 5]) if (b * m * 3 >= maximo) return b * m;
-}
+import { passoDoEixo } from './PorDia.tsx';
 
 export function BlocoPorHora({ p, turno, style }: { p: Painel; turno: Turno | undefined; style?: React.CSSProperties }) {
   const [tabela, setTabela] = useState(false);

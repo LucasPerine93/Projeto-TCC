@@ -31,6 +31,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, raiz, '');
   return {
     plugins: [exigirEmailDoProjeto(), react(), tailwindcss()],
+    // O Vite aceita um servidor por pasta de cache. Cada grupo do e2e tem a sua, para rodarem ao mesmo tempo sem se atrapalhar.
+    ...(process.env.VITE_CACHE && { cacheDir: path.resolve(import.meta.dirname, 'node_modules', process.env.VITE_CACHE) }),
     resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
     server: { port: 5173, strictPort: true, proxy: { '/api': `http://127.0.0.1:${env.API_PORT ?? 4000}` } },
   };

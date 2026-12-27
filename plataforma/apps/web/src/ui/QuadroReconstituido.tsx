@@ -1,4 +1,4 @@
-import { calcularHomografiaInversa, metroParaPixel, type CalibracaoPlanta, type CasoResumo, type CodigoEpi, type EpiAssessment, type Pixel, type Planta, type ZonaPlanta } from '@sst/contracts';
+import { calcularHomografiaInversa, metroParaPixel, type CalibracaoPlanta, type CasoResumo, type CodigoEpi, type EpiAssessment, type Pixel, type Planta } from '@sst/contracts';
 import { cn } from 'cn';
 import { memo, useMemo } from 'react';
 
@@ -31,8 +31,8 @@ function CaixaEpi({ estado, falta, u, ...r }: { estado: EpiAssessment; falta: st
 
 type Props = {
   planta: Pick<Planta, 'piso' | 'calibracao'> | undefined;
-  zona?: ZonaPlanta | undefined;
-  quadro: CasoResumo['quadro'];
+  /** Traz também o contorno da zona na versão que valia no registro (D-91). */
+  quadro: Pick<CasoResumo['quadro'], 'position' | 'ppe' | 'requiredEpi' | 'zona'>;
   className?: string;
   /** Miniatura: mostra só o trecho em volta da pessoa, para ela continuar visível em 85 px. A posição não muda. */
   perto?: boolean;
@@ -40,7 +40,7 @@ type Props = {
   rotulo?: string;
 };
 
-export const QuadroReconstituido = memo(function QuadroReconstituido({ planta, zona, quadro, className, perto, rotulo }: Props) {
+export const QuadroReconstituido = memo(function QuadroReconstituido({ planta, quadro, className, perto, rotulo }: Props) {
   const calibracao = planta?.calibracao;
   const p = useMemo(() => (calibracao ? projetar(calibracao) : null), [calibracao]);
   if (!planta) return <span aria-hidden className={cn('block aspect-video', className)} style={{ background: COR.fundo }} />;
@@ -49,12 +49,14 @@ export const QuadroReconstituido = memo(function QuadroReconstituido({ planta, z
   }
   const { widthM: L, lengthM: C } = planta.piso;
   const { ponto } = p;
+  const { zona } = quadro;
   const { x, z } = quadro.position;
   const pe = ponto(x, z);
   const a = ponto(x - 0.5, z), b = ponto(x + 0.5, z);
   const alt = Math.hypot(b.x - a.x, b.y - a.y) * ALTURA_M * ENCURTAMENTO;
   const zoom = perto ? 0.55 : 1;
-  const u = p.u * zoom;
+  // No quadro grande a mesma espessura pareceria traço de marcador: lá a linha é mais fina.
+  const u = p.u * zoom * (perto ? 1 : 0.6);
   const entre = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
   const [cw, ch] = [p.w * zoom, p.h * zoom];
   const caixa = `${entre(pe.x - cw / 2, 0, p.w - cw).toFixed(1)} ${entre(pe.y - alt * 0.5 - ch / 2, p.y0, p.y0 + p.h - ch).toFixed(1)} ${cw} ${ch}`;

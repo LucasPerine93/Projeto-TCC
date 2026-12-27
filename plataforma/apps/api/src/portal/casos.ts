@@ -1,6 +1,6 @@
 import {
   DURACAO_MAX_CASO_MIN, epiNoCaso, FiltroCasos, horaLocal, inicioDoDia, intervaloDoPeriodo, PAPEIS_TRATATIVA, PedidoResolverCaso, ROTULO_TIPO, somarDias, TIPOS_OCORRENCIA, turnoDaHora,
-  type CasoDetalhe, type CasoJaResolvido, type CasoResumo, type CodigoEpi, type EpiAssessment, type ListaCasos, type MotivoRevisao, type RegistroCaso,
+  type CasoDetalhe, type CasoJaResolvido, type CasoResumo, type CodigoEpi, type ContornoZona, type EpiAssessment, type ListaCasos, type MotivoRevisao, type RegistroCaso,
   type RespostaResolucao, type SituacaoCaso, type Turno,
 } from '@sst/contracts';
 import { Router } from 'express';
@@ -98,27 +98,29 @@ type Detalhado = CasoDetalhe & { inicioMs: number };
 async function detalhar(banco: Banco, grupos: readonly Registro[][]): Promise<Detalhado[]> {
   const todos = grupos.flat();
   const resolucoesIds = [...new Set(todos.flatMap((r) => (r.resolutionId ? [r.resolutionId] : [])))];
-  const [zonas, dispositivos, regras, resolucoes] = await Promise.all([
+  const [zonas, dispositivos, versoes, resolucoes] = await Promise.all([
     banco.zone.findMany({ select: { id: true, name: true } }),
     banco.device.findMany({ select: { id: true, simulated: true } }),
-    banco.zoneEpiRule.findMany({ where: { required: true }, select: { zoneId: true, version: true, epiType: { select: { code: true } } } }),
+    banco.zoneVersion.findMany({
+      where: { zoneId: { in: [...new Set(todos.flatMap((r) => r.zoneId ?? []))] } },
+      select: { zoneId: true, version: true, restricted: true, polygonXZ: true, rules: { where: { required: true }, select: { epiType: { select: { code: true } } } } },
+    }),
     banco.caseResolution.findMany({ where: { id: { in: resolucoesIds } }, include: { resolvedBy: { select: { name: true } } } }),
   ]);
   const nomeZona = new Map(zonas.map((z) => [z.id, z.name]));
   const simulado = new Map(dispositivos.map((d) => [d.id, d.simulated]));
   const resolucaoDe = new Map(resolucoes.map((r) => [r.id, r]));
-  const exigidos = new Map<string, CodigoEpi[]>();
-  for (const g of regras) {
-    const chave = `${g.zoneId}|${g.version}`;
-    exigidos.set(chave, [...(exigidos.get(chave) ?? []), g.epiType.code as CodigoEpi].sort());
-  }
+  // O EPI exigido e o contorno são os da versão da zona que valia no registro.
+  const versaoDe = new Map(versoes.map((v) => [`${v.zoneId}|${v.version}`, {
+    requiredEpi: v.rules.map((g) => g.epiType.code as CodigoEpi).sort(), zona: { polygonXZ: v.polygonXZ as ContornoZona['polygonXZ'], restricted: v.restricted },
+  }]));
 
   return grupos.map((grupo) => {
     const primeiro = grupo[0]!;
     const lista = grupo.map((r): RegistroCaso => ({
       eventId: r.eventId, capturedAt: r.capturedAt.toISOString(), fim: r.fim && new Date(Math.max(r.fim.getTime(), r.capturedAt.getTime())).toISOString(),
       position: r.x !== null && r.z !== null ? { x: r.x, z: r.z } : null, ppe: { helmet: r.helmet, vest: r.vest }, trackRef: r.trackRef, zoneVersion: r.zoneVersion,
-      requiredEpi: exigidos.get(`${r.zoneId}|${r.zoneVersion}`) ?? [], review: r.motivo && { reason: r.motivo },
+      ...(versaoDe.get(`${r.zoneId}|${r.zoneVersion}`) ?? { requiredEpi: [], zona: null }), review: r.motivo && { reason: r.motivo },
     }));
     const faltando = (r: RegistroCaso) => r.requiredEpi.filter((e) => (e === 'HELMET' ? r.ppe.helmet : r.ppe.vest) === 'NOT_DETECTED').length;
     const quadro = lista.reduce((melhor, r) => (faltando(r) > faltando(melhor) ? r : melhor));
@@ -133,7 +135,7 @@ async function detalhar(banco: Banco, grupos: readonly Registro[][]): Promise<De
       inicio: primeiro.capturedAt.toISOString(), inicioMs, fim: fimMs === null ? null : new Date(fimMs).toISOString(), duracaoS: fimMs === null ? null : Math.round((fimMs - inicioMs) / 1000),
       registros: lista.length, semFim, tempoSomadoS: Math.round(lista.reduce((s, r) => s + (r.fim ? Date.parse(r.fim) - Date.parse(r.capturedAt) : 0), 0) / 1000),
       epi: { helmet: epi('HELMET', 'helmet'), vest: epi('VEST', 'vest') },
-      quadro: { eventId: quadro.eventId, position: quadro.position, ppe: quadro.ppe, requiredEpi: quadro.requiredEpi },
+      quadro: { eventId: quadro.eventId, position: quadro.position, ppe: quadro.ppe, requiredEpi: quadro.requiredEpi, zona: quadro.zona },
       situacao: resolucao ? SITUACAO[resolucao.outcome]
         : primeiro.incidentId ? 'TRATATIVA'
         : lista.every((r) => r.review) ? 'DETECCAO_ERRADA' // todos marcados um a um, sem passar pela tela do caso
@@ -264,7 +266,8 @@ export function rotasCasos(banco: Banco, barramento: Barramento) {
       const presos = (await tx.detectionEvent.findMany({ where: { resolutionId: id }, select: { eventId: true } })).map((e) => e.eventId);
       if (atual.incidentId) {
         await tx.$queryRaw`SELECT id FROM "Incident" WHERE id = ${atual.incidentId}::uuid FOR UPDATE`;
-        const acoes = (await tx.correctiveAction.findMany({ where: { incidentId: atual.incidentId }, select: { id: true } })).map((a) => a.id);
+        // As ações também são travadas: quem estiver mexendo em uma termina antes, e a contagem abaixo enxerga a mudança.
+        const acoes = (await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "CorrectiveAction" WHERE "incidentId" = ${atual.incidentId}::uuid FOR UPDATE`).map((a) => a.id);
         // Toda mudança em tratativa passa pela auditoria. Se há mais que a abertura, alguém já trabalhou nela: não se apaga.
         const mexidas = await tx.auditLog.count({
           where: { action: { notIn: ['INCIDENT_CREATE'] }, OR: [{ entity: 'Incident', entityId: atual.incidentId }, { entity: 'CorrectiveAction', entityId: { in: acoes }, action: { not: 'ACTION_CREATE' } }] },

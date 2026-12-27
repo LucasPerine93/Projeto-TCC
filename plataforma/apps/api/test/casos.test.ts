@@ -93,6 +93,26 @@ describe('GET /portal/casos', () => {
     expect(await abrir(await entrar(), id)).toMatchObject({ registros: 2, semFim: 1, fim: null, duracaoS: null, tempoSomadoS: 60 });
   });
 
+  it('caso em que nenhum registro tem fim abre sem fim, sem duração e sem tempo somado', async () => {
+    const id = await ocorrencia('14:00', { fim: null });
+    expect(await abrir(await entrar(), id)).toMatchObject({ registros: 1, semFim: 1, fim: null, duracaoS: null, tempoSomadoS: 0, registrosLista: [{ fim: null }] });
+  });
+
+  it('o quadro usa o contorno e o EPI da versão da zona que valia no registro, não os de hoje', async () => {
+    const antigo = (await banco.zoneVersion.findFirstOrThrow({ where: { zoneId: 'Z03', version: 1 } })).polygonXZ;
+    const id = await ocorrencia('14:00', { helmet: 'NOT_DETECTED' });
+    const admin = await entrar('ADMIN');
+    const atual = (await admin.get(`${P}/zonas`)).body.find((z: { id: string }) => z.id === 'Z03');
+    const novo = [{ x: 1, z: 1 }, { x: 2, z: 1 }, { x: 2, z: 2 }];
+    await enviar(admin, 'put', '/zonas/Z03', { name: atual.name, severity: atual.severity, restricted: false, polygonXZ: novo, requiredEpi: ['VEST'], versaoBase: 1 }).expect(200);
+    const depois = randomUUID();
+    await banco.detectionEvent.create({ data: { eventId: depois, deviceId: DEVICE, eventType: 'ZONE_INTRUSION', capturedAt: as('14:01:30'), zoneId: 'Z03', zoneVersion: 2, xMeters: 1.5, zMeters: 1.2, helmet: 'PRESENT', vest: 'PRESENT' } });
+    const c = await abrir(admin, id);
+    expect(c.registrosLista.map((r) => r.zona)).toEqual([{ polygonXZ: antigo, restricted: true }, { polygonXZ: novo, restricted: false }]);
+    expect(c.registrosLista.map((r) => r.requiredEpi)).toEqual([['HELMET', 'VEST'], ['VEST']]);
+    expect(c.quadro).toMatchObject({ eventId: id, zona: { polygonXZ: antigo } });
+  });
+
   it('registro atrasado pode juntar dois casos ainda não resolvidos, e o endereço antigo continua abrindo', async () => {
     const [x, y] = [await ocorrencia('14:00'), await ocorrencia('14:10')];
     const a = await entrar();
@@ -231,6 +251,26 @@ describe('desfazer', () => {
     await enviar(a, 'post', `/resolucoes/${body.resolucaoId}/desfazer`).expect(409, /INCIDENT_CHANGED/);
     expect(await contar()).toMatchObject({ tratativas: 1, acoes: 1 });
     expect((await abrir(a, id)).situacao).toBe('TRATATIVA');
+  });
+
+  it('desfazer e mexer na ação ao mesmo tempo: vale um dos dois, nunca uma ação concluída que some', async () => {
+    for (let n = 0; n < 5; n++) {
+      const id = await ocorrencia(`1${n}:00`);
+      const [a, b] = [await entrar(), await entrar('ADMIN')];
+      const { body } = await enviar(a, 'post', `/casos/${id}/resolver`, await TRATAR([id])).expect(201);
+      const acao = await banco.correctiveAction.findFirstOrThrow({ where: { incidentId: body.incidentId } });
+      const [mudou, desfez] = await Promise.all([
+        b.patch(`${P}/acoes/${acao.id}`).set('Origin', ORIGEM).send({ status: 'DONE' }), enviar(a, 'post', `/resolucoes/${body.resolucaoId}/desfazer`),
+      ]);
+      const resta = await banco.correctiveAction.findUnique({ where: { id: acao.id } });
+      if (mudou.status === 204) {
+        expect(desfez.status).toBe(409);
+        expect(resta?.status).toBe('DONE');
+      } else {
+        expect([mudou.status, desfez.status]).toEqual([404, 204]);
+        expect(resta).toBeNull();
+      }
+    }
   });
 
   it('remove só as marcações que a resolução criou', async () => {

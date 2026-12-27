@@ -174,7 +174,7 @@ Pare no fim de cada uma e espere minha aprovação.
 | **F1a** | Contadores do tempo em risco, minutos vazios, `GET /portal/tempo-em-risco` e histórico simulado de 60 dias | Parcelas somam o total, zonas sobrepostas, versão da zona, zero e sem dado, fuso, turnos, histórico repetível |
 | **F1b** (pronta) | API: casos, resolver e desfazer, comparação, ajustes com histórico, mapa do tempo em risco | Testes de agrupamento, evento atrasado, dia incompleto, meta antiga, permissão dos três papéis e auditoria |
 | **F2** (pronta) | Quadro reconstituído, menu novo, os dois temas e Painel | Capturas claro e escuro em 1440 e 390 px |
-| **F3** | Caso aberto | e2e: resolver um caso, desfazer e conferir na auditoria |
+| **F3** (pronta) | Caso aberto | e2e: resolver um caso, desfazer e conferir na auditoria |
 | **F4** | Análise e Ajustes | Soma de cada gráfico igual ao total. Mudar meta não altera dia passado |
 | **F5** | Demais telas, estados, PDF, `DESIGN.md` e `DECISOES.md` | axe sem violação nos dois temas e nenhuma palavra proibida da seção 5 |
 

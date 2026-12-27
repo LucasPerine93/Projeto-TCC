@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventoBorda, LoteEventos, Observacao, PoligonoXZ, PedidoSalvarZona, estadoPresenca, foraDoPiso, horaLocal, turnoDaHora } from '../src/index.ts';
+import { EventoBorda, LoteEventos, Observacao, PoligonoXZ, PedidoSalvarZona, acoesSugeridas, epiNoCaso, estadoPresenca, foraDoPiso, horaLocal, segundosNormais, turnoDaHora, ultimosDiasUteis } from '../src/index.ts';
 
 const evento = {
   eventId: '0b8f6b52-6c0e-4a53-9d8e-0d6f3c3c7a11',
@@ -74,6 +74,23 @@ describe('gêmeo', () => {
     expect(foraDoPiso([{ x: 0, z: 0 }, { x: 6.01, z: 8 }, { x: 3, z: 3 }], { widthM: 6, lengthM: 8 })).toBe(false);
     expect(foraDoPiso([{ x: 0, z: 0 }, { x: 6.2, z: 8 }, { x: 3, z: 3 }], { widthM: 6, lengthM: 8 })).toBe(true);
   });
+});
+
+it('dias úteis pulam fim de semana e feriado, e o tempo normal de um dia é o dos turnos', () => {
+  expect(ultimosDiasUteis('2026-12-28', 3)).toEqual(['2026-12-23', '2026-12-24', '2026-12-28']);
+  expect(ultimosDiasUteis('2026-12-27', 1)).toEqual(['2026-12-24']);
+  expect([undefined, 'manha', 'tarde', 'fora'].map((t) => segundosNormais(t as 'manha') / 3600)).toEqual([12, 6, 6, 12]);
+});
+
+it('ações sugeridas: no máximo duas, pela tabela, sem pedir EPI que não faltou', () => {
+  const caso = (eventType: 'PPE_MISSING' | 'ZONE_INTRUSION', capacete: number, colete: number, hora = '17') => acoesSugeridas({
+    eventType, inicio: `2026-12-23T${hora}:00:00Z`,
+    epi: { helmet: epiNoCaso(capacete ? ['NOT_DETECTED'] : ['PRESENT']), vest: epiNoCaso(colete ? ['NOT_DETECTED'] : ['PRESENT']) },
+  }).map((a) => a.descricao);
+  expect(caso('ZONE_INTRUSION', 1, 0)).toEqual(['Refazer a marcação do piso', 'Conversar com a equipe da tarde']);
+  expect(caso('PPE_MISSING', 1, 0, '12')).toEqual(['Conferir se há capacete disponível no local', 'Conversar com a equipe da manhã']);
+  expect(caso('PPE_MISSING', 0, 1)[0]).toBe('Conferir se há colete disponível no local');
+  expect(caso('PPE_MISSING', 1, 1, '23')).toEqual(['Conferir se há capacete e colete disponíveis no local', 'Conversar com quem estava no local']);
 });
 
 it('turnos: 12h já é tarde, 18h já é fora, e a hora é a do site', () => {

@@ -1,5 +1,5 @@
 import type {
-  BaseCalor, FiltroPainel, ListaCasos, SituacaoCaso, Gemeo, Painel, Preferencias, MapaCalor, PedidoAtualizarZona, PedidoSalvarZona, Replay, VersaoZona, ZonaPlanta,
+  Ajustes, CasoDetalhe, HistoricoZona, PedidoResolverCaso, RespostaResolucao, BaseCalor, FiltroPainel, ListaCasos, SituacaoCaso, Gemeo, Painel, Preferencias, MapaCalor, PedidoAtualizarZona, PedidoSalvarZona, Replay, VersaoZona, ZonaPlanta,
   DispositivoSaude, EventoDetalhe, InteressadoDetalhe, InteressadoResumo, StatusInteresse, Evidencia, IncidenteDetalhe, IncidenteResumo, Indicadores, PaginaAuditoria, PaginaEventos, Planta,
   StatusIncidente, Usuario, UsuarioResumo,
 } from '@sst/contracts';
@@ -12,6 +12,9 @@ export const chaves = {
   sessao: ['sessao'] as const,
   painel: (f: FiltroPainel) => ['painel', f] as const,
   casos: (f: FiltroLista) => ['casos', f] as const,
+  caso: (id: string) => ['caso', id] as const,
+  historicoZona: (zona: string) => ['historico-zona', zona] as const,
+  ajustes: ['ajustes'] as const,
   preferencias: ['preferencias'] as const,
   dispositivos: ['dispositivos'] as const,
   planta: ['planta'] as const,
@@ -69,6 +72,26 @@ export const usePainel = (f: FiltroPainel) =>
   useQuery({ queryKey: chaves.painel(f), queryFn: () => api<Painel>(`/portal/painel${consulta(f)}`), placeholderData: keepPreviousData, refetchInterval: 60_000 });
 export const useCasos = (f: FiltroLista) =>
   useQuery({ queryKey: chaves.casos(f), queryFn: () => api<ListaCasos>(`/portal/casos${consulta({ ...f, limite: 500 })}`), placeholderData: keepPreviousData, refetchInterval: 60_000 });
+export const useCaso = (id: string) =>
+  useQuery({ queryKey: chaves.caso(id), queryFn: () => api<CasoDetalhe>(`/portal/casos/${id}`), retry: (n, e) => n < 2 && !(e instanceof ErroApi && e.status === 404) });
+export const useHistoricoZona = (zona: string) =>
+  useQuery({ queryKey: chaves.historicoZona(zona), queryFn: () => api<HistoricoZona>(`/portal/historico-zona${consulta({ zona })}`), staleTime: 60_000 });
+export const useAjustes = () => useQuery({ queryKey: chaves.ajustes, queryFn: () => api<Ajustes>('/portal/ajustes') });
+export function useResolverCaso() {
+  const invalidar = useInvalidarIncidentes();
+  return useMutation({
+    mutationFn: ({ id, pedido }: { id: string; pedido: PedidoResolverCaso }) => api<RespostaResolucao>(`/portal/casos/${id}/resolver`, { method: 'POST', json: pedido }),
+    // Sem esperar a releitura: a tela já segue para o próximo caso. No erro também relê, porque alguém pode ter resolvido antes.
+    onSettled: () => { void invalidar(); },
+  });
+}
+export function useDesfazer() {
+  const invalidar = useInvalidarIncidentes();
+  return useMutation({
+    mutationFn: (resolucaoId: string) => api<void>(`/portal/resolucoes/${resolucaoId}/desfazer`, { method: 'POST' }),
+    onSettled: () => { void invalidar(); },
+  });
+}
 export const usePreferencias = (ativo = true) =>
   useQuery({ queryKey: chaves.preferencias, queryFn: () => api<Preferencias>('/portal/preferencias'), staleTime: Infinity, enabled: ativo });
 export function useSalvarPreferencias() {
@@ -129,7 +152,7 @@ export const useIncidente = (id: string) => useQuery({ queryKey: chaves.incident
 
 function useInvalidarIncidentes() {
   const qc = useQueryClient();
-  return () => Promise.all(['incidentes', 'incidente', 'eventos', 'evento', 'painel', 'casos', 'caso'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(['incidentes', 'incidente', 'eventos', 'evento', 'painel', 'casos', 'caso', 'historico-zona'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
 }
 
 export function useCriarIncidente() {

@@ -59,6 +59,13 @@
   --color-ring: var(--color-texto);
 }
 
+/* Vem antes dos temas: com a mesma força no seletor, quem vem depois vence, e o claro ficava com controles escuros. */
+:root {
+  --radius: 2px;
+  color-scheme: dark;
+  accent-color: var(--color-texto);
+}
+
 /*
  * Temas do portal (D-85). O site não usa `data-tema` e fica com os tokens de cima.
  * No portal, o atributo vai no <html>; o cabeçalho e a cena 3D repetem "escuro" e não mudam com a escolha.
@@ -107,12 +114,6 @@
   font-family: var(--font-titulo);
   font-weight: var(--font-weight-titulo);
   letter-spacing: var(--tracking-titulo);
-}
-
-:root {
-  --radius: 2px;
-  color-scheme: dark;
-  accent-color: var(--color-texto);
 }
 
 @layer base {
