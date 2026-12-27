@@ -74,16 +74,21 @@ banco = Banco(
 
 # ------ INSTANCIA O MODELO DE DETCÇÃO (YOLO) ------ #
 base_dir = os.path.dirname(os.path.abspath(__file__))
-caminho_param = os.path.join(base_dir, 'modelos', 'ei_epis_detection_object_detection_tensorflow_lite_float32_model.11.ncnn.param')
-caminho_bin = os.path.join(base_dir, 'modelos', 'ei_epis_detection_object_detection_tensorflow_lite_float32_model.11.ncnn.bin')
+caminho_bin = os.path.join(base_dir, 'modelos', 'epis_yolo11s_320.ncnn.bin')
+caminho_param = os.path.join(base_dir, 'modelos', 'epis_yolo11s_320.ncnn.param')
 
-modelo_yolo = ModeloYoloNCNN(
-    caminho_param=caminho_param,
-    caminho_bin=caminho_bin,
-    confianca=0.4,
-    limiar_nms=0.45,
-    num_threads=3
-)
+try:
+    modelo_yolo = ModeloYoloNCNN(
+        caminho_bin=caminho_bin,
+        caminho_param=caminho_param,
+        classes=("person", "helmet", "vest"),
+        tamanho_entrada=320,
+        confianca=0.62,
+        limiar_nms=0.45,
+        num_threads=3
+    )
+except RuntimeError as erro:
+    print("[ERRO]: ", erro)
 
 # ------ INSTANCIA O MOTOR DE DETECÇÃO ------ #
 deteccao = Deteccao(
@@ -104,7 +109,8 @@ deteccao = Deteccao(
 )
 
 # ------ INSTANCIA O MODELO LLM ------ #
-PROMPT_BASE = "You are a generic AI Chatbot Assistant. Always be concise and reply always with the minimum words needed."
+PROMPT_BASE = "Você é um agente genérico de chat bot. Sempre seja conciso e sempre responda com o mínimo de palavras possíveis."
+
 llm = LargeLanguageModel(
     max_tokens=2048, 
     system_prompt=PROMPT_BASE,
