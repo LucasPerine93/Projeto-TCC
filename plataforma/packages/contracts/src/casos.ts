@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { InstanteUtc, ZoneId, type EpiAssessment, type EstadosEpi } from './comum.ts';
 import type { EventType } from './evento.ts';
+import { PERIODOS_PAINEL } from './painel.ts';
 import { MotivoRevisao, Periodo, TipoAcao } from './portal.ts';
 import { IDS_TURNO, type Turno } from './turnos.ts';
 import type { CodigoEpi } from './zona.ts';
@@ -14,6 +15,8 @@ export const MAX_REGISTROS_CASO = 500;
 export type SituacaoCaso = 'REVISAR' | 'TRATATIVA' | 'REGISTRADO' | 'DETECCAO_ERRADA';
 /** Resumo de um EPI no caso inteiro: basta um registro sem ele para o caso ser "sem". */
 export type EstadoEpiCaso = 'SEM' | 'SEM_VERIFICACAO' | 'COM' | 'NAO_EXIGIDO';
+/** Em quantos registros o EPI faltou ou não deu para ver, entre os que o exigiam. Sem isso, a tabela e o quadro de um registro parecem discordar. */
+export type EpiNoCaso = { estado: EstadoEpiCaso; exigido: number; faltou: number; semVerificacao: number };
 
 export type RegistroCaso = {
   eventId: string;
@@ -43,7 +46,7 @@ export type CasoResumo = {
   semFim: number;
   /** Soma do tempo de cada registro com fim. É menor que a duração quando a pessoa entra e sai. */
   tempoSomadoS: number;
-  epi: { helmet: EstadoEpiCaso; vest: EstadoEpiCaso };
+  epi: { helmet: EpiNoCaso; vest: EpiNoCaso };
   /** O registro que representa o caso na miniatura: o que tem mais EPI faltando; no empate, o primeiro. */
   quadro: Pick<RegistroCaso, 'eventId' | 'position' | 'ppe' | 'requiredEpi'>;
   situacao: SituacaoCaso;
@@ -52,9 +55,11 @@ export type CasoResumo = {
 };
 /** `rastros` não é o número de pessoas: a mesma pessoa pode ter vários rastros. */
 export type CasoDetalhe = CasoResumo & { registrosLista: RegistroCaso[]; rastros: number };
-export type ListaCasos = { total: number; paraRevisar: number; itens: CasoResumo[] };
+export type ListaCasos = { periodo: { de: string; ate: string }; total: number; paraRevisar: number; itens: CasoResumo[] };
 
 export const FiltroCasos = Periodo.extend({
+  /** Os mesmos períodos do Painel, calculados no servidor. Quando vem, `de` e `ate` são ignorados. */
+  periodo: z.enum(PERIODOS_PAINEL).optional(),
   zona: ZoneId.optional(),
   turno: z.enum(IDS_TURNO as [Turno, ...Turno[]]).optional(),
   situacao: z.enum(['REVISAR', 'TRATATIVA', 'REGISTRADO', 'DETECCAO_ERRADA']).optional(),
@@ -77,5 +82,9 @@ export type RespostaResolucao = { resolucaoId: string; incidentId: string | null
 /** Detalhe do 409 CASE_ALREADY_RESOLVED: é o aviso que a segunda pessoa recebe. */
 export type CasoJaResolvido = { por: string | null; em: string | null; situacao: SituacaoCaso };
 
-export const estadoEpiCaso = (estados: readonly EpiAssessment[]): EstadoEpiCaso =>
-  estados.length === 0 ? 'NAO_EXIGIDO' : estados.includes('NOT_DETECTED') ? 'SEM' : estados.includes('UNKNOWN') ? 'SEM_VERIFICACAO' : 'COM';
+/** `estados`: um por registro em que a zona exigia o EPI. */
+export function epiNoCaso(estados: readonly EpiAssessment[]): EpiNoCaso {
+  const contar = (e: EpiAssessment) => estados.filter((x) => x === e).length;
+  const [faltou, semVerificacao] = [contar('NOT_DETECTED'), contar('UNKNOWN')];
+  return { estado: !estados.length ? 'NAO_EXIGIDO' : faltou ? 'SEM' : semVerificacao ? 'SEM_VERIFICACAO' : 'COM', exigido: estados.length, faltou, semVerificacao };
+}

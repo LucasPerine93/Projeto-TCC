@@ -33,7 +33,7 @@ export function useCanalTempoReal(ativo: boolean) {
     const atualizarPainel = () => {
       espera ??= setTimeout(() => {
         espera = undefined;
-        void qc.invalidateQueries({ queryKey: ['painel'] });
+        for (const chave of ['painel', 'casos', 'caso']) void qc.invalidateQueries({ queryKey: [chave] });
       }, 3000);
     };
     const fonte = new EventSource('/api/v1/portal/tempo-real');

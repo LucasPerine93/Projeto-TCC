@@ -1,14 +1,17 @@
 import type {
-  BaseCalor, FiltroPainel, Gemeo, Painel, Preferencias, MapaCalor, PedidoAtualizarZona, PedidoSalvarZona, Replay, VersaoZona, ZonaPlanta,
+  BaseCalor, FiltroPainel, ListaCasos, SituacaoCaso, Gemeo, Painel, Preferencias, MapaCalor, PedidoAtualizarZona, PedidoSalvarZona, Replay, VersaoZona, ZonaPlanta,
   DispositivoSaude, EventoDetalhe, InteressadoDetalhe, InteressadoResumo, StatusInteresse, Evidencia, IncidenteDetalhe, IncidenteResumo, Indicadores, PaginaAuditoria, PaginaEventos, Planta,
   StatusIncidente, Usuario, UsuarioResumo,
 } from '@sst/contracts';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, consulta, ErroApi } from './cliente.ts';
 
+export type FiltroLista = Pick<FiltroPainel, 'periodo' | 'turno' | 'zona'> & { situacao?: SituacaoCaso | undefined };
+
 export const chaves = {
   sessao: ['sessao'] as const,
   painel: (f: FiltroPainel) => ['painel', f] as const,
+  casos: (f: FiltroLista) => ['casos', f] as const,
   preferencias: ['preferencias'] as const,
   dispositivos: ['dispositivos'] as const,
   planta: ['planta'] as const,
@@ -64,6 +67,8 @@ export function useSair() {
 
 export const usePainel = (f: FiltroPainel) =>
   useQuery({ queryKey: chaves.painel(f), queryFn: () => api<Painel>(`/portal/painel${consulta(f)}`), placeholderData: keepPreviousData, refetchInterval: 60_000 });
+export const useCasos = (f: FiltroLista) =>
+  useQuery({ queryKey: chaves.casos(f), queryFn: () => api<ListaCasos>(`/portal/casos${consulta({ ...f, limite: 500 })}`), placeholderData: keepPreviousData, refetchInterval: 60_000 });
 export const usePreferencias = (ativo = true) =>
   useQuery({ queryKey: chaves.preferencias, queryFn: () => api<Preferencias>('/portal/preferencias'), staleTime: Infinity, enabled: ativo });
 export function useSalvarPreferencias() {
@@ -124,7 +129,7 @@ export const useIncidente = (id: string) => useQuery({ queryKey: chaves.incident
 
 function useInvalidarIncidentes() {
   const qc = useQueryClient();
-  return () => Promise.all(['incidentes', 'incidente', 'eventos', 'evento', 'painel'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(['incidentes', 'incidente', 'eventos', 'evento', 'painel', 'casos', 'caso'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
 }
 
 export function useCriarIncidente() {

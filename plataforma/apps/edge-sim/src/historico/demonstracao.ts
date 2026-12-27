@@ -28,12 +28,14 @@ export const CENARIO = {
   revisadosAte: '2026-12-23T14:00:00-03:00',
   metaRiscoMin: 120,
   metaDesde: '2026-10-26T09:00:00-03:00',
+  /** Nomes fictícios e curtos para as contas do cenário. São os mesmos usuários e senhas de demonstração. */
+  nomes: { tecnico: 'Ana (demo)', admin: 'Bruno (demo)' },
   tratativas: [
-    { zona: 'Z03', dia: '2026-12-08', acao: 'Fita no piso', tipo: 'OTHER', prazo: '2026-12-11', fechada: '2026-12-10T11:30:00-03:00' },
-    { zona: 'Z03', dia: '2026-12-17', acao: 'Aviso na entrada da máquina', tipo: 'OTHER', prazo: '2026-12-22', fechada: null },
-    { zona: 'Z01', dia: '2026-12-21', acao: 'Trocar coletes rasgados', tipo: 'MAINTENANCE', prazo: '2026-12-28', fechada: null },
-    { zona: 'Z02', dia: '2026-12-22', acao: 'Mudar a câmera de altura', tipo: 'MAINTENANCE', prazo: '2026-12-30', fechada: null },
-  ] satisfies { zona: string; dia: string; acao: string; tipo: TipoAcao; prazo: string; fechada: string | null }[],
+    { zona: 'Z03', dia: '2026-12-08', acao: 'Fita no piso', tipo: 'OTHER', prazo: '2026-12-11', fechada: '2026-12-10T11:30:00-03:00', dono: 'tecnico' },
+    { zona: 'Z03', dia: '2026-12-17', acao: 'Aviso na entrada da máquina', tipo: 'OTHER', prazo: '2026-12-22', fechada: null, dono: 'admin' },
+    { zona: 'Z01', dia: '2026-12-21', acao: 'Trocar coletes rasgados', tipo: 'MAINTENANCE', prazo: '2026-12-28', fechada: null, dono: 'tecnico' },
+    { zona: 'Z02', dia: '2026-12-22', acao: 'Mudar a câmera de altura', tipo: 'MAINTENANCE', prazo: '2026-12-30', fechada: null, dono: 'admin' },
+  ] satisfies { zona: string; dia: string; acao: string; tipo: TipoAcao; prazo: string; fechada: string | null; dono: 'tecnico' | 'admin' }[],
 } as const;
 
 export const AGORA_CENARIO = new Date(CENARIO.agora);
@@ -72,6 +74,8 @@ export async function gravarDemonstracao(banco: Banco, deviceId: string) {
   const [tecnico, admin] = await Promise.all([
     banco.user.findFirstOrThrow({ where: { role: 'TECNICO_SST' } }), banco.user.findFirstOrThrow({ where: { role: 'ADMIN' } }),
   ]);
+  const dono = { tecnico, admin };
+  for (const papel of ['tecnico', 'admin'] as const) await banco.user.update({ where: { id: dono[papel].id }, data: { name: CENARIO.nomes[papel] } });
   await banco.settingChange.create({ data: { key: 'metaRiscoMin', value: CENARIO.metaRiscoMin, createdAt: new Date(CENARIO.metaDesde), changedById: admin.id } });
 
   const casos = agruparRegistros(await lerRegistros(banco, r.de, r.ate), AJUSTES.agruparMin.padrao);
@@ -88,8 +92,8 @@ export async function gravarDemonstracao(banco: Banco, deviceId: string) {
     const zona = await banco.zone.findUniqueOrThrow({ where: { id: t.zona }, select: { severity: true } });
     const i = await banco.incident.create({
       data: {
-        firstEventId: caso[0]!.eventId, title: t.acao, severity: zona.severity, openedAt: abertaEm, dueAt, assignedToId: tecnico.id, status: fechada ? 'CLOSED' : 'IN_PROGRESS', closedAt: fechada,
-        actions: { create: { kind: t.tipo, description: t.acao, ownerId: tecnico.id, dueAt, createdAt: abertaEm, status: fechada ? 'DONE' : 'PENDING', completedAt: fechada } },
+        firstEventId: caso[0]!.eventId, title: t.acao, severity: zona.severity, openedAt: abertaEm, dueAt, assignedToId: dono[t.dono].id, status: fechada ? 'CLOSED' : 'IN_PROGRESS', closedAt: fechada,
+        actions: { create: { kind: t.tipo, description: t.acao, ownerId: dono[t.dono].id, dueAt, createdAt: abertaEm, status: fechada ? 'DONE' : 'PENDING', completedAt: fechada } },
       },
     });
     await prender(banco, [{ ids: caso.map((x) => x.eventId), em: abertaEm }], 'TREATED', tecnico.id, i.id);

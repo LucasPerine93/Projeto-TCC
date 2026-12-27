@@ -3,12 +3,19 @@ import type { CasoResumo } from './casos.ts';
 import { ZoneId } from './comum.ts';
 import type { MapaCalor } from './gemeo.ts';
 import type { UsuarioResumo } from './portal.ts';
-import { IDS_TURNO, type Turno } from './turnos.ts';
+import { horaLocal, IDS_TURNO, inicioDoDia, somarDias, type Turno } from './turnos.ts';
 
 // Painel (D-82): um pedido só, com todos os números da tela calculados no mesmo instante e com os mesmos filtros.
 
 export const PERIODOS_PAINEL = ['hoje', 'ontem', '7d', '30d'] as const;
 export type PeriodoPainel = (typeof PERIODOS_PAINEL)[number];
+/** Dias inteiros no fuso do site, até agora. "Ontem" é o dia fechado. */
+export function intervaloDoPeriodo(periodo: PeriodoPainel, agora: Date) {
+  const hoje = horaLocal(agora).dia;
+  const dias = { hoje: 1, ontem: 1, '7d': 7, '30d': 30 }[periodo];
+  const ultimoDia = periodo === 'ontem' ? somarDias(hoje, -1) : hoje;
+  return { dias, ultimoDia, de: new Date(inicioDoDia(somarDias(ultimoDia, 1 - dias))), ate: periodo === 'ontem' ? new Date(inicioDoDia(hoje)) : agora };
+}
 export const COMPARACOES = ['semana', 'ontem', 'media30'] as const;
 export type Comparacao = (typeof COMPARACOES)[number];
 export const FiltroPainel = z.object({

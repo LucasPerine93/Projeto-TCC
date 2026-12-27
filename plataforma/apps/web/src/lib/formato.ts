@@ -31,12 +31,14 @@ export const duracao = (min: number | null) => {
   if (min < 1440) return `${numero(min / 60, 1)} h`;
   return `${numero(min / 1440, 1)} dias`;
 };
+/** Espaço que não quebra linha: "3 h 19 min" fica inteiro em qualquer largura. */
+const junto = (t: string) => t.replaceAll(' ', '\u00a0');
 /** Duração em palavras, a partir de segundos: "1 h 12 min", "19 min", "menos de 1 min". */
 export function tempo(s: number) {
-  if (s > 0 && s < 60) return 'menos de 1 min';
+  if (s > 0 && s < 60) return junto('menos de 1 min');
   const min = Math.round(s / 60);
-  if (min < 60) return `${min} min`;
-  return min % 60 ? `${numero(Math.floor(min / 60))} h ${min % 60} min` : `${numero(min / 60)} h`;
+  if (min < 60) return junto(`${min} min`);
+  return junto(min % 60 ? `${numero(Math.floor(min / 60))} h ${min % 60} min` : `${numero(min / 60)} h`);
 }
 const fmtHoraMin = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' });
 const fmtDiaMes = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: '2-digit', month: '2-digit' });

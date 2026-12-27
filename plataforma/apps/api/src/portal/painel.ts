@@ -1,5 +1,5 @@
 import {
-  diaDeOperacao, FiltroPainel, horaLocal, inicioDoDia, MINIMO_DIAS_MEDIA, MINIMO_OBSERVADO, PAPEIS_TRATATIVA, somarDias,
+  diaDeOperacao, FiltroPainel, horaLocal, inicioDoDia, intervaloDoPeriodo, MINIMO_DIAS_MEDIA, MINIMO_OBSERVADO, PAPEIS_TRATATIVA, somarDias,
   turnoDaHora, type MedidaRisco, type Painel, type TempoEmRisco, type TratativaPainel,
 } from '@sst/contracts';
 import { Router } from 'express';
@@ -71,12 +71,8 @@ async function ladoMedia(banco: Banco, dia: string, corteMs: number | null, atua
 }
 
 export async function calcularPainel(banco: Banco, f: ReturnType<typeof FiltroPainel.parse>, trata: boolean, agora = new Date()): Promise<Painel> {
-  const hoje = horaLocal(agora).dia;
   const filtro: FiltroLeitura = { zona: f.zona, turno: f.turno };
-  const dias = { hoje: 1, ontem: 1, '7d': 7, '30d': 30 }[f.periodo];
-  const ultimoDia = f.periodo === 'ontem' ? somarDias(hoje, -1) : hoje;
-  const de = new Date(inicioDoDia(somarDias(ultimoDia, 1 - dias)));
-  const ate = f.periodo === 'ontem' ? new Date(inicioDoDia(hoje)) : agora;
+  const { dias, ultimoDia, de, ate } = intervaloDoPeriodo(f.periodo, agora);
 
   const [t, { casos, ocorrencias }, mapa, meta, aviso, abertas] = await Promise.all([
     calcularTempoEmRisco(banco, de, ate, filtro),

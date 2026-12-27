@@ -1,5 +1,5 @@
 import {
-  DURACAO_MAX_CASO_MIN, estadoEpiCaso, FiltroCasos, horaLocal, inicioDoDia, PAPEIS_TRATATIVA, PedidoResolverCaso, ROTULO_TIPO, somarDias, TIPOS_OCORRENCIA, turnoDaHora,
+  DURACAO_MAX_CASO_MIN, epiNoCaso, FiltroCasos, horaLocal, inicioDoDia, intervaloDoPeriodo, PAPEIS_TRATATIVA, PedidoResolverCaso, ROTULO_TIPO, somarDias, TIPOS_OCORRENCIA, turnoDaHora,
   type CasoDetalhe, type CasoJaResolvido, type CasoResumo, type CodigoEpi, type EpiAssessment, type ListaCasos, type MotivoRevisao, type RegistroCaso,
   type RespostaResolucao, type SituacaoCaso, type Turno,
 } from '@sst/contracts';
@@ -126,7 +126,7 @@ async function detalhar(banco: Banco, grupos: readonly Registro[][]): Promise<De
     const fimMs = semFim ? null : Math.max(...lista.map((r) => Date.parse(r.fim!)));
     const inicioMs = primeiro.capturedAt.getTime();
     const resolucao = primeiro.resolutionId ? resolucaoDe.get(primeiro.resolutionId)! : null;
-    const epi = (codigo: CodigoEpi, campo: 'helmet' | 'vest') => estadoEpiCaso(lista.filter((r) => r.requiredEpi.includes(codigo)).map((r) => r.ppe[campo]));
+    const epi = (codigo: CodigoEpi, campo: 'helmet' | 'vest') => epiNoCaso(lista.filter((r) => r.requiredEpi.includes(codigo)).map((r) => r.ppe[campo]));
     return {
       id: primeiro.eventId, eventType: primeiro.eventType, deviceId: primeiro.deviceId, simulado: simulado.get(primeiro.deviceId) ?? false,
       zone: primeiro.zoneId ? { id: primeiro.zoneId, name: nomeZona.get(primeiro.zoneId) ?? primeiro.zoneId } : null,
@@ -187,9 +187,10 @@ export function rotasCasos(banco: Banco, barramento: Barramento) {
 
   r.get('/casos', async (req, res) => {
     const f = validar(FiltroCasos, req.query);
-    const { de, ate } = lerPeriodo(req.query);
+    const { de, ate } = f.periodo ? intervaloDoPeriodo(f.periodo, new Date()) : lerPeriodo(req.query);
     const { casos } = await lerCasos(banco, de, ate, f);
     const lista: ListaCasos = {
+      periodo: { de: de.toISOString(), ate: ate.toISOString() },
       total: casos.length, paraRevisar: casos.filter((c) => c.situacao === 'REVISAR').length,
       itens: casos.filter((c) => !f.situacao || c.situacao === f.situacao).slice(0, f.limite),
     };

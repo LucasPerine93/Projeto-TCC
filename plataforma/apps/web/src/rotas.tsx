@@ -27,6 +27,7 @@ export const roteador = createBrowserRouter([
     children: [
       { index: true, lazy: tela(() => import('./portal/painel/Painel.tsx'), 'Painel') },
       { path: 'ocorrencias', lazy: tela(() => import('./portal/Eventos.tsx'), 'Eventos') },
+      { path: 'ocorrencias/casos', lazy: tela(() => import('./portal/Casos.tsx'), 'Casos') },
       { path: 'ocorrencias/:id', lazy: tela(() => import('./portal/Evento.tsx'), 'Evento') },
       { path: 'tratativas', lazy: tela(() => import('./portal/Incidentes.tsx'), 'Incidentes') },
       { path: 'tratativas/:id', lazy: tela(() => import('./portal/Incidente.tsx'), 'Incidente') },

@@ -77,14 +77,14 @@ describe('GET /portal/casos', () => {
     const { total, paraRevisar, itens } = await listar(a);
     expect([total, paraRevisar]).toEqual([2, 2]);
     expect(itens.map((c) => [c.zone!.id, c.registros])).toEqual([['Z03', 2], ['Z02', 2]]);
-    expect(itens[0]).toMatchObject({ duracaoS: 300, tempoSomadoS: 180, semFim: 0, epi: { helmet: 'SEM', vest: 'SEM_VERIFICACAO' }, quadro: { eventId: doMeio }, situacao: 'REVISAR', simulado: true });
+    expect(itens[0]).toMatchObject({ duracaoS: 300, tempoSomadoS: 180, semFim: 0, epi: { helmet: { estado: 'SEM', exigido: 2, faltou: 1, semVerificacao: 0 }, vest: { estado: 'SEM_VERIFICACAO', faltou: 0, semVerificacao: 1 } }, quadro: { eventId: doMeio }, situacao: 'REVISAR', simulado: true });
     const detalhe = await abrir(a, doMeio);
     expect(detalhe).toMatchObject({ id: itens[0]!.id, registros: 2, rastros: 2 });
   });
 
   it('EPI que a zona não exige aparece como não exigido', async () => {
     await ocorrencia('10:00', { eventType: 'PPE_MISSING', zoneId: 'Z01', helmet: 'NOT_DETECTED', vest: 'NOT_DETECTED' });
-    expect((await listar(await entrar())).itens[0]!.epi).toEqual({ helmet: 'NAO_EXIGIDO', vest: 'SEM' });
+    expect((await listar(await entrar())).itens[0]!.epi).toMatchObject({ helmet: { estado: 'NAO_EXIGIDO', exigido: 0 }, vest: { estado: 'SEM', exigido: 1, faltou: 1 } });
   });
 
   it('registro sem fim não ganha duração inventada', async () => {

@@ -1,7 +1,7 @@
 import { ROTULO_EPI, ROTULO_TIPO, type EpiAssessment, type EventoResumo, type EventType } from '@sst/contracts';
 import { RefreshCw, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { mensagemErro } from '@/api/cliente.ts';
 import { useDispositivos, useEventos, usePlanta, useSessao, type FiltrosEventos } from '@/api/consultas.ts';
 import { useTempoReal } from '@/api/tempo-real.ts';
@@ -101,7 +101,9 @@ export function Eventos() {
 
   return (
     <>
-      <CabecalhoPagina titulo="Ocorrências" descricao="Eventos confirmados pela placa, do mais recente para o mais antigo. Clique em um evento para ver onde e como ele foi observado." />
+      <CabecalhoPagina titulo="Ocorrências" descricao="Eventos confirmados pela placa, do mais recente para o mais antigo. Clique em um evento para ver onde e como ele foi observado.">
+        <Link to="/app/ocorrencias/casos" className="text-[13px] underline hover:text-risco-texto">Ver por caso</Link>
+      </CabecalhoPagina>
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Filtro id="f-periodo" rotulo="Período" valor={periodo} aoMudar={mudarPeriodo}
