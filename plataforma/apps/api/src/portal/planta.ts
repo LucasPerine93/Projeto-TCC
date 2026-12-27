@@ -1,4 +1,4 @@
-import type { CodigoEpi, Planta, PoseCamera, ZonaPlanta } from '@sst/contracts';
+import type { CalibracaoPlanta, CodigoEpi, Planta, PoseCamera, ZonaPlanta } from '@sst/contracts';
 import type { Banco } from '../banco.ts';
 import type { Prisma } from '../gerado/prisma/client.ts';
 
@@ -32,5 +32,11 @@ export async function lerPlanta(banco: Cliente): Promise<Planta> {
     piso: { widthM: area.widthM, lengthM: area.lengthM },
     zonas,
     camera: pose && calibracao ? { ...pose, aspect: calibracao.imageWidth / calibracao.imageHeight } : null,
+    calibracao: calibracao && {
+      imagem: { w: calibracao.imageWidth, h: calibracao.imageHeight },
+      pontosImagem: calibracao.imagePoints as CalibracaoPlanta['pontosImagem'],
+      // Os pontos são marcados nos cantos do piso, na mesma ordem: fundo esquerdo, fundo direito, frente direita, frente esquerda.
+      pontosPiso: [{ x: 0, z: 0 }, { x: calibracao.widthM, z: 0 }, { x: calibracao.widthM, z: calibracao.lengthM }, { x: 0, z: calibracao.lengthM }],
+    },
   };
 }

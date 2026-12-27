@@ -8,41 +8,6 @@ import { idCurto, numero, relativo } from '@/lib/formato.ts';
 import { Checkbox } from '@/ui/checkbox.tsx';
 import { Coordenada, EstadoEpi, Instante, SeloOrigem, TipoEvento } from '@/ui/marcas.tsx';
 
-/** Linha de saúde da placa: está viva? Quanto falta enviar? */
-export function DispositivoLinha({ d }: { d: DispositivoSaude }) {
-  const m = d.ultimaMetrica;
-  const medida = (rotulo: string, valor: ReactNode) => (
-    <div className="min-w-0">
-      <dt className="text-xs text-texto-secundario">{rotulo}</dt>
-      <dd className="num mt-0.5 text-sm">{valor}</dd>
-    </div>
-  );
-  return (
-    <div className="flex flex-col gap-4 px-4 py-4 min-[1100px]:flex-row min-[1100px]:items-center min-[1100px]:gap-8">
-      <div className="flex min-w-[240px] items-center gap-3">
-        {d.online ? <Wifi aria-hidden className="size-5" strokeWidth={1.5} /> : <WifiOff aria-hidden className="size-5 text-texto-secundario" strokeWidth={1.5} />}
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 font-medium">
-            {d.name} {d.simulado && <SeloOrigem />}
-          </p>
-          <p className="text-[0.8125rem] text-texto-secundario">
-            <span className={cn('font-medium', d.online ? 'text-texto' : 'text-texto-secundario')}>{d.online ? 'Em linha' : 'Sem sinal'}</span>
-            {d.lastSeenAt ? ` · último contato ${relativo(d.lastSeenAt)}` : ' · nunca se conectou'}
-          </p>
-        </div>
-      </div>
-      <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 min-[1100px]:grid-cols-6">
-        {medida('Fila da Outbox', m ? `${numero(m.outboxPending)} ${m.outboxPending === 1 ? 'evento' : 'eventos'}` : '—')}
-        {medida('Temperatura', m?.tempC != null ? `${numero(m.tempC, 1)} °C` : '—')}
-        {medida('Quadros por segundo', m?.fps != null ? numero(m.fps, 1) : '—')}
-        {medida('CPU', m ? `${numero(m.cpuPct, 0)}%` : '—')}
-        {medida('Modelo', <span className="dado">{d.modelVersion ?? '—'}</span>)}
-        {medida('Identificador', <span className="dado">{d.id}</span>)}
-      </dl>
-    </div>
-  );
-}
-
 /**
  * Planta 2D do piso com as zonas e o ponto do evento. Mesmo eixo da cena 3D: X = largura, Z = comprimento,
  * origem no primeiro ponto de calibração.
@@ -107,7 +72,7 @@ export function TabelaEventos({ eventos, rotulo, selecionados, aoSelecionar, sem
               <Checkbox className="mt-1" checked={marcado} disabled={!!e.incidentId} onCheckedChange={(v) => aoSelecionar!(e.eventId, v === true)}
                 aria-label={e.incidentId ? 'Evento já vinculado a um incidente' : `Selecionar evento de ${relativo(e.capturedAt)}`} />
             )}
-            <Link to={`/app/eventos/${e.eventId}`} aria-label={`Abrir evento ${idCurto(e.eventId)}`} className="min-w-0 flex-1 text-sm">
+            <Link to={`/app/ocorrencias/${e.eventId}`} aria-label={`Abrir evento ${idCurto(e.eventId)}`} className="min-w-0 flex-1 text-sm">
               <span className="flex items-center justify-between gap-3">
                 <TipoEvento tipo={e.eventType} className={cn(e.eventType === 'EVENT_RESOLVED' && 'text-texto-secundario')} />
                 <Instante iso={e.capturedAt} />
@@ -149,7 +114,7 @@ export function TabelaEventos({ eventos, rotulo, selecionados, aoSelecionar, sem
                 data-selecionada={marcado ? '' : undefined}
                 onClick={(ev) => {
                   if ((ev.target as HTMLElement).closest('a,button,[role=checkbox]')) return;
-                  navegar(`/app/eventos/${e.eventId}`);
+                  navegar(`/app/ocorrencias/${e.eventId}`);
                 }}
               >
                 {selecionavel && (
@@ -163,7 +128,7 @@ export function TabelaEventos({ eventos, rotulo, selecionados, aoSelecionar, sem
                   </td>
                 )}
                 <td className="principal" data-rotulo="Instante">
-                  <Link to={`/app/eventos/${e.eventId}`} className="hover:underline" aria-label={`Abrir evento ${idCurto(e.eventId)}`}>
+                  <Link to={`/app/ocorrencias/${e.eventId}`} className="hover:underline" aria-label={`Abrir evento ${idCurto(e.eventId)}`}>
                     <Instante iso={e.capturedAt} />
                   </Link>
                 </td>
@@ -179,7 +144,7 @@ export function TabelaEventos({ eventos, rotulo, selecionados, aoSelecionar, sem
                 {!semIncidente && (
                   <td data-rotulo="Tratativa" className="text-[0.8125rem]">
                     {e.incidentId ? (
-                      <Link to={`/app/incidentes/${e.incidentId}`} className="inline-flex items-center gap-1 whitespace-nowrap hover:underline">
+                      <Link to={`/app/tratativas/${e.incidentId}`} className="inline-flex items-center gap-1 whitespace-nowrap hover:underline">
                         <Link2 aria-hidden className="size-3.5" strokeWidth={1.5} /> Incidente
                       </Link>
                     ) : e.review ? (
@@ -196,16 +161,5 @@ export function TabelaEventos({ eventos, rotulo, selecionados, aoSelecionar, sem
       </table>
     </div>
     </>
-  );
-}
-
-/** Medida com a base ao lado: "todo número mostra de onde veio". */
-export function Medida({ rotulo, valor, base, destaque, para }: { rotulo: ReactNode; valor: ReactNode; base?: ReactNode; destaque?: boolean; para?: string }) {
-  return (
-    <div className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 px-4 py-3', para && 'relative transition-colors hover:bg-elevada')}>
-      <dt className="text-sm">{para ? <Link to={para} className="after:absolute after:inset-0">{rotulo}</Link> : rotulo}</dt>
-      <dd className={cn('num text-right text-texto', destaque ? 'text-[1.5rem] leading-none font-medium' : 'text-[0.9375rem]')}>{valor}</dd>
-      {base && <dd className="col-span-2 text-xs text-texto-secundario">{base}</dd>}
-    </div>
   );
 }

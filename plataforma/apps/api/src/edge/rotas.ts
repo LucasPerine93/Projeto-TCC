@@ -9,7 +9,7 @@ import { ErroHttp } from '../erros.ts';
 import type { Barramento } from '../tempo-real/barramento.ts';
 import { validar } from '../validar.ts';
 import { INCLUIR_RESUMO, resumoEvento } from '../portal/projecao.ts';
-import { saudeDispositivo } from '../portal/visao-geral.ts';
+import { saudeDispositivo } from '../portal/dispositivos.ts';
 import { autenticarDispositivo, conferirDeviceId } from './autenticacao.ts';
 import { ingerirLote } from './ingestao.ts';
 import { configDaPlaca, linhaObservacao } from './linhas.ts';

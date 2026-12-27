@@ -129,7 +129,7 @@ describe('autorização por papel', () => {
     ['OPERADOR', '/api/v1/portal/auditoria', 403],
     ['TECNICO', '/api/v1/portal/auditoria', 403],
     ['ADMIN', '/api/v1/portal/auditoria', 200],
-    ['OPERADOR', '/api/v1/portal/visao-geral', 200],
+    ['OPERADOR', '/api/v1/portal/painel', 200],
     ['OPERADOR', '/api/v1/portal/indicadores', 200],
   ] as const)('%s em %s → %i', async (papel, url, status) => {
     await (await entrar(papel)).get(url).expect(status);
@@ -357,13 +357,10 @@ describe('tempo real', () => {
   });
 });
 
-describe('visão geral', () => {
-  it('ocorrências recentes não incluem encerramentos', async () => {
-    const id = await criarEvento();
-    await criarEvento({ eventType: 'EVENT_RESOLVED', relatedEventId: id });
-    const v = (await (await entrar('OPERADOR')).get('/api/v1/portal/visao-geral').expect(200)).body;
-    expect(v.recentes.map((e: EventoResumo) => e.eventType)).toEqual(['PPE_MISSING']);
-    expect(v.dispositivos).toMatchObject([{ id: DISPOSITIVO, simulado: true }]);
+describe('dispositivos', () => {
+  it('todos os papéis veem a saúde da placa', async () => {
+    const d = (await (await entrar('OPERADOR')).get('/api/v1/portal/dispositivos').expect(200)).body;
+    expect(d).toMatchObject([{ id: DISPOSITIVO, simulado: true }]);
   });
 });
 
@@ -374,6 +371,8 @@ describe('planta', () => {
     expect(p.zonas.map((z: { id: string }) => z.id)).toEqual(['Z01', 'Z02', 'Z03']);
     expect(p.zonas[2]).toMatchObject({ restricted: true, severity: 'HIGH' });
     expect(p.zonas[0].polygonXZ.length).toBeGreaterThanOrEqual(3);
+    expect(p.calibracao).toMatchObject({ imagem: { w: 640, h: 480 } });
+    expect([p.calibracao.pontosImagem.length, p.calibracao.pontosPiso.length]).toEqual([4, 4]);
   });
 });
 

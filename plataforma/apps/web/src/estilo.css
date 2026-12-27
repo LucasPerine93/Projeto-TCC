@@ -19,6 +19,11 @@
   --color-risco: #d9473f;
   --color-risco-texto: #e5645c;
   --color-desconhecido: #8e9599;
+  --color-parcial-texto: #f0b53c;
+  --color-campo: #0e1011; /* fundo de botão, seletor e campo de texto */
+  --color-barra: #a6acae; /* barra de gráfico */
+  --color-fraca: #3f474a; /* barra de fundo e controle discreto */
+  --color-menu: #b4babc; /* item inativo do menu, sempre sobre fundo escuro */
 
   --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
   /* Títulos: a mesma Hanken Grotesk da marca, separada do texto corrido por tamanho, peso e espaço (DESIGN.md). */
@@ -30,8 +35,10 @@
   --radius-sm: 2px;
   --radius-md: 4px;
   --ease-interface: cubic-bezier(0.2, 0, 0, 1);
+}
 
-  /* Nomes que os componentes do shadcn esperam, apontando para os mesmos tokens. */
+/* Nomes que os componentes do shadcn esperam, apontando para os mesmos tokens. `inline`: seguem o tema de onde estão. */
+@theme inline {
   --color-background: var(--color-grafite);
   --color-foreground: var(--color-texto);
   --color-card: var(--color-superficie);
@@ -50,6 +57,49 @@
   --color-border: var(--color-linha);
   --color-input: var(--color-borda-controle);
   --color-ring: var(--color-texto);
+}
+
+/*
+ * Temas do portal (D-85). O site não usa `data-tema` e fica com os tokens de cima.
+ * No portal, o atributo vai no <html>; o cabeçalho e a cena 3D repetem "escuro" e não mudam com a escolha.
+ */
+[data-tema="claro"] {
+  --color-grafite: #f1f3f3;
+  --color-superficie: #ffffff;
+  --color-elevada: #e6eaea;
+  --color-linha: #d3d8d9;
+  --color-borda-controle: #7b8487;
+  --color-texto: #16191b;
+  --color-texto-secundario: #555d60;
+  --color-conforme: #2c7d4f;
+  --color-parcial: #d08a00;
+  --color-parcial-texto: #805300;
+  --color-risco: #c0372e;
+  --color-risco-texto: #b02e26;
+  --color-desconhecido: #6b7377;
+  --color-campo: #ffffff;
+  --color-barra: #5e686c;
+  --color-fraca: #c3cacc;
+  color-scheme: light;
+}
+[data-tema="escuro"] {
+  --color-grafite: #0e1011;
+  --color-superficie: #16191b;
+  --color-elevada: #22272a;
+  --color-linha: #2f3538;
+  --color-borda-controle: #6b7377;
+  --color-texto: #eceae4;
+  --color-texto-secundario: #a6acae;
+  --color-conforme: #3fa66b;
+  --color-parcial: #e5a019;
+  --color-parcial-texto: #f0b53c;
+  --color-risco: #d9473f;
+  --color-risco-texto: #ee7a72;
+  --color-desconhecido: #8e9599;
+  --color-campo: #16191b;
+  --color-barra: #a6acae;
+  --color-fraca: #3f474a;
+  color-scheme: dark;
 }
 
 /* Título de página, seção ou painel lateral. O tamanho vem de quem usa; cor e caixa ficam as do texto. */
@@ -72,6 +122,10 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+  [data-tema] {
+    color: var(--color-texto);
+    accent-color: var(--color-texto);
   }
   * {
     border-color: var(--color-linha);
@@ -115,6 +169,54 @@
   font-size: 0.75rem;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
+}
+
+/* Tabela do portal novo (D-85): 14 px, cabeçalho de 13 px sem negrito. No celular, quem usa troca por lista. */
+@layer components {
+  .grade {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .grade thead th {
+    padding: 7px 10px;
+    text-align: left;
+    font-weight: 400;
+    font-size: 13px;
+    color: var(--color-texto-secundario);
+    white-space: nowrap;
+  }
+  .grade tbody :is(td, th) {
+    padding: 6px 10px;
+    text-align: left;
+    font-weight: inherit;
+  }
+  .grade tbody th {
+    font-weight: 600;
+  }
+  .grade tbody tr {
+    border-top: 1px solid var(--color-linha);
+  }
+  .grade :is(td, th):first-child {
+    padding-left: 14px;
+  }
+  .grade :is(td, th):last-child {
+    padding-right: 14px;
+  }
+  .grade.folgada tbody :is(td, th) {
+    padding-block: 11px;
+  }
+  @media (max-width: 899px) {
+    .grade :is(td, th):not(:first-child, :last-child) {
+      padding-inline: 6px;
+    }
+    .grade thead th {
+      white-space: normal;
+    }
+  }
+  .grade .direita {
+    text-align: right !important;
+  }
 }
 
 /* Tabela do portal: linhas de 36 px e 1 px; abaixo de 900 px vira lista (DESIGN.md, Layout). */

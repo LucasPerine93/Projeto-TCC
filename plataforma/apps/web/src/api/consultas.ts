@@ -1,14 +1,15 @@
 import type {
-  BaseCalor, Gemeo, MapaCalor, PedidoAtualizarZona, PedidoSalvarZona, Replay, VersaoZona, ZonaPlanta,
+  BaseCalor, FiltroPainel, Gemeo, Painel, Preferencias, MapaCalor, PedidoAtualizarZona, PedidoSalvarZona, Replay, VersaoZona, ZonaPlanta,
   DispositivoSaude, EventoDetalhe, InteressadoDetalhe, InteressadoResumo, StatusInteresse, Evidencia, IncidenteDetalhe, IncidenteResumo, Indicadores, PaginaAuditoria, PaginaEventos, Planta,
-  StatusIncidente, Usuario, UsuarioResumo, VisaoGeral,
+  StatusIncidente, Usuario, UsuarioResumo,
 } from '@sst/contracts';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, consulta, ErroApi } from './cliente.ts';
 
 export const chaves = {
   sessao: ['sessao'] as const,
-  visao: ['visao-geral'] as const,
+  painel: (f: FiltroPainel) => ['painel', f] as const,
+  preferencias: ['preferencias'] as const,
   dispositivos: ['dispositivos'] as const,
   planta: ['planta'] as const,
   eventos: (f: object) => ['eventos', f] as const,
@@ -61,7 +62,27 @@ export function useSair() {
   });
 }
 
-export const useVisaoGeral = () => useQuery({ queryKey: chaves.visao, queryFn: () => api<VisaoGeral>('/portal/visao-geral'), refetchInterval: 30_000 });
+export const usePainel = (f: FiltroPainel) =>
+  useQuery({ queryKey: chaves.painel(f), queryFn: () => api<Painel>(`/portal/painel${consulta(f)}`), placeholderData: keepPreviousData, refetchInterval: 60_000 });
+export const usePreferencias = (ativo = true) =>
+  useQuery({ queryKey: chaves.preferencias, queryFn: () => api<Preferencias>('/portal/preferencias'), staleTime: Infinity, enabled: ativo });
+export function useSalvarPreferencias() {
+  const qc = useQueryClient();
+  return useMutation({
+    // Uma gravação por vez: dois cliques seguidos chegam ao servidor na ordem em que foram dados.
+    scope: { id: 'preferencias' },
+    mutationFn: (p: Partial<Preferencias>) => api<Preferencias>('/portal/preferencias', { method: 'PUT', json: p }),
+    onMutate: async (p) => {
+      // Uma leitura ainda a caminho traria o valor antigo e desfaria a escolha.
+      await qc.cancelQueries({ queryKey: chaves.preferencias });
+      qc.setQueryData<Preferencias>(chaves.preferencias, (a) => a && { ...a, ...p });
+    },
+    // Só quando a leitura foi cancelada antes de chegar; senão, a tela já está certa e pode ter mudanças mais novas.
+    onSuccess: (gravadas) => qc.setQueryData<Preferencias>(chaves.preferencias, (a) => a ?? gravadas),
+    // Falhou: a tela volta ao que está gravado.
+    onError: () => qc.invalidateQueries({ queryKey: chaves.preferencias }),
+  });
+}
 export const useDispositivos = () => useQuery({ queryKey: chaves.dispositivos, queryFn: () => api<DispositivoSaude[]>('/portal/dispositivos'), refetchInterval: 15_000 });
 export const usePlanta = () => useQuery({ queryKey: chaves.planta, queryFn: () => api<Planta>('/portal/planta'), staleTime: 5 * 60_000 });
 
@@ -103,7 +124,7 @@ export const useIncidente = (id: string) => useQuery({ queryKey: chaves.incident
 
 function useInvalidarIncidentes() {
   const qc = useQueryClient();
-  return () => Promise.all(['incidentes', 'incidente', 'eventos', 'evento', 'visao-geral'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(['incidentes', 'incidente', 'eventos', 'evento', 'painel'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
 }
 
 export function useCriarIncidente() {

@@ -9,11 +9,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-texto text-grafite hover:bg-white active:bg-texto-secundario",
-        outline: "border border-borda-controle bg-grafite text-texto hover:border-texto hover:bg-elevada",
+        default: "bg-texto text-campo hover:bg-texto/85 active:bg-texto/75",
+        outline: "border border-borda-controle bg-campo text-texto hover:border-texto hover:bg-elevada",
         ghost: "text-texto-secundario hover:bg-elevada hover:text-texto",
         link: "px-0 text-texto underline decoration-borda-controle underline-offset-4 hover:decoration-texto",
-        destructive: "border border-risco-texto bg-grafite text-risco-texto hover:bg-risco hover:text-grafite",
+        destructive: "border border-risco-texto bg-campo text-risco-texto hover:bg-risco hover:text-grafite",
       },
       size: {
         default: "h-9 px-3.5",

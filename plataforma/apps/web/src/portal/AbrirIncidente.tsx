@@ -45,7 +45,7 @@ export function AbrirIncidente({ eventos, aberto, aoFechar }: { eventos: EventoR
         onSuccess: ({ id }) => {
           toast.success('Incidente aberto.');
           aoFechar(true);
-          navegar(`/app/incidentes/${id}`);
+          navegar(`/app/tratativas/${id}`);
         },
       },
     );

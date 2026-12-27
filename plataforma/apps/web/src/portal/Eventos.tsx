@@ -101,7 +101,7 @@ export function Eventos() {
 
   return (
     <>
-      <CabecalhoPagina titulo="Linha do tempo" descricao="Eventos confirmados pela placa, do mais recente para o mais antigo. Clique em um evento para ver onde e como ele foi observado." />
+      <CabecalhoPagina titulo="Ocorrências" descricao="Eventos confirmados pela placa, do mais recente para o mais antigo. Clique em um evento para ver onde e como ele foi observado." />
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Filtro id="f-periodo" rotulo="Período" valor={periodo} aoMudar={mudarPeriodo}
@@ -173,7 +173,7 @@ export function Eventos() {
       </Painel>
 
       {selecionados.size > 0 && (
-        <div role="region" aria-label="Eventos selecionados" className="sticky bottom-4 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-borda-controle bg-elevada px-4 py-3">
+        <div role="region" aria-label="Eventos selecionados" className="sticky bottom-4 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 border border-borda-controle bg-elevada px-4 py-3">
           <p className="text-sm">
             <span className="font-semibold">{selecionados.size}</span> {selecionados.size === 1 ? 'evento selecionado' : 'eventos selecionados'}
           </p>

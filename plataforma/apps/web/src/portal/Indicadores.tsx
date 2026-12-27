@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { mensagemErro } from '@/api/cliente.ts';
 import { useIndicadores } from '@/api/consultas.ts';
 import { curto, data, deCampoLocal, duracao, hora, numero, paraCampoLocal, pct } from '@/lib/formato.ts';
-import { Grafico } from '@/ui/Grafico.tsx';
+import { Grafico, type Cores } from '@/ui/Grafico.tsx';
 import { Input } from '@/ui/input.tsx';
 import { Label } from '@/ui/label.tsx';
 import { Aviso, CabecalhoPagina, LinhasCarregando, Painel, SeloOrigem, TipoEvento } from '@/ui/marcas.tsx';
@@ -13,17 +13,17 @@ const PERIODOS = { '24h': ['Últimas 24 horas', 24], '7d': ['Últimos 7 dias', 1
 type Chave = keyof typeof PERIODOS | 'personalizado';
 
 function Serie({ ind }: { ind: TIndicadores }) {
-  const opcao = useMemo(() => {
+  const opcao = useMemo(() => (cor: Cores) => {
     const rotulos = ind.serie.map((s) => (ind.granularidade === 'hora' ? hora(s.inicio).slice(0, 5) : data(s.inicio).slice(0, 5)));
     return {
-      xAxis: { type: 'category', data: rotulos, axisLine: { lineStyle: { color: '#2A2F32' } }, axisTick: { show: false }, axisLabel: { color: '#9BA1A3', fontFamily: 'IBM Plex Mono', fontSize: 11 } },
+      xAxis: { type: 'category', data: rotulos, axisLine: { lineStyle: { color: cor.linha } }, axisTick: { show: false }, axisLabel: { color: cor['texto-secundario'], fontFamily: 'IBM Plex Mono', fontSize: 11 } },
       yAxis: [
-        { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#2A2F32' } }, axisLabel: { color: '#9BA1A3', fontSize: 11 } },
-        { type: 'value', min: 0, max: 1, splitLine: { show: false }, axisLabel: { color: '#9BA1A3', fontSize: 11, formatter: (v: number) => `${Math.round(v * 100)}%` } },
+        { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: cor.linha } }, axisLabel: { color: cor['texto-secundario'], fontSize: 11 } },
+        { type: 'value', min: 0, max: 1, splitLine: { show: false }, axisLabel: { color: cor['texto-secundario'], fontSize: 11, formatter: (v: number) => `${Math.round(v * 100)}%` } },
       ],
       series: [
-        { name: 'Ocorrências registradas', type: 'bar', data: ind.serie.map((s) => s.ocorrencias), itemStyle: { color: '#6B7377' }, barMaxWidth: 14 },
-        { name: 'Conformidade observada (TC)', type: 'line', yAxisIndex: 1, data: ind.serie.map((s) => s.tc), connectNulls: false, showSymbol: false, lineStyle: { color: '#ECEAE4', width: 1.5 }, itemStyle: { color: '#ECEAE4' } },
+        { name: 'Ocorrências registradas', type: 'bar', data: ind.serie.map((s) => s.ocorrencias), itemStyle: { color: cor.barra }, barMaxWidth: 14 },
+        { name: 'Conformidade observada (TC)', type: 'line', yAxisIndex: 1, data: ind.serie.map((s) => s.tc), connectNulls: false, showSymbol: false, lineStyle: { color: cor.texto, width: 1.5 }, itemStyle: { color: cor.texto } },
       ],
       tooltip: {
         valueFormatter: (v: number | null) => (v === null || v === undefined ? 'sem base' : v <= 1 && !Number.isInteger(v) ? pct(v) : numero(v)),
@@ -74,7 +74,7 @@ export function Indicadores() {
   return (
     <>
       <CabecalhoPagina
-        titulo="Indicadores"
+        titulo="Análise"
         descricao="Medidas do período sobre eventos observados e amostras de conformidade. Nenhuma delas mede acidentes evitados."
       >
         {ind?.simulado && <SeloOrigem />}

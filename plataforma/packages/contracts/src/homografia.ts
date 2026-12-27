@@ -36,6 +36,15 @@ export function calcularHomografia(pixels: readonly Pixel[], piso: readonly Pont
   return [h[0] / s, h[1] / s, h[2], h[3] / s, h[4] / s, h[5], h[6] / s, h[7] / s, 1];
 }
 
+/** O caminho de volta: de um ponto do piso, em metros, para o pixel da imagem. Nulo quando a calibração não serve. */
+export function calcularHomografiaInversa(pixels: readonly Pixel[], piso: readonly PontoXZ[]): Matriz3 | null {
+  return calcularHomografia(piso.map((p) => ({ x: p.x, y: p.z })), pixels.map((p) => ({ x: p.x, z: p.y })));
+}
+export function metroParaPixel(h: Matriz3, p: PontoXZ): Pixel | null {
+  const r = pixelParaMetro(h, { x: p.x, y: p.z });
+  return r && { x: r.x, y: r.z };
+}
+
 export function pixelParaMetro(h: Matriz3, p: Pixel): PontoXZ | null {
   const w = h[6] * p.x + h[7] * p.y + h[8];
   if (Math.abs(w) < 1e-9) return null;

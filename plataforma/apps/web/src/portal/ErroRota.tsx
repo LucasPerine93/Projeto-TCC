@@ -8,7 +8,7 @@ export function ErroRota() {
       <p className="mt-2 text-sm text-texto-secundario">
         {isRouteErrorResponse(erro) ? `${erro.status} ${erro.statusText}` : 'Um erro inesperado interrompeu a página. Os dados no servidor não foram afetados.'}
       </p>
-      <Link to="/app" className="mt-6 inline-block underline">Voltar para a visão geral</Link>
+      <Link to="/app" className="mt-6 inline-block underline">Voltar para o Painel</Link>
     </main>
   );
 }

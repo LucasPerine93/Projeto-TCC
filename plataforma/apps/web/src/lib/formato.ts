@@ -31,6 +31,21 @@ export const duracao = (min: number | null) => {
   if (min < 1440) return `${numero(min / 60, 1)} h`;
   return `${numero(min / 1440, 1)} dias`;
 };
+/** Duração em palavras, a partir de segundos: "1 h 12 min", "19 min", "menos de 1 min". */
+export function tempo(s: number) {
+  if (s > 0 && s < 60) return 'menos de 1 min';
+  const min = Math.round(s / 60);
+  if (min < 60) return `${min} min`;
+  return min % 60 ? `${numero(Math.floor(min / 60))} h ${min % 60} min` : `${numero(min / 60)} h`;
+}
+const fmtHoraMin = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' });
+const fmtDiaMes = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: '2-digit', month: '2-digit' });
+const fmtSemana = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, weekday: 'long' });
+export const horaMin = (iso: string) => fmtHoraMin.format(new Date(iso));
+export const diaMes = (iso: string) => fmtDiaMes.format(new Date(iso));
+/** "quarta", "sábado": o dia da semana sem "-feira". */
+export const semana = (iso: string) => fmtSemana.format(new Date(iso)).replace('-feira', '');
+export const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 export const idCurto = (id: string) => id.slice(0, 8);
 
 /** Valor para <input type="datetime-local"> no fuso do navegador, e de volta para ISO UTC. */

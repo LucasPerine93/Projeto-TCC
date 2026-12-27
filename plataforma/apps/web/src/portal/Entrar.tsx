@@ -7,6 +7,7 @@ import { Input } from '@/ui/input.tsx';
 import { Label } from '@/ui/label.tsx';
 import { Aviso } from '@/ui/marcas.tsx';
 import { Marca } from '@/ui/Marca.tsx';
+import { useTemaDoPortal } from '@/lib/tema.ts';
 
 /** Planta do piso de 6 × 8 m em linhas finas: a ideia do sistema, sem nenhum dado real. */
 function PlantaIlustrada() {
@@ -45,6 +46,7 @@ function PlantaIlustrada() {
 }
 
 export function Entrar() {
+  const tema = useTemaDoPortal();
   const { data: usuario } = useSessao();
   const [busca] = useSearchParams();
   const navegar = useNavigate();
@@ -70,7 +72,7 @@ export function Entrar() {
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16">
         <p className="flex items-center gap-2.5 text-[0.9375rem] font-semibold">
-          <Marca />
+          <Marca fundo={tema} />
         </p>
         <div className="w-full max-w-[360px] py-16">
           <h1 className="titulo text-[1.75rem] leading-tight">Entrar no portal</h1>

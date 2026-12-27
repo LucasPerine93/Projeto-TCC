@@ -182,13 +182,6 @@ export type TempoEmRisco = {
   porHora: (MedidaRisco & { dia: string; hora: number })[];
 };
 
-export type VisaoGeral = {
-  dispositivos: DispositivoSaude[];
-  recentes: EventoResumo[];
-  indicadores: Indicadores;
-  incidentes: { abertos: number; atrasados: number };
-};
-
 export type IncidenteResumo = {
   id: string;
   title: string;

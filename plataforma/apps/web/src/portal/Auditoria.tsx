@@ -15,8 +15,8 @@ const TODAS = 'todas';
 
 function Objeto({ entidade, id }: { entidade: string; id: string | null }) {
   if (!id) return <span className="text-texto-secundario">—</span>;
-  if (entidade === 'DetectionEvent') return <Link to={`/app/eventos/${id}`} className="hover:underline">evento <span className="dado">{idCurto(id)}</span></Link>;
-  if (entidade === 'Incident') return <Link to={`/app/incidentes/${id}`} className="hover:underline">incidente <span className="dado">{idCurto(id)}</span></Link>;
+  if (entidade === 'DetectionEvent') return <Link to={`/app/ocorrencias/${id}`} className="hover:underline">evento <span className="dado">{idCurto(id)}</span></Link>;
+  if (entidade === 'Incident') return <Link to={`/app/tratativas/${id}`} className="hover:underline">incidente <span className="dado">{idCurto(id)}</span></Link>;
   if (entidade === 'CorrectiveAction') return <span>ação <span className="dado">{idCurto(id)}</span></span>;
   if (entidade === 'Report') return <span className="dado">{id}</span>;
   if (entidade === 'User') return <span>usuário</span>;

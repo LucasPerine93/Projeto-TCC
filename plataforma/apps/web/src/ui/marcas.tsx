@@ -5,7 +5,6 @@ import { cn } from 'cn';
 import { Circle, CircleCheck, CircleDashed, CircleDot, Clock, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { dataHora, hora, metros, utc } from '@/lib/formato.ts';
-import type { EstadoCanal } from '@/api/tempo-real.ts';
 
 // Regra dos três sinais (DESIGN.md): todo estado aparece com cor, forma e palavra.
 type Visual = { Icone: LucideIcon; cor: string };
@@ -95,19 +94,6 @@ export function SeloOrigem({ className }: { className?: string }) {
   );
 }
 
-const ROTULO_CANAL: Record<EstadoCanal, string> = { 'ao-vivo': 'Ao vivo', conectando: 'Conectando', reconectando: 'Reconectando' };
-export function IndicadorCanal({ canal }: { canal: EstadoCanal }) {
-  return (
-    <span role="status" className="inline-flex h-6 items-center gap-2 rounded-full border border-linha px-2.5 text-xs text-texto-secundario">
-      <span
-        aria-hidden
-        className={cn('size-1.5 rounded-full', canal === 'ao-vivo' ? 'bg-texto motion-safe:animate-pulse' : 'border border-texto-secundario')}
-      />
-      {ROTULO_CANAL[canal]}
-    </span>
-  );
-}
-
 /** Instante: hora local em monoespaçada; o UTC exato fica no title e no atributo datetime. */
 export function Instante({ iso, comData = false, className }: { iso: string; comData?: boolean; className?: string }) {
   const hoje = new Date(iso).toDateString() === new Date().toDateString();
@@ -128,9 +114,9 @@ export function Coordenada({ x, z, className }: { x: number; z: number; classNam
 
 export function CabecalhoPagina({ titulo, children, descricao }: { titulo: string; children?: ReactNode; descricao?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <header className="mb-3 flex min-h-[34px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">
-        <h1 className="titulo text-[1.75rem] leading-tight text-balance">{titulo}</h1>
+        <h1 className="text-xl leading-tight font-semibold text-balance">{titulo}</h1>
         {descricao && <p className="mt-1 max-w-[70ch] text-sm text-texto-secundario">{descricao}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -140,10 +126,10 @@ export function CabecalhoPagina({ titulo, children, descricao }: { titulo: strin
 
 export function Painel({ titulo, acoes, children, className, id }: { titulo?: ReactNode; acoes?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section aria-labelledby={titulo && id ? `${id}-t` : undefined} className={cn('rounded-md border border-linha bg-superficie', className)}>
+    <section aria-labelledby={titulo && id ? `${id}-t` : undefined} className={cn('border border-linha bg-superficie', className)}>
       {titulo && (
         <div className="flex min-h-11 items-center justify-between gap-4 border-b border-linha px-4">
-          <h2 id={id && `${id}-t`} className="text-[0.9375rem] font-semibold">
+          <h2 id={id && `${id}-t`} className="text-sm font-semibold">
             {titulo}
           </h2>
           {acoes}

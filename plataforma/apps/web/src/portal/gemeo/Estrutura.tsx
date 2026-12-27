@@ -12,9 +12,9 @@ import { podeTratar } from '../permissoes.ts';
 export function AbasGemeo() {
   const { data: usuario } = useSessao();
   const abas: [string, string][] = [
-    ['/app/gemeo', 'Ao vivo'],
-    ['/app/gemeo/calor', 'Mapa de calor'],
-    ...(podeTratar(usuario) ? [['/app/gemeo/replay', 'Replay'] as [string, string]] : []),
+    ['/app/piso', 'Ao vivo'],
+    ['/app/piso/calor', 'Mapa de calor'],
+    ...(podeTratar(usuario) ? [['/app/piso/replay', 'Replay'] as [string, string]] : []),
   ];
   return (
     <nav aria-label="Modos do gêmeo" className="inline-flex rounded-sm border border-linha p-0.5">
@@ -38,9 +38,10 @@ export function AbasGemeo() {
  */
 export function QuadroGemeo({ cena, ferramentas, painel, barra, rotuloPainel }: { cena: ReactNode; ferramentas?: ReactNode; painel: ReactNode; barra?: ReactNode; rotuloPainel: string }) {
   return (
-    <div className="overflow-hidden rounded-md border border-linha bg-superficie">
-      <div className="min-[900px]:grid min-[900px]:h-[calc(100dvh-14.5rem)] min-[900px]:min-h-[480px] min-[900px]:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="relative h-[56dvh] min-h-[320px] bg-grafite min-[900px]:h-auto">
+    <div className="overflow-hidden border border-linha bg-superficie">
+      <div className="min-[900px]:grid min-[900px]:h-[calc(100dvh-11rem)] min-[900px]:min-h-[480px] min-[900px]:grid-cols-[minmax(0,1fr)_320px]">
+        {/* A cena é escura nos dois temas. */}
+        <div data-tema="escuro" className="relative h-[56dvh] min-h-[320px] bg-grafite min-[900px]:h-auto">
           {cena}
           {ferramentas && <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2">{ferramentas}</div>}
         </div>

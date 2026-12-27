@@ -22,7 +22,7 @@ async function entrar(page: Page, papel: 'ADMIN' | 'TECNICO' | 'OPERADOR') {
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill(senha);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Visão geral' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
 }
 
 let semeado = false;
@@ -126,8 +126,10 @@ test.describe.serial('interesse', () => {
   test('técnico e operador não veem o painel; a tela diz sem permissão', async ({ page }) => {
     for (const papel of ['TECNICO', 'OPERADOR'] as const) {
       await entrar(page, papel);
-      await expect(page.getByRole('navigation').getByRole('link', { name: 'Interessados' })).toHaveCount(0);
-      await page.goto('/app/interessados');
+      await page.goto('/app/ajustes');
+      await expect(page.getByRole('link', { name: 'Placa e câmera' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Interessados' })).toHaveCount(0);
+      await page.goto('/app/ajustes/interessados');
       await expect(page.getByText('Sem permissão')).toBeVisible();
       await page.context().clearCookies();
     }
@@ -135,7 +137,8 @@ test.describe.serial('interesse', () => {
 
   test('admin abre o contato enviado, marca como respondido, volta para novo e apaga', async ({ page }) => {
     await entrar(page, 'ADMIN');
-    await page.getByRole('navigation').first().getByRole('link', { name: 'Interessados' }).click();
+    await page.getByRole('navigation').first().getByRole('link', { name: 'Ajustes' }).click();
+    await page.getByRole('link', { name: 'Interessados' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Interessados' })).toBeVisible();
     await expect(page.getByText('Contatos enviados pelo site. Só o papel admin vê esta tela.')).toBeVisible();
     // Os contatos são reais: aqui não há selo de dados simulados (nas outras telas ele continua).
@@ -168,11 +171,11 @@ test.describe.serial('interesse', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Carla Mendes' })).toBeVisible();
     await page.getByRole('button', { name: 'Apagar' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Apagar de vez' }).click();
-    await expect(page).toHaveURL(/\/app\/interessados$/);
+    await expect(page).toHaveURL(/\/app\/ajustes\/interessados$/);
     await expect(page.getByText('Nenhum contato recebido ainda.')).toBeVisible();
 
     // A auditoria registra as quatro ações, sem nome nem mensagem. Fora de Interessados, o selo volta.
-    await page.goto('/app/auditoria');
+    await page.goto('/app/ajustes/auditoria');
     await expect(page.getByText('dados simulados', { exact: true }).first()).toBeVisible();
     const tabela = page.getByRole('table', { name: 'Registros de auditoria' });
     for (const acao of ['Apagou um contato de interessado', 'Alterou a situação de um contato', 'Abriu um contato de interessado', 'Abriu a lista de interessados']) {
@@ -205,7 +208,7 @@ test.describe.serial('interesse', () => {
 
       await semear(request);
       await entrar(page, 'ADMIN');
-      await page.goto('/app/interessados');
+      await page.goto('/app/ajustes/interessados');
       await expect(page.getByRole('row').filter({ hasText: 'Beatriz Souza' }).first()).toBeVisible();
       await pronto();
       await page.screenshot({ path: path.join(CAPTURAS, `painel-lista-${largura}.png`), fullPage: true });

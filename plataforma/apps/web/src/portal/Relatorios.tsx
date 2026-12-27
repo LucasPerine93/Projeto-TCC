@@ -1,6 +1,7 @@
 import { ROTULO_TIPO, type EventType } from '@sst/contracts';
 import { FileSpreadsheet, FileText } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { consulta } from '@/api/cliente.ts';
 import { usePlanta } from '@/api/consultas.ts';
 import { deCampoLocal, paraCampoLocal } from '@/lib/formato.ts';
@@ -15,8 +16,11 @@ const TIPOS: EventType[] = ['PPE_MISSING', 'ZONE_INTRUSION', 'INDETERMINATE', 'E
 
 export function Relatorios() {
   const { data: planta } = usePlanta();
-  const [de, setDe] = useState(() => new Date(Date.now() - 7 * 86_400_000).toISOString());
-  const [ate, setAte] = useState(() => new Date().toISOString());
+  const [busca] = useSearchParams();
+  // O botão Exportar do Painel manda o período por aqui.
+  const inicial = (k: string) => (Number.isNaN(Date.parse(busca.get(k) ?? '')) ? null : busca.get(k));
+  const [de, setDe] = useState(() => inicial('de') ?? new Date(Date.now() - 7 * 86_400_000).toISOString());
+  const [ate, setAte] = useState(() => inicial('ate') ?? new Date().toISOString());
   const [zona, setZona] = useState(TODOS);
   const [tipo, setTipo] = useState(TODOS);
   const valido = de < ate && new Date(ate).getTime() - new Date(de).getTime() <= 92 * 86_400_000;

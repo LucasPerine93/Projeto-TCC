@@ -54,10 +54,10 @@ export function Interessados() {
               <thead><tr><th>Recebido em</th><th>Nome</th><th>Empresa ou instituição</th><th>Mensagem</th><th>Situação</th></tr></thead>
               <tbody>
                 {lista.map((i) => (
-                  <tr key={i.id} data-clicavel="" onClick={(e) => !(e.target as HTMLElement).closest('a') && navegar(`/app/interessados/${i.id}`)}>
+                  <tr key={i.id} data-clicavel="" onClick={(e) => !(e.target as HTMLElement).closest('a') && navegar(`/app/ajustes/interessados/${i.id}`)}>
                     <td className="dado whitespace-nowrap" data-rotulo="Recebido em">{dataHora(i.createdAt)}</td>
                     <td className="principal" data-rotulo="Nome">
-                      <Link to={`/app/interessados/${i.id}`} className={cn('hover:underline', i.status === 'NOVO' && 'font-semibold')}>{i.nome}</Link>
+                      <Link to={`/app/ajustes/interessados/${i.id}`} className={cn('hover:underline', i.status === 'NOVO' && 'font-semibold')}>{i.nome}</Link>
                     </td>
                     <td data-rotulo="Empresa ou instituição">{i.empresa ?? <span className="text-texto-secundario">—</span>}</td>
                     <td className="empilhada max-w-[44ch] text-texto-secundario max-[899px]:max-w-none" data-rotulo="Mensagem">{i.inicio}</td>
@@ -85,7 +85,7 @@ export function Interessado() {
   const [confirmar, setConfirmar] = useState(false);
 
   const voltar = (
-    <Link to="/app/interessados" className="mb-4 inline-flex min-h-8 items-center gap-1.5 text-[0.8125rem] text-texto-secundario hover:text-texto">
+    <Link to="/app/ajustes/interessados" className="mb-4 inline-flex min-h-8 items-center gap-1.5 text-[0.8125rem] text-texto-secundario hover:text-texto">
       <ArrowLeft aria-hidden className="size-3.5" /> Interessados
     </Link>
   );
@@ -104,7 +104,7 @@ export function Interessado() {
       onSuccess: () => {
         setConfirmar(false);
         toast.success('Contato apagado.');
-        navegar('/app/interessados', { replace: true });
+        navegar('/app/ajustes/interessados', { replace: true });
       },
       onError: (e) => toast.error(mensagemErro(e)),
     });
@@ -150,7 +150,7 @@ export function Interessado() {
       <AlertDialog.Root open={confirmar} onOpenChange={(aberto) => !apagar.isPending && setConfirmar(aberto)}>
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
-          <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-md border border-linha bg-elevada p-6 shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
+          <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 border border-linha bg-superficie p-6 shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
             <AlertDialog.Title className="titulo text-lg leading-snug text-balance">Apagar o contato de {c.nome} de vez?</AlertDialog.Title>
             <AlertDialog.Description className="mt-2 text-sm text-texto-secundario">Esta ação não pode ser desfeita.</AlertDialog.Description>
             <div className="mt-6 flex flex-wrap justify-end gap-2">

@@ -3,6 +3,7 @@ import { InstanteUtc, ZoneId, type EpiAssessment } from './comum.ts';
 import type { EventoResumo } from './portal.ts';
 import type { EstadoPresenca } from './risco.ts';
 import { IDS_TURNO, type Turno } from './turnos.ts';
+import type { Pixel } from './homografia.ts';
 import { CodigoEpi, PoligonoXZ, Severidade } from './zona.ts';
 
 // Gêmeo digital, editor de zonas, mapa de calor e replay (Fase 5).
@@ -40,7 +41,9 @@ export type ZonaPlanta = {
 
 /** Pose da câmera física, só para desenhar o frustum. Metros e graus. */
 export type PoseCamera = { position: { x: number; y: number; z: number }; target: { x: number; z: number }; fovDeg: number; aspect: number };
-export type Planta = { piso: { widthM: number; lengthM: number }; zonas: ZonaPlanta[]; camera: PoseCamera | null };
+/** Os quatro pontos da calibração, na imagem e no piso. É com eles que o quadro reconstituído põe a pessoa no lugar. */
+export type CalibracaoPlanta = { imagem: { w: number; h: number }; pontosImagem: Pixel[]; pontosPiso: { x: number; z: number }[] };
+export type Planta = { piso: { widthM: number; lengthM: number }; zonas: ZonaPlanta[]; camera: PoseCamera | null; calibracao: CalibracaoPlanta | null };
 
 export type VersaoZona = {
   version: number;

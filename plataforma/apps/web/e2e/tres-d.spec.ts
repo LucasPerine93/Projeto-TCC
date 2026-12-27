@@ -16,7 +16,7 @@ async function entrar(page: Page, papel: 'ADMIN' | 'TECNICO' | 'OPERADOR') {
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill(senha);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Visão geral' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
 }
 
 async function cenaPronta(page: Page) {
@@ -52,7 +52,7 @@ test.describe.serial('portal 3D', () => {
     await expect.poll(async () => (await estado()).configVersion, { timeout: 15_000 }).toBeTruthy(); // o simulador pode estar acabando de subir
     const antes = await estado();
 
-    await page.goto('/app/zonas');
+    await page.goto('/app/ajustes/zonas');
     await page.getByRole('button', { name: /Z03 Entorno da máquina/ }).click();
     await expect(page.getByRole('heading', { name: 'Editar Z03' })).toBeVisible();
     // Pela tabela de vértices (o mesmo caminho de quem usa teclado): o piso inteiro, como zona de risco sem EPI exigido.
@@ -92,7 +92,7 @@ test.describe.serial('portal 3D', () => {
     await torre.close();
 
     // E a linha do tempo mostra as entradas com a versão 2 da zona.
-    await page.goto('/app/eventos?tipo=ZONE_INTRUSION&periodo=1h');
+    await page.goto('/app/ocorrencias?tipo=ZONE_INTRUSION&periodo=1h');
     await expect(page.locator('main').getByText('Entorno da máquina').filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
 
     // Volta a Z03 ao desenho original, como nova versão (o histórico guarda as três).
@@ -104,12 +104,14 @@ test.describe.serial('portal 3D', () => {
   test('operador vê o gêmeo, mas não edita zonas nem abre o replay', async ({ page }) => {
     await entrar(page, 'OPERADOR');
     const nav = page.getByRole('navigation', { name: 'Portal' }).first();
-    await expect(nav.getByRole('link', { name: 'Gêmeo digital' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Zonas' })).toHaveCount(0);
-    await page.goto('/app/gemeo');
+    await expect(nav.getByRole('link', { name: 'Piso 3D' })).toBeVisible();
+    await page.goto('/app/ajustes');
+    await expect(page.getByRole('link', { name: 'Placa e câmera' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Zonas' })).toHaveCount(0);
+    await page.goto('/app/piso');
     await cenaPronta(page);
     await expect(page.getByRole('navigation', { name: 'Modos do gêmeo' }).getByRole('link', { name: 'Replay' })).toHaveCount(0);
-    await page.goto('/app/zonas');
+    await page.goto('/app/ajustes/zonas');
     await expect(page.getByText(/edição de zonas e regras fica disponível/)).toBeVisible();
     const agora = Date.now();
     const r = await page.request.get(`/api/v1/portal/replay?de=${new Date(agora - 60_000).toISOString()}&ate=${new Date(agora).toISOString()}`);
@@ -118,7 +120,7 @@ test.describe.serial('portal 3D', () => {
 
   test('gêmeo ao vivo recebe posições da placa simulada', async ({ page }) => {
     await entrar(page, 'TECNICO');
-    await page.goto('/app/gemeo');
+    await page.goto('/app/piso');
     await cenaPronta(page);
     await expect(page.getByRole('complementary', { name: 'Estado do piso' }).getByText(/\d+ rastros? no piso/)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/Última posição: (agora|há \d+ segundos?)/)).toBeVisible();
@@ -126,7 +128,7 @@ test.describe.serial('portal 3D', () => {
 
   test('acessibilidade das telas 3D: sem violação grave ou crítica (axe, WCAG 2.2 AA)', async ({ page }) => {
     await entrar(page, 'TECNICO');
-    for (const url of ['/app/gemeo', '/app/gemeo/calor', '/app/gemeo/replay', '/app/zonas']) {
+    for (const url of ['/app/piso', '/app/piso/calor', '/app/piso/replay', '/app/ajustes/zonas']) {
       await page.goto(url);
       await cenaPronta(page);
       const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -146,12 +148,12 @@ test.describe.serial('portal 3D', () => {
       const pagina = largura === 390;
       await entrar(page, 'TECNICO');
 
-      await page.goto('/app/gemeo');
+      await page.goto('/app/piso');
       await cenaPronta(page);
       await expect(page.getByText(/\d+ rastros? no piso/)).toBeVisible({ timeout: 10_000 });
       await capturar(page, 'gemeo', largura, pagina);
 
-      await page.goto('/app/gemeo/calor');
+      await page.goto('/app/piso/calor');
       await cenaPronta(page);
       await capturar(page, 'calor-ocorrencias', largura, pagina);
       if (largura === 1440) {
@@ -160,7 +162,7 @@ test.describe.serial('portal 3D', () => {
         await capturar(page, 'calor-permanencia', largura, pagina);
       }
 
-      await page.goto('/app/gemeo/replay');
+      await page.goto('/app/piso/replay');
       await cenaPronta(page);
       await page.getByLabel('Início').fill(await campoLocal(page, 3 * 60_000));
       await page.getByRole('button', { name: 'Carregar trajetórias' }).click();
@@ -173,7 +175,7 @@ test.describe.serial('portal 3D', () => {
       await page.waitForTimeout(400);
       await capturar(page, 'replay', largura, pagina);
 
-      await page.goto('/app/zonas');
+      await page.goto('/app/ajustes/zonas');
       await cenaPronta(page);
       await capturar(page, 'zonas', largura, pagina);
       await page.getByRole('button', { name: /Z02 Bancada de montagem/ }).click();

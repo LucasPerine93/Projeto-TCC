@@ -1,10 +1,8 @@
-import { TIPOS_OCORRENCIA, type DispositivoSaude, type VisaoGeral } from '@sst/contracts';
+import type { DispositivoSaude } from '@sst/contracts';
 import { Router } from 'express';
 import type { Banco } from '../banco.ts';
 import type { Device, DeviceMetric } from '../gerado/prisma/client.ts';
-import { calcularIndicadores } from './indicadores.ts';
-import { INCLUIR_RESUMO, iso, resumoEvento } from './projecao.ts';
-import { ORDEM_EVENTOS } from './eventos.ts';
+import { iso } from './projecao.ts';
 import { lerPlanta } from './planta.ts';
 
 /** Sem nenhuma requisição da placa nesse intervalo, ela aparece offline. A placa manda heartbeat a cada 5 s. */
@@ -27,22 +25,8 @@ export async function listarDispositivos(banco: Banco) {
   return dispositivos.map(({ metrics, ...d }) => saudeDispositivo(d, metrics[0] ?? null));
 }
 
-export function rotasVisaoGeral(banco: Banco) {
+export function rotasDispositivos(banco: Banco) {
   const r = Router();
-  r.get('/visao-geral', async (_req, res) => {
-    const ate = new Date();
-    const de = new Date(ate.getTime() - 24 * 3_600_000);
-    const [dispositivos, recentes, indicadores, abertos, atrasados] = await Promise.all([
-      listarDispositivos(banco),
-      // Só ocorrências: o encerramento aparece no detalhe e na linha do tempo, não disputa atenção aqui.
-      banco.detectionEvent.findMany({ where: { eventType: { in: [...TIPOS_OCORRENCIA] } }, include: INCLUIR_RESUMO, orderBy: ORDEM_EVENTOS, take: 12 }),
-      calcularIndicadores(banco, de, ate),
-      banco.incident.count({ where: { status: { not: 'CLOSED' } } }),
-      banco.incident.count({ where: { status: { not: 'CLOSED' }, dueAt: { lt: ate } } }),
-    ]);
-    const visao: VisaoGeral = { dispositivos, recentes: recentes.map(resumoEvento), indicadores, incidentes: { abertos, atrasados } };
-    res.json(visao);
-  });
   r.get('/dispositivos', async (_req, res) => void res.json(await listarDispositivos(banco)));
   // Planta do piso: dimensões e zonas vigentes, para desenhar onde um evento aconteceu.
   r.get('/planta', async (_req, res) => {

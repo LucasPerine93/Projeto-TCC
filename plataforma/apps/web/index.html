@@ -17,7 +17,15 @@
     <title>Do pixel ao piso · Confere</title>
   </head>
   <body>
-    <script>if (location.pathname !== '/') document.documentElement.dataset.semCapa = '';</script>
+    <script>
+      if (location.pathname !== '/') document.documentElement.dataset.semCapa = '';
+      // Tema do portal antes do primeiro desenho, para a tela não piscar. Vale o último escolhido neste navegador; o padrão é claro.
+      if (/^\/app(\/|$)/.test(location.pathname)) {
+        var tema = 'claro';
+        try { if (localStorage.getItem('tema') === 'escuro') tema = 'escuro'; } catch (e) {}
+        document.documentElement.dataset.tema = tema;
+      }
+    </script>
     <style>[data-sem-capa] #capa { display: none; }</style>
     <div id="raiz">
       <!--

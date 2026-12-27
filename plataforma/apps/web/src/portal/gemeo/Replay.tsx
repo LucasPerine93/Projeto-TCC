@@ -148,7 +148,7 @@ export function Replay() {
   if (!podeTratar(usuario)) {
     return (
       <>
-        <CabecalhoPagina titulo="Gêmeo digital"><AbasGemeo /></CabecalhoPagina>
+        <CabecalhoPagina titulo="Piso 3D"><AbasGemeo /></CabecalhoPagina>
         <Aviso>O replay reconstrói trajetórias e fica disponível para o técnico de segurança do trabalho e a administração.</Aviso>
       </>
     );
@@ -185,7 +185,7 @@ export function Replay() {
 
   return (
     <>
-      <CabecalhoPagina titulo="Gêmeo digital" descricao="Reproduz as trajetórias sem identidade de um intervalo de até 30 minutos. Cada abertura do replay fica registrada na auditoria.">
+      <CabecalhoPagina titulo="Piso 3D" descricao="Reproduz as trajetórias sem identidade de um intervalo de até 30 minutos. Cada abertura do replay fica registrada na auditoria.">
         <AbasGemeo />
       </CabecalhoPagina>
       <QuadroGemeo

@@ -14,7 +14,7 @@ import { rotasPainel } from './painel.ts';
 import { rotasRelatorios } from './relatorios.ts';
 import { rotasRisco } from './risco.ts';
 import { autenticarUsuario, conferirOrigem } from './sessao.ts';
-import { rotasVisaoGeral } from './visao-geral.ts';
+import { rotasDispositivos } from './dispositivos.ts';
 import { rotasZonas } from './zonas.ts';
 
 export type OpcoesPortal = { origens: readonly string[]; pulsoSseMs?: number };
@@ -25,7 +25,7 @@ export function rotasPortal(banco: Banco, barramento: Barramento, { origens, pul
   r.use(conferirOrigem(origens));
   r.use(express.json({ limit: '32kb' }));
   r.get('/tempo-real', canalSse(barramento, pulsoSseMs));
-  r.use(rotasVisaoGeral(banco));
+  r.use(rotasDispositivos(banco));
   r.use(rotasEventos(banco));
   r.use(rotasCasos(banco, barramento));
   r.use(rotasIncidentes(banco, barramento));

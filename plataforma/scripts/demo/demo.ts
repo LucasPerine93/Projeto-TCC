@@ -239,7 +239,7 @@ async function principal() {
   const nav = CAPTURAS ? await abrirNavegador() : null;
 
   dizer(`\nPronto. Abra para acompanhar:`);
-  dizer(`  Portal (técnico):  ${WEB}/app/gemeo   ${c.d(`${process.env.SEED_TECNICO_EMAIL} / ${process.env.SEED_TECNICO_PASSWORD}`)}`);
+  dizer(`  Portal (técnico):  ${WEB}/app/piso   ${c.d(`${process.env.SEED_TECNICO_EMAIL} / ${process.env.SEED_TECNICO_PASSWORD}`)}`);
   dizer(`  Torre simulada:    ${TORRE}`);
   dizer(`  Site:              ${WEB}/#pixel-ao-piso`);
   await pausa('Enter para começar');
@@ -266,7 +266,7 @@ async function principal() {
   await chegar();
   const visto = await ate(() => portal<Gemeo>('/portal/gemeo'), (g) => g.rastros.some((r) => r.amostras.some((a) => a.trackRef.startsWith('demo-'))), 10_000, 500);
   conferir('o gêmeo do portal recebe a posição do rastro do roteiro', !!visto);
-  await nav?.capturar('02-gemeo-pessoa', `${WEB}/app/gemeo`, 2500);
+  await nav?.capturar('02-gemeo-pessoa', `${WEB}/app/piso`, 2500);
   await pausa();
 
   // 3
@@ -277,7 +277,7 @@ async function principal() {
     dizer(c.d(`    polígono em metros: ${z.polygonXZ.map((v) => `(${metros(v.x)}; ${metros(v.z)})`).join(' ')}`));
   }
   conferir('as duas zonas exigem EPIs diferentes', zonaA.requiredEpi.join() !== zonaB.requiredEpi.join(), `${zonaA.id}: ${epi(zonaA)} · ${zonaB.id}: ${epi(zonaB)}`);
-  await nav?.capturar('03-zonas', `${WEB}/app/zonas`);
+  await nav?.capturar('03-zonas', `${WEB}/app/ajustes/zonas`);
   await pausa();
 
   // 4
@@ -333,9 +333,9 @@ async function principal() {
   dizer(`  Zona           ${ev.zone!.id} ${ev.zone!.name}, versão ${ev.zone!.version} · homografia v${ev.homographyVersion} · modelo ${ev.modelVersion}`);
   dizer(`  EPIs           capacete ${ev.ppe.helmet} · colete ${ev.ppe.vest}`);
   dizer(`  Rastro         ${ev.trackRef} (temporário, sem identidade)`);
-  dizer(c.d(`  ${WEB}/app/eventos/${ev.eventId}`));
+  dizer(c.d(`  ${WEB}/app/ocorrencias/${ev.eventId}`));
   conferir('o evento tem UUID, posição dentro da zona, zona e versão', !!ev.position && dentroDe(ev.position, zonaB) && ev.zone!.version === zonaB.version);
-  await nav?.capturar('06-evento', `${WEB}/app/eventos/${ev.eventId}`);
+  await nav?.capturar('06-evento', `${WEB}/app/ocorrencias/${ev.eventId}`);
   await pausa();
 
   // 7
@@ -344,11 +344,11 @@ async function principal() {
   const inc = await portal<{ id: string }>('/portal/incidentes', 'POST', { title: `Entrada em ${zonaB.name.toLowerCase()} sem capacete`, eventIds: [ev.eventId], assignedToId: tecnico.id, dueAt: prazo });
   await portal('/portal/incidentes/' + inc.id + '/acoes', 'POST', { kind: 'INSPECTION', description: `Conferir a sinalização de uso de capacete no acesso a ${zonaB.id}`, ownerId: tecnico.id, dueAt: prazo });
   const detalheInc = await portal<IncidenteDetalhe>(`/portal/incidentes/${inc.id}`);
-  const painel = await portal<{ incidentes: { abertos: number } }>('/portal/visao-geral');
+  const painel = await portal<{ tratativas: { abertas: number } }>('/portal/painel');
   dizer(`  Incidente aberto, responsável ${tecnico.name}, prazo de 24 h. Ação: inspeção, situação ${detalheInc.acoesLista[0]?.status}.`);
-  dizer(`  Painel: ${painel.incidentes.abertos} incidente(s) em aberto.  ${c.d(`${WEB}/app/incidentes/${inc.id}`)}`);
+  dizer(`  Painel: ${painel.tratativas.abertas} tratativa(s) em aberto.  ${c.d(`${WEB}/app/tratativas/${inc.id}`)}`);
   conferir('o incidente está em tratativa com uma ação pendente', detalheInc.status === 'IN_PROGRESS' && detalheInc.acoesLista.length === 1 && detalheInc.acoesLista[0]!.status === 'PENDING');
-  await nav?.capturar('07-incidente', `${WEB}/app/incidentes/${inc.id}`);
+  await nav?.capturar('07-incidente', `${WEB}/app/tratativas/${inc.id}`);
   await pausa();
 
   // 8
@@ -391,7 +391,7 @@ async function principal() {
   const faltando = naPlaca.filter((e) => !idsServidor.has(e.eventId));
   conferir('todo evento gravado na placa está no servidor (perda = 0)', faltando.length === 0 && naPlaca.every((e) => e.status === 'SYNCED'), `${naPlaca.length} na placa · ${faltando.length} faltando`);
   conferir('nenhuma linha repetida no servidor (duplicidade = 0)', idsServidor.size === noServidor.length && noServidor.length === naPlaca.length, `${noServidor.length} linhas · ${idsServidor.size} UUIDs distintos`);
-  await nav?.capturar('09-linha-do-tempo', `${WEB}/app/eventos`);
+  await nav?.capturar('09-linha-do-tempo', `${WEB}/app/ocorrencias`);
   await pausa();
 
   // 10

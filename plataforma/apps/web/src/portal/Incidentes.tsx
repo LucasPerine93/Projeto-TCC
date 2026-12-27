@@ -23,7 +23,7 @@ export function Incidentes() {
 
   return (
     <>
-      <CabecalhoPagina titulo="Incidentes" descricao="Cada incidente reúne eventos observados, um responsável, um prazo e as ações corretivas até o encerramento." />
+      <CabecalhoPagina titulo="Tratativas" descricao="Cada incidente reúne eventos observados, um responsável, um prazo e as ações corretivas até o encerramento." />
       <div role="tablist" aria-label="Situação" className="mb-4 inline-flex rounded-sm border border-linha p-0.5">
         {ABAS.map(([valor, rotulo]) => (
           <button
@@ -40,7 +40,7 @@ export function Incidentes() {
       <Painel>
         {error ? <div className="p-4"><Aviso tom="erro">{mensagemErro(error)}</Aviso></div> : isPending ? <LinhasCarregando /> : !ordenados?.length ? (
           <Vazio titulo={aba === 'CLOSED' ? 'Nenhum incidente encerrado' : 'Nenhum incidente em aberto'}>
-            Incidentes nascem na <Link to="/app/eventos" className="underline">linha do tempo</Link>: selecione um ou mais eventos e escolha Abrir incidente.
+            Incidentes nascem na <Link to="/app/ocorrencias" className="underline">lista de ocorrências</Link>: selecione um ou mais eventos e escolha Abrir incidente.
           </Vazio>
         ) : (
           <div className="overflow-x-auto">
@@ -54,9 +54,9 @@ export function Incidentes() {
               </thead>
               <tbody>
                 {ordenados.map((i) => (
-                  <tr key={i.id} data-clicavel="" onClick={(e) => !(e.target as HTMLElement).closest('a') && navegar(`/app/incidentes/${i.id}`)}>
+                  <tr key={i.id} data-clicavel="" onClick={(e) => !(e.target as HTMLElement).closest('a') && navegar(`/app/tratativas/${i.id}`)}>
                     <td className="principal max-w-[320px]" data-rotulo="Título">
-                      <Link to={`/app/incidentes/${i.id}`} className="font-medium hover:underline">{i.title}</Link>
+                      <Link to={`/app/tratativas/${i.id}`} className="font-medium hover:underline">{i.title}</Link>
                     </td>
                     <td data-rotulo="Situação"><StatusIncidenteMarca status={i.status} /></td>
                     <td data-rotulo="Severidade"><SeveridadeMarca severidade={i.severity} /></td>

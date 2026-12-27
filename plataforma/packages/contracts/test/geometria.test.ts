@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { areaPoligono, calcularHomografia, pixelParaMetro, pontoEmPoligono, validarPoligono } from '../src/index.ts';
+import { areaPoligono, calcularHomografia, calcularHomografiaInversa, metroParaPixel, pixelParaMetro, pontoEmPoligono, validarPoligono } from '../src/index.ts';
 
 const p = (x: number, z: number) => ({ x, z });
 const emL = [p(0, 0), p(4, 0), p(4, 2), p(2, 2), p(2, 4), p(0, 4)];
@@ -50,6 +50,14 @@ describe('homografia', () => {
       expect(m.x).toBeCloseTo(piso[i]!.x, 9);
       expect(m.z).toBeCloseTo(piso[i]!.z, 9);
     });
+  });
+  it('a volta (metro para pixel) desfaz a ida', () => {
+    const volta = calcularHomografiaInversa(pixels, piso)!;
+    for (const m of [p(0.3, 0.4), p(3, 4), p(5.2, 7.1)]) {
+      const de = pixelParaMetro(h, metroParaPixel(volta, m)!)!;
+      expect(de.x).toBeCloseTo(m.x, 8);
+      expect(de.z).toBeCloseTo(m.z, 8);
+    }
   });
   it('recusa três pontos colineares', () => {
     const colinear = [{ x: 0, y: 0 }, { x: 100, y: 100 }, { x: 200, y: 200 }, { x: 0, y: 300 }];

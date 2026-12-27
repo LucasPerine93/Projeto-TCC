@@ -131,7 +131,7 @@ export function Evento() {
   const tratar = podeTratar(usuario);
 
   const voltar = (
-    <Link to="/app/eventos" className="mb-4 inline-flex items-center gap-1.5 text-[0.8125rem] text-texto-secundario hover:text-texto">
+    <Link to="/app/ocorrencias" className="mb-4 inline-flex items-center gap-1.5 text-[0.8125rem] text-texto-secundario hover:text-texto">
       <ArrowLeft aria-hidden className="size-3.5" /> Linha do tempo
     </Link>
   );
@@ -187,7 +187,7 @@ export function Evento() {
               <ol className="divide-y divide-linha">
                 {e.relacionados.map((r) => (
                   <li key={r.eventId}>
-                    <Link to={`/app/eventos/${r.eventId}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-elevada">
+                    <Link to={`/app/ocorrencias/${r.eventId}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-elevada">
                       <TipoEvento tipo={r.eventType} />
                       <Instante iso={r.capturedAt} />
                     </Link>
@@ -211,7 +211,7 @@ export function Evento() {
           <Painel titulo="Tratativa" id="tratativa">
             <div className="p-4 text-sm">
               {e.incidentId ? (
-                <Link to={`/app/incidentes/${e.incidentId}`} className="inline-flex items-center gap-1.5 underline decoration-borda-controle underline-offset-4 hover:decoration-texto">
+                <Link to={`/app/tratativas/${e.incidentId}`} className="inline-flex items-center gap-1.5 underline decoration-borda-controle underline-offset-4 hover:decoration-texto">
                   <Link2 aria-hidden className="size-4" strokeWidth={1.5} /> Ver o incidente vinculado
                 </Link>
               ) : (

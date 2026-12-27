@@ -85,7 +85,7 @@ export function GemeoAoVivo() {
   if (error) {
     return (
       <>
-        <CabecalhoPagina titulo="Gêmeo digital" descricao={descricao}><AbasGemeo /></CabecalhoPagina>
+        <CabecalhoPagina titulo="Piso 3D" descricao={descricao}><AbasGemeo /></CabecalhoPagina>
         <Aviso tom="erro">{mensagemErro(error)}</Aviso>
       </>
     );
@@ -95,7 +95,7 @@ export function GemeoAoVivo() {
 
   return (
     <>
-      <CabecalhoPagina titulo="Gêmeo digital" descricao={descricao}>
+      <CabecalhoPagina titulo="Piso 3D" descricao={descricao}>
         <AbasGemeo />
       </CabecalhoPagina>
       <QuadroGemeo
@@ -154,14 +154,14 @@ export function GemeoAoVivo() {
                 })}
               </ul>
             </SecaoPainel>
-            <SecaoPainel id="p-abertos" titulo="Ocorrências abertas" acoes={<Link to="/app/eventos" className="text-xs text-texto-secundario underline-offset-4 hover:text-texto hover:underline">Linha do tempo</Link>}>
+            <SecaoPainel id="p-abertos" titulo="Ocorrências abertas" acoes={<Link to="/app/ocorrencias" className="text-xs text-texto-secundario underline-offset-4 hover:text-texto hover:underline">Ver todas</Link>}>
               {abertos.length === 0 ? (
                 <p className="text-sm text-texto-secundario">Nenhuma ocorrência confirmada sem encerramento nas últimas 2 horas.</p>
               ) : (
                 <ul className="space-y-2.5">
                   {abertos.slice(0, 8).map((e) => (
                     <li key={e.eventId}>
-                      <Link to={`/app/eventos/${e.eventId}`} className="block rounded-sm text-sm hover:text-texto focus-visible:outline-offset-4">
+                      <Link to={`/app/ocorrencias/${e.eventId}`} className="block rounded-sm text-sm hover:text-texto focus-visible:outline-offset-4">
                         <TipoEvento tipo={e.eventType} />
                         <span className="mt-0.5 block text-xs text-texto-secundario">
                           <Instante iso={e.capturedAt} /> · {e.zone ? `${e.zone.id} ${e.zone.name}` : 'sem zona'}

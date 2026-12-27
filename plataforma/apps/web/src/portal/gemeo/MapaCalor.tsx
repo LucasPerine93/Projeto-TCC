@@ -89,7 +89,7 @@ export function MapaCalor() {
 
   return (
     <>
-      <CabecalhoPagina titulo="Gêmeo digital" descricao="Onde as coisas acontecem no piso, somadas em células de 0,5 m. Escolha o que é contado e o período.">
+      <CabecalhoPagina titulo="Piso 3D" descricao="Onde as coisas acontecem no piso, somadas em células de 0,5 m. Escolha o que é contado e o período.">
         <AbasGemeo />
       </CabecalhoPagina>
       <QuadroGemeo

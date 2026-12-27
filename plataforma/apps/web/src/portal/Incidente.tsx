@@ -120,7 +120,7 @@ export function Incidente() {
   const atualizar = useAtualizarIncidente(id);
 
   const voltar = (
-    <Link to="/app/incidentes" className="mb-4 inline-flex items-center gap-1.5 text-[0.8125rem] text-texto-secundario hover:text-texto">
+    <Link to="/app/tratativas" className="mb-4 inline-flex items-center gap-1.5 text-[0.8125rem] text-texto-secundario hover:text-texto">
       <ArrowLeft aria-hidden className="size-3.5" /> Incidentes
     </Link>
   );

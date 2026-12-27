@@ -1,4 +1,4 @@
-import type { DispositivoSaude, EventoResumo, Gemeo, LoteRastroPortal, VisaoGeral } from '@sst/contracts';
+import type { DispositivoSaude, EventoResumo, Gemeo, LoteRastroPortal } from '@sst/contracts';
 import { rastrosAoVivo } from '@/cena3d/rastros.ts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
@@ -28,6 +28,14 @@ export function useCanalTempoReal(ativo: boolean) {
   useEffect(() => {
     if (!ativo) return;
     const { definirCanal, receber } = useTempoReal.getState();
+    // O painel é recalculado no servidor. Eventos em rajada viram um pedido só, no máximo um a cada 3 s.
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const atualizarPainel = () => {
+      espera ??= setTimeout(() => {
+        espera = undefined;
+        void qc.invalidateQueries({ queryKey: ['painel'] });
+      }, 3000);
+    };
     const fonte = new EventSource('/api/v1/portal/tempo-real');
     fonte.onopen = () => definirCanal('ao-vivo');
     fonte.onerror = () => definirCanal('reconectando');
@@ -41,12 +49,11 @@ export function useCanalTempoReal(ativo: boolean) {
         if (e.eventType === 'PPE_MISSING' || e.eventType === 'ZONE_INTRUSION') return { ...g, abertos: [e, ...g.abertos.filter((x) => x.eventId !== e.eventId)] };
         return g;
       });
-      if (e.eventType !== 'EVENT_RESOLVED') qc.setQueryData<VisaoGeral>(chaves.visao, (v) => v && { ...v, recentes: [e, ...v.recentes.filter((x) => x.eventId !== e.eventId)].slice(0, 12) });
+      atualizarPainel();
     });
     fonte.addEventListener('dispositivo', (m) => {
       const d = JSON.parse(m.data) as DispositivoSaude;
       const trocar = (lista: DispositivoSaude[]) => lista.map((x) => (x.id === d.id ? d : x));
-      qc.setQueryData<VisaoGeral>(chaves.visao, (v) => v && { ...v, dispositivos: trocar(v.dispositivos) });
       qc.setQueryData<DispositivoSaude[]>(chaves.dispositivos, (l) => l && trocar(l));
     });
     fonte.addEventListener('rastro', (m) => {
@@ -59,9 +66,12 @@ export function useCanalTempoReal(ativo: boolean) {
     fonte.addEventListener('incidente', () => {
       void qc.invalidateQueries({ queryKey: ['incidentes'] });
       void qc.invalidateQueries({ queryKey: ['incidente'] });
+      atualizarPainel();
     });
+    fonte.addEventListener('caso', atualizarPainel);
     return () => {
       fonte.close();
+      clearTimeout(espera);
       definirCanal('conectando');
     };
   }, [ativo, qc]);
