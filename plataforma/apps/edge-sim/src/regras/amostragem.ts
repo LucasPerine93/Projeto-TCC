@@ -1,47 +1,84 @@
-import type { EstadosEpi, Observacao, ZonaVigente } from '@sst/contracts';
-import { avaliar } from './maquina.ts';
+import { avaliarEpi, avaliarPresenca, presencaPior, zonaMonitorada, type ContagemPresenca, type EstadosEpi, type Observacao, type Presenca, type ZonaVigente } from '@sst/contracts';
+
+export type PessoaNoQuadro = { trackRef: string; ppe: EstadosEpi; zonas: readonly ZonaVigente[] };
+type Conta = { zona: ZonaVigente; total: number; conformes: number; incertas: number; presenca: ContagemPresenca };
+
+const contaVazia = (zona: ZonaVigente): Conta => ({
+  zona, total: 0, conformes: 0, incertas: 0,
+  presenca: { samples: 0, unverifiedSamples: 0, riskSamples: 0, withoutHelmet: 0, withoutVest: 0, withoutBoth: 0, fullPpeInRiskZone: 0, unverifiedInRiskZone: 0 },
+});
+const chaveZona = (z: ZonaVigente) => `${z.zoneId}|${z.version}`;
 
 /**
- * Denominador da taxa de conformidade (D-06): uma amostra por rastro, por zona com EPI exigido,
- * por segundo. Conforme = todos os exigidos PRESENT; indeterminada = condição INCERTO.
+ * Agregado por minuto e zona monitorada (que exige EPI ou é de risco), com duas contagens:
+ * - por zona (D-06): uma amostra por rastro, zona e segundo. É o denominador da taxa de conformidade;
+ * - por pessoa (D-72): cada rastro conta uma vez por segundo, na zona de pior estado. É o tempo em risco.
+ *
+ * Todo minuto com quadro gera uma linha por zona, mesmo com zero pessoas. Minuto sem quadro (placa parada) não gera
+ * nada: é assim que o servidor separa "zero" de "sem dado". A regra é a da versão da zona vigente em cada quadro.
  */
 export class Amostragem {
   private janela: number | null = null;
-  private ultimoSegundo = new Map<string, number>();
-  private contas = new Map<string, { zona: ZonaVigente; total: number; conformes: number; incertas: number }>();
+  private segundo: number | null = null;
+  private vistos = new Set<string>();
+  private pessoas = new Map<string, Presenca<ZonaVigente>>();
+  private contas = new Map<string, Conta>();
 
   constructor(private readonly janelaS = 60) {}
 
-  registrar(instante: number, trackRef: string, ppe: EstadosEpi, zonasDoRastro: readonly ZonaVigente[]): Observacao[] {
-    const fechadas = this.fecharSeMudou(instante);
+  /** Chamado a cada quadro, com ou sem gente. Devolve as janelas que fecharam. */
+  quadro(instante: number, pessoas: readonly PessoaNoQuadro[], vigentes: readonly ZonaVigente[]): Observacao[] {
     const segundo = Math.floor(instante / 1000);
-    for (const zona of zonasDoRastro) {
-      if (zona.requiredEpi.length === 0) continue;
-      const chave = `${trackRef}|${zona.zoneId}`;
-      if (this.ultimoSegundo.get(chave) === segundo) continue;
-      this.ultimoSegundo.set(chave, segundo);
-      const conta = this.contas.get(`${zona.zoneId}|${zona.version}`) ?? { zona, total: 0, conformes: 0, incertas: 0 };
-      const c = avaliar(ppe, zona);
-      conta.total++;
-      if (c === 'OK') conta.conformes++;
-      if (c === 'INCERTO') conta.incertas++;
-      this.contas.set(`${zona.zoneId}|${zona.version}`, conta);
+    if (segundo !== this.segundo) {
+      this.fecharSegundo();
+      this.segundo = segundo;
+    }
+    const fechadas = this.fecharSeMudou(instante);
+    for (const z of vigentes) if (zonaMonitorada(z) && !this.contas.has(chaveZona(z))) this.contas.set(chaveZona(z), contaVazia(z));
+
+    for (const p of pessoas) {
+      for (const zona of p.zonas) {
+        const conta = this.contas.get(chaveZona(zona));
+        const chave = `${p.trackRef}|${zona.zoneId}`;
+        if (!conta || this.vistos.has(chave)) continue;
+        this.vistos.add(chave);
+        const epi = avaliarEpi(p.ppe, zona.requiredEpi);
+        conta.total++;
+        if (epi === 'OK') conta.conformes++;
+        if (epi === 'INCERTO') conta.incertas++;
+      }
+      const agora = avaliarPresenca(p.ppe, p.zonas);
+      const antes = this.pessoas.get(p.trackRef);
+      if (agora && (!antes || presencaPior(agora, antes) > 0)) this.pessoas.set(p.trackRef, agora);
     }
     return fechadas;
   }
 
+  /** Fim do segundo: cada pessoa entra uma vez só, com o pior estado que teve nele. */
+  private fecharSegundo() {
+    for (const { zona, parcela, semVerificacao } of this.pessoas.values()) {
+      const c = this.contas.get(chaveZona(zona))!.presenca;
+      c.samples++;
+      if (semVerificacao) c.unverifiedSamples++;
+      if (parcela) {
+        c.riskSamples++;
+        c[parcela]++;
+      }
+    }
+    this.pessoas.clear();
+    this.vistos.clear();
+  }
+
   private fecharSeMudou(instante: number): Observacao[] {
     const janela = Math.floor(instante / (this.janelaS * 1000)) * this.janelaS * 1000;
-    if (this.janela === null) this.janela = janela;
-    if (janela === this.janela) return [];
     const inicio = this.janela;
     this.janela = janela;
+    if (inicio === null || inicio === janela) return [];
     const saida = [...this.contas.values()].map((c) => ({
       zoneId: c.zona.zoneId, zoneVersion: c.zona.version, periodStart: new Date(inicio).toISOString(), periodSeconds: this.janelaS,
-      totalSamples: c.total, compliantSamples: c.conformes, unknownSamples: c.incertas,
+      totalSamples: c.total, compliantSamples: c.conformes, unknownSamples: c.incertas, presence: c.presenca,
     }));
     this.contas.clear();
-    this.ultimoSegundo.clear();
     return saida;
   }
 }

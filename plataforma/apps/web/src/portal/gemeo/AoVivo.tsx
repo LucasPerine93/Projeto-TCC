@@ -81,7 +81,7 @@ export function GemeoAoVivo() {
   const dispositivo = dispositivos?.[0];
   const total = Object.values(resumo.contagem).reduce((a, b) => a + b, 0);
 
-  const descricao = 'Posições sem identidade, vindas da placa a cada meio segundo. A cor de cada cápsula é o estado dos EPIs exigidos pela zona onde ela está.';
+  const descricao = 'Posições sem identidade, vindas da placa a cada meio segundo. A cor de cada cápsula mostra a presença em zona de risco ou o estado dos EPIs exigidos pela zona onde ela está.';
   if (error) {
     return (
       <>

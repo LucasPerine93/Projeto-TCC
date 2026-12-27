@@ -1,11 +1,12 @@
-import { Periodo, TIPOS_OCORRENCIA, type Indicadores } from '@sst/contracts';
+import { FUSO_SITE, Periodo, TIPOS_OCORRENCIA, type Indicadores } from '@sst/contracts';
 import { Router } from 'express';
 import type { Banco } from '../banco.ts';
 import { ErroHttp } from '../erros.ts';
+import { Prisma } from '../gerado/prisma/client.ts';
 import { validar } from '../validar.ts';
 
 const HORA = 3_600_000;
-const FUSO = 'America/Sao_Paulo';
+const FUSO = FUSO_SITE;
 const PERIODO_MAXIMO = 92 * 24 * HORA;
 
 export function lerPeriodo(query: unknown, padraoHoras = 24) {
@@ -16,6 +17,10 @@ export function lerPeriodo(query: unknown, padraoHoras = 24) {
   if (ate.getTime() - de.getTime() > PERIODO_MAXIMO) throw new ErroHttp(400, 'PERIOD_INVALID', 'Período máximo de 92 dias.');
   return { de, ate };
 }
+
+/** A versão da zona que valia na janela (`o`) exigia algum EPI. */
+const EXIGIA_EPI = Prisma.sql`EXISTS (
+  SELECT 1 FROM "ZoneEpiRule" r WHERE r."zoneId" = o."zoneId" AND r.version = o."zoneVersion" AND r.required)`;
 
 const razao = (a: number, b: number) => (b > 0 ? a / b : null);
 function mediana(v: number[]) {
@@ -35,10 +40,12 @@ export async function calcularIndicadores(banco: Banco, de: Date, ate: Date): Pr
 
   const [porTipo, porZona, zonas, [horas], incidentes, serieEventos, serieAmostras, simulados, ocorrenciasZona] = await Promise.all([
     banco.detectionEvent.groupBy({ by: ['eventType'], where: { capturedAt: noPeriodo, eventType: { in: [...TIPOS_OCORRENCIA] } }, _count: true }),
-    banco.observationAggregate.groupBy({
-      by: ['zoneId'], where: { periodStart: noPeriodo },
-      _sum: { totalSamples: true, compliantSamples: true, unknownSamples: true },
-    }),
+    // A taxa de conformidade só existe onde a versão da zona exigia EPI. Zona de risco sem EPI exigido também gera amostra,
+    // para o tempo em risco (D-72), e fica fora deste denominador.
+    banco.$queryRaw<{ zoneId: string; total: number; conformes: number; indeterminadas: number }[]>`
+      SELECT "zoneId", sum("totalSamples")::int AS total, sum("compliantSamples")::int AS conformes, sum("unknownSamples")::int AS indeterminadas
+      FROM "ObservationAggregate" o WHERE "periodStart" >= ${de} AND "periodStart" < ${ate} AND ${EXIGIA_EPI}
+      GROUP BY 1`,
     banco.zone.findMany({ select: { id: true, name: true }, orderBy: { id: 'asc' } }),
     // Horas com observação registrada: janelas distintas por dispositivo, somadas uma vez só.
     banco.$queryRaw<{ segundos: number }[]>`
@@ -54,7 +61,7 @@ export async function calcularIndicadores(banco: Banco, de: Date, ate: Date): Pr
     banco.$queryRaw<{ inicio: Date; total: number; conformes: number; indeterminadas: number }[]>`
       SELECT date_trunc(${granularidade === 'hora' ? 'hour' : 'day'}, "periodStart", ${FUSO}) AS inicio,
         sum("totalSamples")::int AS total, sum("compliantSamples")::int AS conformes, sum("unknownSamples")::int AS indeterminadas
-      FROM "ObservationAggregate" WHERE "periodStart" >= ${de} AND "periodStart" < ${ate}
+      FROM "ObservationAggregate" o WHERE "periodStart" >= ${de} AND "periodStart" < ${ate} AND ${EXIGIA_EPI}
       GROUP BY 1`,
     banco.device.count({
       where: { simulated: true, OR: [{ events: { some: { capturedAt: noPeriodo } } }, { observations: { some: { periodStart: noPeriodo } } }] },
@@ -63,9 +70,9 @@ export async function calcularIndicadores(banco: Banco, de: Date, ate: Date): Pr
   ]);
 
   const ocorrencias = porTipo.reduce((s, t) => s + t._count, 0);
-  const amostras = porZona.reduce((s, z) => s + (z._sum.totalSamples ?? 0), 0);
-  const conformes = porZona.reduce((s, z) => s + (z._sum.compliantSamples ?? 0), 0);
-  const indeterminadas = porZona.reduce((s, z) => s + (z._sum.unknownSamples ?? 0), 0);
+  const amostras = porZona.reduce((s, z) => s + z.total, 0);
+  const conformes = porZona.reduce((s, z) => s + z.conformes, 0);
+  const indeterminadas = porZona.reduce((s, z) => s + z.indeterminadas, 0);
   const horasObservadas = horas!.segundos / 3600;
 
   const minutos = (a: Date, b: Date) => (a.getTime() - b.getTime()) / 60_000;
@@ -93,8 +100,8 @@ export async function calcularIndicadores(banco: Banco, de: Date, ate: Date): Pr
       tc: razao(conformes, amostras - indeterminadas),
       taxaIndeterminacao: razao(indeterminadas, amostras),
       porZona: zonas.map((z) => {
-        const s = porZona.find((p) => p.zoneId === z.id)?._sum;
-        const t = s?.totalSamples ?? 0, c = s?.compliantSamples ?? 0, u = s?.unknownSamples ?? 0;
+        const s = porZona.find((p) => p.zoneId === z.id);
+        const t = s?.total ?? 0, c = s?.conformes ?? 0, u = s?.indeterminadas ?? 0;
         return { zoneId: z.id, nome: z.name, amostras: t, conformes: c, indeterminadas: u, tc: razao(c, t - u), ocorrencias: ocorrenciasZona.find((o) => o.zoneId === z.id)?._count ?? 0 };
       }),
     },

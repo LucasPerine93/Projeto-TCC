@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
-  ConfigBorda, Heartbeat, LIMITE_BYTES_POR_LOTE, LIMITE_EVENTOS_POR_LOTE, LoteEventos, LoteObservacoes, LoteRastros, Telemetria,
-  type CodigoEpi,
+  Heartbeat, LIMITE_BYTES_POR_LOTE, LIMITE_EVENTOS_POR_LOTE, LoteEventos, LoteObservacoes, LoteRastros, Telemetria,
 } from '@sst/contracts';
 import express, { Router } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
@@ -13,6 +12,7 @@ import { INCLUIR_RESUMO, resumoEvento } from '../portal/projecao.ts';
 import { saudeDispositivo } from '../portal/visao-geral.ts';
 import { autenticarDispositivo, conferirDeviceId } from './autenticacao.ts';
 import { ingerirLote } from './ingestao.ts';
+import { configDaPlaca, linhaObservacao } from './linhas.ts';
 
 export type OpcoesBorda = { limitePorMinuto?: number };
 
@@ -73,26 +73,7 @@ export function rotasBorda(banco: Banco, barramento: Barramento, { limitePorMinu
   });
 
   r.get('/config', async (req, res) => {
-    const d = req.dispositivo!;
-    const [area, calibracao, zonas] = await Promise.all([
-      banco.area.findUniqueOrThrow({ where: { id: d.areaId } }),
-      banco.calibration.findFirst({ where: { deviceId: d.id }, orderBy: { version: 'desc' }, select: { version: true } }),
-      banco.zone.findMany({ where: { areaId: d.areaId, active: true }, orderBy: { id: 'asc' } }),
-    ]);
-    const regras = await banco.zoneEpiRule.findMany({
-      where: { required: true, OR: zonas.map((z) => ({ zoneId: z.id, version: z.version })) },
-      include: { epiType: { select: { code: true } } },
-    });
-    const zones = zonas.map((z) => ({
-      zoneId: z.id, version: z.version, name: z.name, severity: z.severity, restricted: z.restricted, polygonXZ: z.polygonXZ,
-      requiredEpi: regras.filter((g) => g.zoneId === z.id).map((g) => g.epiType.code as CodigoEpi).sort(),
-    }));
-    const configVersion = createHash('sha256').update(JSON.stringify([area.widthM, area.lengthM, calibracao?.version, zones])).digest('hex').slice(0, 16);
-    // Valida a própria saída: a borda nunca recebe uma configuração fora do contrato.
-    res.json(ConfigBorda.parse({
-      deviceId: d.id, configVersion, floor: { widthM: area.widthM, lengthM: area.lengthM },
-      homographyVersion: calibracao?.version ?? null, zones,
-    }));
+    res.json(await configDaPlaca(banco, req.dispositivo!));
   });
 
   r.post('/observations', async (req, res) => {
@@ -107,10 +88,10 @@ export function rotasBorda(banco: Banco, barramento: Barramento, { limitePorMinu
     // Agregado é tudo ou nada: aceitar só parte de uma janela distorceria o denominador.
     if (desconhecidas.length) throw new ErroHttp(422, 'ZONE_UNKNOWN', desconhecidas);
     await banco.$transaction(lote.observations.map((o) => {
-      const chave = { deviceId: d.id, zoneId: o.zoneId, zoneVersion: o.zoneVersion, periodStart: new Date(o.periodStart) };
-      const valores = { periodSeconds: o.periodSeconds, totalSamples: o.totalSamples, compliantSamples: o.compliantSamples, unknownSamples: o.unknownSamples };
+      const linha = linhaObservacao(o, d.id);
+      const { deviceId, zoneId, zoneVersion, periodStart } = linha;
       // Reenvio da mesma janela substitui, não soma: idempotente.
-      return banco.observationAggregate.upsert({ where: { deviceId_zoneId_zoneVersion_periodStart: chave }, create: { ...chave, ...valores }, update: valores });
+      return banco.observationAggregate.upsert({ where: { deviceId_zoneId_zoneVersion_periodStart: { deviceId, zoneId, zoneVersion, periodStart } }, create: linha, update: linha });
     }));
     res.json({ stored: lote.observations.length });
   });

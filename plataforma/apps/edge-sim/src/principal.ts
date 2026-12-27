@@ -4,6 +4,8 @@ import type { EpiAssessment } from '@sst/contracts';
 import path from 'node:path';
 import { BordaSimulada } from './borda.ts';
 import { lerConfig } from './config.ts';
+import { criarAleatorio } from './aleatorio.ts';
+import { ritmoDeTurno } from './mundo/ritmo.ts';
 import { Outbox } from './outbox/outbox.ts';
 import { RedeSimulada } from './sync/rede.ts';
 
@@ -14,7 +16,9 @@ const outbox = new Outbox(path.join(cfg.pastaDados, 'outbox.db'));
 const rede = new RedeSimulada();
 // Modo roteiro (npm run demo): sem trabalhadores aleatórios; só a pessoa que o roteiro move pelo controle local.
 const modoRoteiro = process.env.SIM_ROTEIRO === '1';
-const borda = new BordaSimulada({ ...cfg, outbox, rede, trabalhadores: modoRoteiro ? 0 : 4 });
+// SIM_RITMO=turno segue o mesmo ritmo do histórico: ninguém fora do turno. O padrão é movimento sem parar.
+const ritmo = !modoRoteiro && process.env.SIM_RITMO === 'turno' ? ritmoDeTurno(criarAleatorio(Date.now())) : undefined;
+const borda = new BordaSimulada({ ...cfg, outbox, rede, ritmo, trabalhadores: modoRoteiro ? 0 : 4 });
 const log = (msg: string) => console.log(`[edge-sim ${new Date().toISOString().slice(11, 19)}] ${msg}`);
 
 const QUADRO_MS = 200; // 5 Hz: cadência do simulador, não medida da placa

@@ -1,19 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import type { EstadosEpi, EventoBorda, EventType, PosicaoMetros, ZonaVigente } from '@sst/contracts';
+import { avaliarEpi, type CondicaoEpi, type EstadosEpi, type EventoBorda, type EventType, type PosicaoMetros, type ZonaVigente } from '@sst/contracts';
 
-export type Condicao = 'OK' | 'VIOLACAO' | 'INCERTO';
+export type Condicao = CondicaoEpi;
 export type EstadoRastro = 'NORMAL' | 'SUSPEITO' | 'CONFIRMADO' | 'INDETERMINADO';
 export type Sinal = 'VERDE' | 'AMBAR' | 'VERMELHO';
 
-/** Condição de um rastro em uma zona. UNKNOWN nunca vira violação (regra 6). */
-export function avaliar(ppe: EstadosEpi, zona: ZonaVigente): Condicao {
-  const exigidos = zona.requiredEpi.map((c) => (c === 'HELMET' ? ppe.helmet : ppe.vest));
-  if (exigidos.includes('NOT_DETECTED')) return 'VIOLACAO';
-  if (exigidos.includes('UNKNOWN')) return 'INCERTO';
-  // Zona restrita sem EPI cadastrado: a própria presença é a condição observada.
-  if (zona.restricted && exigidos.length === 0) return 'VIOLACAO';
-  return 'OK';
-}
+/**
+ * Condição de um rastro em uma zona. Em zona de risco a presença já é a condição observada, com qualquer estado de EPI (D-73).
+ * Fora dela, UNKNOWN nunca vira violação (regra 6).
+ */
+export const avaliar = (ppe: EstadosEpi, zona: ZonaVigente): Condicao => (zona.restricted ? 'VIOLACAO' : avaliarEpi(ppe, zona.requiredEpi));
 
 export type Observacao = {
   trackRef: string;
@@ -40,16 +36,16 @@ export type Contexto = { homographyVersion: number; modelVersion: string };
 export class MaquinaZonas {
   private readonly estados = new Map<string, Estado>();
 
-  constructor(private readonly persistenciaMs = 1500) {}
+  /** `novoId` só muda no histórico simulado, que precisa ser repetível. */
+  constructor(private readonly persistenciaMs = 1500, private readonly novoId: () => string = randomUUID) {}
 
   /** Chamado a cada quadro com as observações e as zonas vigentes. Devolve os eventos a persistir. */
-  passo(observacoes: readonly Observacao[], zonas: readonly ZonaVigente[], dentro: (p: PosicaoMetros, z: ZonaVigente) => boolean, ctx: Contexto): EventoBorda[] {
+  passo(observacoes: readonly Observacao[], zonas: readonly ZonaVigente[], dentro: (p: PosicaoMetros, z: ZonaVigente) => boolean, ctx: Contexto, agora = observacoes[0]?.instante ?? Date.now()): EventoBorda[] {
     const eventos: EventoBorda[] = [];
     const vistos = new Set<string>();
-    const agora = observacoes[0]?.instante ?? Date.now();
 
     const emitir = (o: Observacao, zona: ZonaVigente, tipo: EventType, relacionado?: string): string => {
-      const eventId = randomUUID();
+      const eventId = this.novoId();
       eventos.push({
         eventId, eventType: tipo, capturedAt: new Date(o.instante).toISOString(),
         zoneId: zona.zoneId, zoneVersion: zona.version, homographyVersion: ctx.homographyVersion, modelVersion: ctx.modelVersion,

@@ -4,7 +4,7 @@ Vale junto com `C:\dev\CONTEXTO_CONFERE.md`. Em conflito sobre as telas do porta
 Substitui qualquer versão anterior deste plano.
 
 - **Referência visual:** a pasta `telas/`. Siga layout, densidade, cores e textos. Todos os números são inventados.
-- **Escrito sem acesso ao código.** Confirme tabelas, rotas e componentes na etapa F0 e me avise do que não bater.
+- **Conferido com o código na F0 (26/12).** O texto já traz as decisões que saíram dela. Onde uma tela da pasta `telas/` discordar deste arquivo, vale este arquivo.
 
 ## 1. Objetivo
 
@@ -30,10 +30,20 @@ Título de bloco é um nome: "Minutos em risco por hora", "Por zona", "Casos par
 
 ## 3. Definições
 
-**Tempo em risco:** soma do tempo de cada rastro em situação de risco: dentro de zona de risco sem permissão ou sem algum EPI que a zona exige.
+**Tempo em risco:** soma do tempo de cada rastro em situação de risco: presente em zona de risco, com ou sem EPI, ou sem algum EPI que a zona exige.
 - Duas pessoas em risco por 1 minuto somam 2 minutos.
-- Use as amostras por segundo que já existem (D-06). Confira se o agregado separa a entrada em zona de risco com EPI completo; se não separar, me diga antes de criar campo.
-- O tempo sem verificação fica fora da soma e sempre aparece ao lado.
+- Em zona de risco a presença já é risco, mesmo com o EPI sem verificação. O sistema não sabe quem tem permissão para entrar, então a tela não fala em permissão.
+- Zona de risco sem EPI exigido também conta.
+- O total tem cinco parcelas, que somam exatamente ele: **sem capacete**, **sem colete**, **sem os dois**, **EPI completo em zona de risco** e **EPI sem verificação em zona de risco**. Em zona de risco que não exige EPI, a presença entra em "EPI completo em zona de risco", porque não falta nenhum EPI exigido.
+- Em zonas sobrepostas, a mesma pessoa no mesmo segundo conta uma vez só, na zona de pior estado (D-32).
+- Vale a regra da versão da zona no momento do registro. Editar a zona não muda o passado.
+- O tempo sem verificação sempre aparece à parte. Ele inclui o que aconteceu dentro de zona de risco, então não se soma com o tempo em risco.
+- **Zero não é "sem dado".** Minuto com a placa ligada e ninguém no piso é zero. Minuto sem mensagem da placa é "sem dado".
+- A taxa de conformidade (TC) da monografia continua no PDF e em "Como calculamos". É outra medida, não outro nome.
+
+**Ocorrência:** EPI faltando ou presença em zona de risco. "Sem verificação" não conta como ocorrência nem vira caso: é um número próprio.
+
+**Turnos:** manhã das 6h às 12h, tarde das 12h às 18h e "fora do turno" no resto. Fixos por enquanto, em um lugar só do código (`packages/contracts/src/turnos.ts`).
 
 **Caso:** registros seguidos da mesma placa, na mesma zona e do mesmo tipo.
 - Um registro entra no caso se vier até X minutos depois do anterior. X é o ajuste "Juntar registros próximos", padrão 5.
@@ -41,6 +51,8 @@ Título de bloco é um nome: "Minutos em risco por hora", "Por zona", "Casos par
 - Calcule na leitura, pelo horário em que o fato ocorreu, sem alterar evento.
 - Mudar o ajuste **não pode** desfazer caso já resolvido. Os eventos de uma tratativa ficam presos a ela.
 - O caso não diz que é a mesma pessoa. Isso precisa estar escrito na tela do caso.
+- Registro sem fim aparece como "fim não registrado", sem duração inventada.
+- O endereço da tela usa um registro do caso, não um número de caso: um registro atrasado pode juntar ou dividir casos ainda não resolvidos.
 
 **Comparação:** mesmo horário de corte e mesmo dia da semana. Se um dos lados tiver menos de 80% do tempo observado do outro, mostre "sem comparação".
 
@@ -50,6 +62,7 @@ Título de bloco é um nome: "Minutos em risco por hora", "Por zona", "Casos par
 - Sempre com a palavra "reconstituição" no quadro grande. Nunca apresentar como foto.
 - SVG leve, sem WebGL nas miniaturas.
 - Sem posição no registro, mostre "sem posição", nunca um lugar inventado.
+- Não existe bloco "máquina" no quadro nem no mapa: o banco não tem esse objeto. No lugar, desenhe o contorno real da zona.
 
 ## 4. Telas
 
@@ -62,7 +75,9 @@ Título de bloco é um nome: "Minutos em risco por hora", "Por zona", "Casos par
 5. **Minutos em risco por hora:** barra de hoje e traço do dia comparado, com o corte entre turnos.
 6. **Por zona** e **Tratativas**.
 
-As posições só ficam 24 h (D-33 e D-38). Em período maior, o mapa usa a posição das ocorrências e o título muda para "Ocorrências no piso".
+As posições só ficam 24 h (D-33 e D-38). Em "Ontem" e em período maior, o mapa usa a posição das ocorrências e o título muda para "Ocorrências no piso". O total por zona vem sempre do agregado, não das posições.
+
+A meta vale para o dia inteiro e todas as zonas. Com filtro de zona ou de turno, ela some.
 
 No celular: período, filtros, quatro números e a lista de casos. O resto vem depois, na mesma ordem.
 
@@ -70,12 +85,12 @@ No celular: período, filtros, quatro números e a lista de casos. O resto vem d
 
 - Lista de casos à esquerda, com o atual marcado.
 - Quadro grande no meio e uma aba por registro. Setas trocam de registro.
-- Ficha: capacete, colete, regra da zona, tempo somado, pessoas e foto original.
+- Ficha: capacete, colete, regra da zona, tempo somado, pessoas e foto original. Com a placa simulada, a foto diz "sem foto (dados simulados)".
 - Planta com os registros numerados.
 - **Resolver:** até duas ações sugeridas e "Outra ação", responsável, prazo e três botões: abrir tratativa, só registrar, detecção errada.
 - Histórico da zona nos últimos 14 dias úteis, com as ações encerradas marcadas.
 
-As sugestões vêm de uma tabela fixa por tipo e zona, não de IA. "Detecção errada" usa a revisão que já existe. Toda ação dá para desfazer e vai para a auditoria. Resolvido um caso, abre o próximo.
+As sugestões vêm de uma tabela fixa por tipo e zona, não de IA. "Detecção errada" usa a revisão que já existe e pede o motivo; a tela avisa que marcar não muda o tempo em risco. O responsável é sempre um usuário cadastrado; o setor vai escrito na ação. Abrir a tratativa com a primeira ação é uma chamada só, tudo ou nada. Toda ação dá para desfazer e vai para a auditoria. Resolvido um caso, abre o próximo.
 
 ### 4.3 Análise (`telas/Tendencia.dc.html`)
 
@@ -113,12 +128,13 @@ Dia com menos de 70% do tempo normal observado aparece listrado e fica fora das 
 - **Placa e câmera** recebe Outbox, modelo, CPU e temperatura.
 - **Relatórios:** o PDF usa os mesmos números, gráficos e palavras da Análise, em fundo branco.
 - As rotas antigas redirecionam.
+- **Piso 3D:** a cena fica escura nos dois temas.
 
 ## 5. Palavras
 
 | Não usar | Usar |
 |---|---|
-| Conformidade observada (TC) | Tempo em risco |
+| Conformidade observada (TC) | Tempo em risco (a TC fica só no PDF e em "Como calculamos") |
 | Amostras | Tempo observado |
 | Não foi possível verificar | Sem verificação |
 | EPI exigido não detectado | EPI faltando, com o nome do EPI |
@@ -155,7 +171,8 @@ Pare no fim de cada uma e espere minha aprovação.
 | Etapa | Entrega | Aceite |
 |---|---|---|
 | **F0** | Conferir este plano com o código. Tag local `portal-antes`. Nada muda ainda | Lista do que não bate, do que falta na API e das migrações |
-| **F1** | API: tempo em risco, casos, comparação, ajustes com histórico | Testes de agrupamento, evento atrasado, fuso, dia incompleto, meta antiga, permissão dos três papéis e auditoria |
+| **F1a** | Contadores do tempo em risco, minutos vazios, `GET /portal/tempo-em-risco` e histórico simulado de 60 dias | Parcelas somam o total, zonas sobrepostas, versão da zona, zero e sem dado, fuso, turnos, histórico repetível |
+| **F1b** | API: casos, resolver e desfazer, comparação, ajustes com histórico, mapa do tempo em risco | Testes de agrupamento, evento atrasado, dia incompleto, meta antiga, permissão dos três papéis e auditoria |
 | **F2** | Quadro reconstituído, menu novo, os dois temas e Painel | Capturas claro e escuro em 1440 e 390 px |
 | **F3** | Caso aberto | e2e: resolver um caso, desfazer e conferir na auditoria |
 | **F4** | Análise e Ajustes | Soma de cada gráfico igual ao total. Mudar meta não altera dia passado |

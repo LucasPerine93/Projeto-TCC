@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { EventoBorda, type EventoRejeitado, type RespostaLote } from '@sst/contracts';
 import type { Banco } from '../banco.ts';
 import type { DispositivoAutenticado } from './autenticacao.ts';
+import { linhaEvento } from './linhas.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -56,26 +57,7 @@ export async function ingerirLote(banco: Banco, dispositivo: DispositivoAutentic
     const ids = [...validos.keys()];
     await banco.$transaction(async (tx) => {
       const criados = await tx.detectionEvent.createManyAndReturn({
-        data: [...validos.values()].map((e) => ({
-          eventId: e.eventId,
-          deviceId: dispositivo.id,
-          eventType: e.eventType,
-          capturedAt: new Date(e.capturedAt),
-          zoneId: e.zoneId,
-          zoneVersion: e.zoneVersion,
-          homographyVersion: e.homographyVersion,
-          modelVersion: e.modelVersion,
-          xMeters: e.position.x,
-          zMeters: e.position.z,
-          helmet: e.ppe.helmet,
-          vest: e.ppe.vest,
-          personConfidence: e.confidence.person,
-          helmetConfidence: e.confidence.helmet,
-          vestConfidence: e.confidence.vest,
-          relatedEventId: e.relatedEventId?.toLowerCase() ?? null,
-          trackRef: e.trackRef ?? null,
-          evidenceSha256: e.evidenceSha256 ?? null,
-        })),
+        data: [...validos.values()].map((e) => linhaEvento(e, dispositivo.id)),
         skipDuplicates: true,
         select: { eventId: true },
       });

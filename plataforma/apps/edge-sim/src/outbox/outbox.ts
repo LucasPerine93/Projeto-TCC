@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { EventoBorda, Observacao } from '@sst/contracts';
 
 export type StatusOutbox = 'PENDING' | 'SYNCED' | 'FAILED';
@@ -10,6 +10,7 @@ export type Contagem = Record<StatusOutbox, number>;
  */
 export class Outbox {
   private readonly db: DatabaseSync;
+  private inserirObservacao: StatementSync | null = null;
 
   constructor(readonly caminho: string) {
     this.db = new DatabaseSync(caminho);
@@ -133,8 +134,9 @@ export class Outbox {
   }
 
   registrarObservacao(o: Observacao) {
-    this.db.prepare(`INSERT INTO observation_outbox (chave, payload) VALUES (?, ?)
-      ON CONFLICT(chave) DO UPDATE SET payload = excluded.payload, status = 'PENDING'`).run(`${o.zoneId}|${o.zoneVersion}|${o.periodStart}`, JSON.stringify(o));
+    this.inserirObservacao ??= this.db.prepare(`INSERT INTO observation_outbox (chave, payload) VALUES (?, ?)
+      ON CONFLICT(chave) DO UPDATE SET payload = excluded.payload, status = 'PENDING'`);
+    this.inserirObservacao.run(`${o.zoneId}|${o.zoneVersion}|${o.periodStart}`, JSON.stringify(o));
   }
 
   observacoesPendentes(limite: number, agora = Date.now()): { chave: string; observacao: Observacao }[] {

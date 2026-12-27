@@ -37,6 +37,8 @@
     "./app": "./src/app.ts",
     "./banco": "./src/banco.ts",
     "./ambiente": "./src/ambiente.ts",
-    "./seed": "./prisma/seed.ts"
+    "./seed": "./prisma/seed.ts",
+    "./linhas": "./src/edge/linhas.ts",
+    "./risco": "./src/portal/risco.ts"
   }
 }

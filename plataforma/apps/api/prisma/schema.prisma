@@ -281,11 +281,25 @@ model ObservationAggregate {
   totalSamples     Int
   compliantSamples Int
   unknownSamples   Int
-  device           Device   @relation(fields: [deviceId], references: [id])
-  zone             Zone     @relation(fields: [zoneId], references: [id])
+
+  /// Base do tempo em risco (D-72): pessoa-segundo contado uma vez, na zona de pior estado.
+  /// Nulo = janela gravada antes da D-72, "sem dado"; nunca tratar como zero.
+  presenceSamples      Int?
+  unverifiedSamples    Int?
+  /// Soma exata das cinco parcelas abaixo (há uma restrição CHECK no banco).
+  riskSamples          Int?
+  withoutHelmet        Int?
+  withoutVest          Int?
+  withoutBoth          Int?
+  fullPpeInRiskZone    Int?
+  unverifiedInRiskZone Int?
+
+  device Device @relation(fields: [deviceId], references: [id])
+  zone   Zone   @relation(fields: [zoneId], references: [id])
 
   @@id([deviceId, zoneId, zoneVersion, periodStart])
   @@index([zoneId, periodStart])
+  @@index([periodStart])
 }
 
 /// Posições temporárias, sem identidade e com retenção curta (gêmeo ao vivo e replay).

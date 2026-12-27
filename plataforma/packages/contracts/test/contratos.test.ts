@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventoBorda, LoteEventos, Observacao, PoligonoXZ, PedidoSalvarZona, estadoPresenca, foraDoPiso } from '../src/index.ts';
+import { EventoBorda, LoteEventos, Observacao, PoligonoXZ, PedidoSalvarZona, estadoPresenca, foraDoPiso, horaLocal, turnoDaHora } from '../src/index.ts';
 
 const evento = {
   eventId: '0b8f6b52-6c0e-4a53-9d8e-0d6f3c3c7a11',
@@ -54,6 +54,8 @@ describe('gêmeo', () => {
     expect(estadoPresenca({ helmet: 'UNKNOWN', vest: 'NOT_DETECTED' }, [zona(false, ['HELMET', 'VEST'])])).toBe('PARCIAL');
     expect(estadoPresenca({ helmet: 'NOT_DETECTED', vest: 'PRESENT' }, [zona(true, ['HELMET'])])).toBe('RISCO');
     expect(estadoPresenca({ helmet: 'PRESENT', vest: 'PRESENT' }, [zona(true, [])])).toBe('RISCO');
+    // Em zona de risco a presença já é risco, com EPI completo ou sem verificação.
+    expect(estadoPresenca({ helmet: 'PRESENT', vest: 'UNKNOWN' }, [zona(true, ['HELMET', 'VEST'])])).toBe('RISCO');
     // Só o EPI exigido conta: capacete ausente numa zona que só exige colete continua conforme.
     expect(estadoPresenca({ helmet: 'NOT_DETECTED', vest: 'PRESENT' }, [zona(false, ['VEST'])])).toBe('CONFORME');
     // Pior caso entre zonas sobrepostas.
@@ -72,4 +74,9 @@ describe('gêmeo', () => {
     expect(foraDoPiso([{ x: 0, z: 0 }, { x: 6.01, z: 8 }, { x: 3, z: 3 }], { widthM: 6, lengthM: 8 })).toBe(false);
     expect(foraDoPiso([{ x: 0, z: 0 }, { x: 6.2, z: 8 }, { x: 3, z: 3 }], { widthM: 6, lengthM: 8 })).toBe(true);
   });
+});
+
+it('turnos: 12h já é tarde, 18h já é fora, e a hora é a do site', () => {
+  expect([5, 6, 11, 12, 17, 18].map(turnoDaHora)).toEqual(['fora', 'manha', 'manha', 'tarde', 'tarde', 'fora']);
+  expect(horaLocal(Date.parse('2026-12-22T02:30:00Z'))).toEqual({ dia: '2026-12-21', hora: 23, minuto: 30 });
 });

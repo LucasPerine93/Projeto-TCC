@@ -42,6 +42,7 @@ Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fo
 - `npm run dev`: `.env`, PostgreSQL, migrações, seed, API (4000) e web (5173)
 - `npm test`, `npm run typecheck`
 - `npm run db:up`, `db:down`, `db:migrar`, `db:seed`
+- `npm run historico`: 60 dias de histórico simulado (`-- --banco=<nome>` usa um banco separado)
 
 ## Convenções
 - Contratos zod em `packages/contracts` são a única definição do que trafega. Campos em inglês, como no TCC; código, telas e commits em português.
@@ -50,5 +51,7 @@ Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fo
 - Testes da API usam o PostgreSQL real, no banco `sst_edge_test`.
 - Telas e cenas seguem `DESIGN.md`. Impeccable é a única skill de estética.
 - Three.js: uma Canvas por página, nada de setState em `useFrame`, `dispose` do que for criado à mão.
+- Zero e "sem dado" são coisas diferentes: contador nulo ou minuto sem janela nunca vira zero (D-74).
+- Turnos e fuso só em `packages/contracts/src/turnos.ts`; a regra de risco só em `packages/contracts/src/risco.ts`.
 - Decisão que afete a monografia vai para `docs/DECISOES.md`.
 - Trabalhar uma fase por vez: testes, screenshots em `docs/screenshots/<fase>/`, README, commit local e parada para revisão. Nenhum push (regra 7).

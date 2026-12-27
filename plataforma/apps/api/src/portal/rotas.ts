@@ -9,6 +9,7 @@ import { rotasIncidentes } from './incidentes.ts';
 import { rotasIndicadores } from './indicadores.ts';
 import { rotasInteressados } from './interessados.ts';
 import { rotasRelatorios } from './relatorios.ts';
+import { rotasRisco } from './risco.ts';
 import { autenticarUsuario, conferirOrigem } from './sessao.ts';
 import { rotasVisaoGeral } from './visao-geral.ts';
 import { rotasZonas } from './zonas.ts';
@@ -25,6 +26,7 @@ export function rotasPortal(banco: Banco, barramento: Barramento, { origens, pul
   r.use(rotasEventos(banco));
   r.use(rotasIncidentes(banco, barramento));
   r.use(rotasIndicadores(banco));
+  r.use(rotasRisco(banco));
   r.use(rotasRelatorios(banco));
   r.use(rotasAuditoria(banco));
   r.use(rotasGemeo(banco));

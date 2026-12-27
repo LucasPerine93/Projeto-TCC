@@ -1,7 +1,9 @@
 import { z } from 'zod';
-import { EpiAssessment, InstanteUtc, type EstadosEpi } from './comum.ts';
+import { EpiAssessment, InstanteUtc, ZoneId, type EstadosEpi } from './comum.ts';
 import { EventType } from './evento.ts';
 import type { LoteRastroPortal, ZonaPlanta } from './gemeo.ts';
+import type { ParcelaRisco } from './risco.ts';
+import { IDS_TURNO, type Turno } from './turnos.ts';
 import { Severidade } from './zona.ts';
 
 // Contrato do portal autenticado (/api/v1/auth e /api/v1/portal). A API valida os pedidos com estes
@@ -150,6 +152,31 @@ export type Indicadores = {
   /** Série por hora (até 3 dias) ou por dia, no fuso do site. */
   granularidade: 'hora' | 'dia';
   serie: { inicio: string; ocorrencias: number; tc: number | null }[];
+};
+
+/** Segundos somados. `null` é "sem dado" (a placa não mandou nada); zero é "a placa olhou e não havia ninguém em risco". */
+export type MedidaRisco = {
+  /** Tempo em que a placa mandou dados, contado uma vez por minuto. */
+  observadoS: number;
+  riscoS: number | null;
+  /** Somam exatamente `riscoS`. */
+  parcelas: Record<ParcelaRisco, number> | null;
+  /** Tempo sem verificação, dentro e fora de zona de risco. A parte de dentro já está em `parcelas.unverifiedInRiskZone`. */
+  semVerificacaoS: number | null;
+  /** Tempo somado das pessoas nas zonas monitoradas: base da proporção sem verificação. */
+  pessoasS: number | null;
+};
+export const FiltroRisco = Periodo.extend({ zona: ZoneId.optional(), turno: z.enum(IDS_TURNO as [Turno, ...Turno[]]).optional() });
+export type TempoEmRisco = {
+  periodo: { de: string; ate: string };
+  fuso: string;
+  simulado: boolean;
+  total: MedidaRisco;
+  porZona: (MedidaRisco & { zoneId: string; nome: string })[];
+  porTurno: (MedidaRisco & { turno: Turno })[];
+  /** Dias e horas locais, sem buracos: o que não tem dado vem com `riscoS` nulo. */
+  porDia: (MedidaRisco & { dia: string })[];
+  porHora: (MedidaRisco & { dia: string; hora: number })[];
 };
 
 export type VisaoGeral = {

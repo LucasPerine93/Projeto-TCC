@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --import tsx src/principal.ts",
+    "historico": "node --import tsx src/historico/cli.ts",
     "cenario": "node --import tsx src/ensaio/cli.ts",
     "test": "vitest run",
     "typecheck": "tsc -p ."

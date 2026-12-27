@@ -1,20 +1,21 @@
 import { createHash } from 'node:crypto';
 import { ConfigBorda, pontoEmPoligono, type ConfigBorda as TConfig, type ZonaVigente } from '@sst/contracts';
 import { Mundo } from './mundo/mundo.ts';
+import type { Ritmo } from './mundo/ritmo.ts';
 import type { Outbox } from './outbox/outbox.ts';
 import { Amostragem } from './regras/amostragem.ts';
 import { MaquinaZonas, type Observacao } from './regras/maquina.ts';
 import { Enviador } from './sync/enviador.ts';
 import type { RedeSimulada } from './sync/rede.ts';
 
-export type OpcoesBorda = { api: string; deviceId: string; token: string; modelVersion: string; outbox: Outbox; rede: RedeSimulada; semente?: number; trabalhadores?: number };
+export type OpcoesBorda = { api: string; deviceId: string; token: string; modelVersion: string; outbox: Outbox; rede: RedeSimulada; semente?: number; trabalhadores?: number; ritmo?: Ritmo; novoId?: () => string };
 
 /**
  * A placa simulada. Decide localmente com a configuração que tiver em cache: sem rede, continua
  * detectando, sinalizando e gravando na Outbox (regra arquitetural da seção 3.6).
  */
 export class BordaSimulada {
-  readonly maquina = new MaquinaZonas();
+  readonly maquina: MaquinaZonas;
   readonly amostragem = new Amostragem();
   readonly enviador: Enviador;
   readonly mundo: Mundo;
@@ -23,10 +24,11 @@ export class BordaSimulada {
   private readonly inicio = Date.now();
 
   constructor(private readonly o: OpcoesBorda) {
+    this.maquina = new MaquinaZonas(1500, o.novoId);
     this.enviador = new Enviador({ outbox: o.outbox, api: o.api, deviceId: o.deviceId, token: o.token, transporte: o.rede.transporte });
     const salva = o.outbox.ler('config');
     this.config = salva ? ConfigBorda.parse(JSON.parse(salva)) : null;
-    this.mundo = new Mundo(this.config?.floor ?? { widthM: 6, lengthM: 8 }, o.trabalhadores ?? 4, o.semente);
+    this.mundo = new Mundo(this.config?.floor ?? { widthM: 6, lengthM: 8 }, o.trabalhadores ?? 4, o.semente, o.ritmo);
   }
 
   private async chamar(caminho: string, init: RequestInit = {}) {
@@ -60,18 +62,19 @@ export class BordaSimulada {
     const cfg = this.config;
     this.ultimas = this.mundo.passo(agora, dtMs);
     if (!cfg) return [];
-    const eventos = this.maquina.passo(this.ultimas, cfg.zones, (p, z) => pontoEmPoligono(p, z.polygonXZ), {
+    const zonasDe = new Map(this.ultimas.map((ob) => [ob.posicao, this.zonasEm(ob.posicao)]));
+    const eventos = this.maquina.passo(this.ultimas, cfg.zones, (p, z) => zonasDe.get(p)!.includes(z), {
       homographyVersion: cfg.homographyVersion ?? 1, modelVersion: this.o.modelVersion,
-    });
+    }, agora);
     for (const e of eventos) {
       // A evidência fica na borda; só o hash viaja (D-05). Aqui ela é um descritor sintético, não uma imagem.
       const evidencia = e.eventType === 'EVENT_RESOLVED' ? null : `evidencias/${e.eventId}.jpg`;
       const comHash = evidencia ? { ...e, evidenceSha256: createHash('sha256').update(`simulado:${e.eventId}`).digest('hex') } : e;
       this.o.outbox.registrar(this.o.deviceId, comHash, evidencia);
     }
-    for (const ob of this.ultimas) {
-      for (const fechada of this.amostragem.registrar(agora, ob.trackRef, ob.ppe, this.zonasEm(ob.posicao))) this.o.outbox.registrarObservacao(fechada);
-    }
+    // Também com o piso vazio: o minuto sem ninguém é enviado como zero.
+    const pessoas = this.ultimas.map((ob) => ({ trackRef: ob.trackRef, ppe: ob.ppe, zonas: zonasDe.get(ob.posicao)! }));
+    for (const fechada of this.amostragem.quadro(agora, pessoas, cfg.zones)) this.o.outbox.registrarObservacao(fechada);
     return eventos;
   }
 

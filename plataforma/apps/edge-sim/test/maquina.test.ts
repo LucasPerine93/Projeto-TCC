@@ -1,7 +1,6 @@
 import type { EpiAssessment, ZonaVigente } from '@sst/contracts';
 import { pontoEmPoligono } from '@sst/contracts';
 import { describe, expect, it } from 'vitest';
-import { Amostragem } from '../src/regras/amostragem.ts';
 import { MaquinaZonas, type Observacao } from '../src/regras/maquina.ts';
 
 const quadrado = [{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 4 }, { x: 0, z: 4 }];
@@ -55,14 +54,9 @@ describe('ciclo de vida por rastro e zona (Figura 6)', () => {
   });
 });
 
-it('amostragem: uma amostra por segundo, indeterminadas separadas, janela fechada na virada', () => {
-  const a = new Amostragem(60);
-  const z = [zona()];
-  const estados: EpiAssessment[] = ['PRESENT', 'PRESENT', 'NOT_DETECTED', 'UNKNOWN'];
-  estados.forEach((h, s) => {
-    a.registrar(s * 1000, 't-1', { helmet: h, vest: 'PRESENT' }, z);
-    a.registrar(s * 1000 + 500, 't-1', { helmet: h, vest: 'PRESENT' }, z); // mesmo segundo: ignorado
+describe('zona de risco: a presença já é o risco (D-73)', () => {
+  it.each(['PRESENT', 'UNKNOWN', 'NOT_DETECTED'] as const)('capacete %s gera ZONE_INTRUSION e só a saída encerra', (h) => {
+    const { eventos } = rodar([[0, h], [1600, h], [3000, 'PRESENT'], [5000, 'PRESENT'], [6000, 'PRESENT', 9]], [zona({ restricted: true })]);
+    expect(eventos.map((e) => [e.eventType, e.ppe.helmet])).toEqual([['ZONE_INTRUSION', h], ['EVENT_RESOLVED', 'PRESENT']]);
   });
-  const [obs] = a.registrar(60_000, 't-1', { helmet: 'PRESENT', vest: 'PRESENT' }, z);
-  expect(obs).toMatchObject({ zoneId: 'Z02', periodStart: new Date(0).toISOString(), totalSamples: 4, compliantSamples: 2, unknownSamples: 1 });
 });

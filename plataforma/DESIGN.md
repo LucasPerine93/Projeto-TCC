@@ -135,7 +135,7 @@ O site persuade pela explicação. Uma única cena 3D acompanha a leitura e cada
 |---|---|---|---|
 | `estado-conforme` | EPIs exigidos presentes | círculo com visto | Conforme |
 | `estado-parcial` | Um EPI exigido não detectado | triângulo | Capacete (ou colete) não detectado |
-| `estado-risco` | Zona de risco sem EPI exigido | octógono | Zona de risco sem EPI exigido |
+| `estado-risco` | Presença em zona de risco, com qualquer EPI (D-73) | octógono | Presença em zona de risco |
 | `estado-desconhecido` | Não foi possível verificar | círculo tracejado | Não foi possível verificar |
 
 `estado-risco` preenche formas e a cena 3D. Em texto, use `estado-risco-texto` (5,3:1), porque o preenchimento fica abaixo de 4,5:1.

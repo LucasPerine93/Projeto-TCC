@@ -82,13 +82,14 @@ Indicadores (definições em [docs/DECISOES.md](docs/DECISOES.md), D-23):
 
 - **TC** = amostras conformes ÷ (amostras − indeterminadas).
 - **Ocorrências** = EPI exigido não detectado + entrada em zona de risco + não foi possível verificar.
-- **Por hora observada** = ocorrências ÷ horas em que a placa enviou janelas de observação.
+- **Por hora observada** = ocorrências ÷ horas em que a placa enviou janelas de observação, com ou sem gente no piso.
+- **Tempo em risco** (D-72, ainda sem tela) = tempo somado das pessoas em zona de risco ou sem um EPI exigido. `GET /api/v1/portal/tempo-em-risco?de&ate&zona&turno` devolve total, parcelas, zonas, turnos, dias e horas em segundos; `null` é "sem dado" e zero é zero.
 
 Tudo o que vem do simulador aparece com o selo **dados simulados**, inclusive no PDF.
 
 ### Gêmeo digital
 
-Piso de 6 × 8 m em metros (x = largura, z = comprimento). As cápsulas são posições sem identidade, a 2 Hz. A cor diz o estado dos EPIs exigidos pela zona onde a cápsula está: vermelho (zona de risco sem o EPI exigido), âmbar (EPI exigido não detectado), cinza (não foi possível verificar), verde (presentes) e neutro fora de zona com exigência. Arraste para girar; **De cima** e **Recentralizar** também funcionam pelo teclado. Sem WebGL, a tela mostra uma planta em SVG.
+Piso de 6 × 8 m em metros (x = largura, z = comprimento). As cápsulas são posições sem identidade, a 2 Hz. A cor diz o estado dos EPIs exigidos pela zona onde a cápsula está: vermelho (presença em zona de risco, com qualquer EPI), âmbar (EPI exigido não detectado), cinza (não foi possível verificar), verde (presentes) e neutro fora de zona com exigência. Arraste para girar; **De cima** e **Recentralizar** também funcionam pelo teclado. Sem WebGL, a tela mostra uma planta em SVG.
 
 - **Mapa de calor:** células de 0,5 m. A base **Ocorrências** conta eventos com posição; **Permanência** conta segundos com alguém na célula (só 1 h ou 24 h, porque as posições ficam 24 h).
 - **Replay:** até 30 min, com tocar, pausar, velocidade e barra de tempo. Cada abertura vai para a auditoria.
@@ -136,10 +137,12 @@ Pare o `npm run dev` antes: o roteiro usa as portas 4000, 5173, 4100 e 4200 e o 
 ```bash
 npm run sim                     # só o simulador (a API precisa estar no ar)
 npm run sim:cenario -- todos    # ensaios F1 a F6
+npm run historico               # 60 dias de histórico simulado, até ontem (cerca de 1 min)
+npm run historico -- --banco=sst_edge_historico   # o mesmo, em um banco separado
 npm run sim:cenario -- F4 --m 500
 ```
 
-Com o simulador ligado, `http://127.0.0.1:4100/estado` mostra a rede, a fila da Outbox e o sinal. `POST /rede/cair` e `POST /rede/voltar` simulam a queda do Wi-Fi. Com `SIM_ROTEIRO=1` não há trabalhadores aleatórios: `POST /roteiro/pessoa` (`{x, z, helmet, vest, velocidade?, teleporte?}`) põe ou move uma pessoa e `DELETE /roteiro/pessoa` a retira. `POST /rede/perder-respostas` (`{n}`) descarta as próximas n respostas de lote de eventos depois de o servidor gravar, e `GET /outbox/ids` lista os IDs e o estado de cada evento na Outbox. A Outbox fica em `%LOCALAPPDATA%\sst-edge-sim` (ou em `SIM_DATA_DIR`).
+Com o simulador ligado, `http://127.0.0.1:4100/estado` mostra a rede, a fila da Outbox e o sinal. `POST /rede/cair` e `POST /rede/voltar` simulam a queda do Wi-Fi. Com `SIM_RITMO=turno` o piso segue o ritmo do histórico, sem ninguém fora do turno; o padrão é movimento sem parar. Com `SIM_ROTEIRO=1` não há trabalhadores aleatórios: `POST /roteiro/pessoa` (`{x, z, helmet, vest, velocidade?, teleporte?}`) põe ou move uma pessoa e `DELETE /roteiro/pessoa` a retira. `POST /rede/perder-respostas` (`{n}`) descarta as próximas n respostas de lote de eventos depois de o servidor gravar, e `GET /outbox/ids` lista os IDs e o estado de cada evento na Outbox. A Outbox fica em `%LOCALAPPDATA%\sst-edge-sim` (ou em `SIM_DATA_DIR`).
 
 Os ensaios sobem a API real num banco separado (`sst_edge_test`) e gravam o relatório em [docs/ensaios/F1-F6-simulador.md](docs/ensaios/F1-F6-simulador.md). Validam a lógica de Outbox, ACK parcial e deduplicação. **Não substituem** o ensaio E4 na placa (P18).
 
@@ -171,7 +174,7 @@ Para receber a placa real pela rede local, defina `API_HOST=0.0.0.0` no `.env`. 
 
 ## API do portal
 
-Sessão em cookie `sst_sessao` (httpOnly, SameSite=Strict, 12 h). Rotas em `/api/v1/auth` (`login`, `logout`, `me`) e `/api/v1/portal` (`visao-geral`, `dispositivos`, `planta`, `eventos`, `incidentes`, `acoes`, `usuarios`, `indicadores`, `relatorios/eventos.csv`, `relatorios/periodo.pdf`, `auditoria`, `tempo-real`, `gemeo`, `calor`, `replay`, `zonas`, `interessados`). O formulário do site usa `POST /api/v1/interesse`, sem sessão. `tempo-real` também envia as mensagens `rastro` e `zona`. Erros: `401 UNAUTHENTICATED` ou `INVALID_CREDENTIALS`, `403 FORBIDDEN` ou `ORIGIN_REJECTED`, `409 EVENT_ALREADY_LINKED`, `ACTIONS_PENDING`, `INCIDENT_CLOSED` ou `ZONE_VERSION_CONFLICT`, `422 EVENT_UNKNOWN`, `USER_UNKNOWN` ou `ZONE_OUT_OF_FLOOR`, `400 PERIOD_INVALID`, `429 RATE_LIMITED`.
+Sessão em cookie `sst_sessao` (httpOnly, SameSite=Strict, 12 h). Rotas em `/api/v1/auth` (`login`, `logout`, `me`) e `/api/v1/portal` (`visao-geral`, `dispositivos`, `planta`, `eventos`, `incidentes`, `acoes`, `usuarios`, `indicadores`, `tempo-em-risco`, `relatorios/eventos.csv`, `relatorios/periodo.pdf`, `auditoria`, `tempo-real`, `gemeo`, `calor`, `replay`, `zonas`, `interessados`). O formulário do site usa `POST /api/v1/interesse`, sem sessão. `tempo-real` também envia as mensagens `rastro` e `zona`. Erros: `401 UNAUTHENTICATED` ou `INVALID_CREDENTIALS`, `403 FORBIDDEN` ou `ORIGIN_REJECTED`, `409 EVENT_ALREADY_LINKED`, `ACTIONS_PENDING`, `INCIDENT_CLOSED` ou `ZONE_VERSION_CONFLICT`, `422 EVENT_UNKNOWN`, `USER_UNKNOWN` ou `ZONE_OUT_OF_FLOOR`, `400 PERIOD_INVALID`, `429 RATE_LIMITED`.
 
 ## Documentos
 

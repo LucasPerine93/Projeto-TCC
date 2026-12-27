@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { InstanteUtc, type EpiAssessment, type EstadosEpi } from './comum.ts';
+import { InstanteUtc, type EpiAssessment } from './comum.ts';
 import type { EventoResumo } from './portal.ts';
+import type { EstadoPresenca } from './risco.ts';
 import { CodigoEpi, PoligonoXZ, Severidade } from './zona.ts';
 
 // Gêmeo digital, editor de zonas, mapa de calor e replay (Fase 5).
@@ -93,30 +94,8 @@ export const DURACAO_MAX_REPLAY_MIN = 30;
 export const CODIGO_ESTADO: Record<EpiAssessment, 'P' | 'N' | 'U'> = { PRESENT: 'P', NOT_DETECTED: 'N', UNKNOWN: 'U' };
 export const ESTADO_DO_CODIGO: Record<'P' | 'N' | 'U', EpiAssessment> = { P: 'PRESENT', N: 'NOT_DETECTED', U: 'UNKNOWN' };
 
-/**
- * Cor da cápsula no gêmeo (B.7, item 3). Só vale dentro de zona com regra: fora dela nada é exigido,
- * e a cápsula fica neutra em vez de "conforme". UNKNOWN nunca vira ausência.
- */
-export type EstadoPresenca = 'RISCO' | 'PARCIAL' | 'DESCONHECIDO' | 'CONFORME' | 'SEM_EXIGENCIA';
-const ORDEM: EstadoPresenca[] = ['SEM_EXIGENCIA', 'CONFORME', 'DESCONHECIDO', 'PARCIAL', 'RISCO'];
-
-export function estadoPresenca(ppe: EstadosEpi, zonas: readonly { restricted: boolean; requiredEpi: readonly CodigoEpi[] }[]): EstadoPresenca {
-  let pior: EstadoPresenca = 'SEM_EXIGENCIA';
-  for (const z of zonas) {
-    const exigidos = z.requiredEpi.map((c) => (c === 'HELMET' ? ppe.helmet : ppe.vest));
-    let e: EstadoPresenca;
-    if (exigidos.includes('NOT_DETECTED')) e = z.restricted ? 'RISCO' : 'PARCIAL';
-    else if (z.restricted && exigidos.length === 0) e = 'RISCO';
-    else if (exigidos.includes('UNKNOWN')) e = 'DESCONHECIDO';
-    else if (exigidos.length > 0 || z.restricted) e = 'CONFORME';
-    else e = 'SEM_EXIGENCIA';
-    if (ORDEM.indexOf(e) > ORDEM.indexOf(pior)) pior = e;
-  }
-  return pior;
-}
-
 export const ROTULO_PRESENCA: Record<EstadoPresenca, string> = {
-  RISCO: 'Zona de risco sem o EPI exigido',
+  RISCO: 'Presença em zona de risco',
   PARCIAL: 'EPI exigido não detectado',
   DESCONHECIDO: 'Não foi possível verificar',
   CONFORME: 'EPIs exigidos presentes',

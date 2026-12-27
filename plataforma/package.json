@@ -20,6 +20,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts/demo",
     "sim": "npm run dev -w @sst/edge-sim",
     "torre": "npm run dev -w @sst/signal-sim",
+    "historico": "npm run historico -w @sst/edge-sim --",
     "sim:cenario": "npm run cenario -w @sst/edge-sim --",
     "demo": "node --import tsx scripts/demo/demo.ts"
   },
