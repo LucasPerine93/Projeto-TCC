@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ZoneId } from './comum.ts';
 import { intervaloDe } from './painel.ts';
 import type { ParcelaRisco } from './risco.ts';
-import { IDS_TURNO, type Turno } from './turnos.ts';
+import { horaLocal, IDS_TURNO, turnoDaHora, type Turno } from './turnos.ts';
 
 // Histórico de dias úteis (D-93): base da Análise e do bloco "minutos em risco por dia útil" do caso.
 
@@ -89,3 +89,37 @@ export type Analise = {
   /** Nulo para quem não trata ocorrências. */
   acoes: MudancaDepoisDaAcao[] | null;
 };
+
+// O que a tela da Análise e o PDF do período escrevem e desenham do mesmo jeito.
+
+/** Por que não dá para comparar o antes e o depois, com os números que faltaram. */
+export function motivoSemComparacao({ semComparacao, antes, depois }: Pick<MudancaDepoisDaAcao, 'semComparacao' | 'antes' | 'depois'>) {
+  if (semComparacao === 'POUCOS_DIAS') return `Não dá para comparar: ${depois.dias === 0 ? 'nenhum dia útil' : depois.dias === 1 ? 'só 1 dia útil' : `só ${depois.dias} dias úteis`} depois da ação`;
+  const [quando, l] = depois.completos < antes.completos ? ['depois', depois] as const : ['antes', antes] as const;
+  return `Não dá para comparar: placa parada em ${l.dias - l.completos} dos ${l.dias} dias úteis ${quando}`;
+}
+/** Quanto a ação levou, em dias locais, de criada a concluída. */
+export function fechouEm(a: Pick<AcaoEncerrada, 'dia' | 'criadaEm'>) {
+  const n = Math.round((Date.parse(a.dia) - Date.parse(horaLocal(new Date(a.criadaEm)).dia)) / 86_400_000);
+  return n <= 0 ? 'no mesmo dia' : n === 1 ? '1 dia' : `${n} dias`;
+}
+/** Fim de semana e feriado só aparecem quando têm valor: assim as barras somam o total. */
+export const diasNoGrafico = (a: Analise) => a.dias.filter((d) => d.util || !!d.valor);
+/** Até duas, as outras zonas vão pelo nome. Só as que têm valor aparecem no gráfico: sem nenhuma, não há o que nomear. */
+export function nomeDasOutras(a: Pick<Analise, 'destaque' | 'porZona'>): string | null {
+  if (!a.destaque) return a.porZona.length > 1 ? 'todas as zonas' : null;
+  const nomes = a.porZona.filter((z) => z.id !== a.destaque?.id && z.valor).map((z) => z.nome);
+  return nomes.length > 2 ? 'outras zonas' : nomes.join(' e ') || null;
+}
+/** Fora dos turnos e no fim de semana, só o que teve valor: a tabela continua somando o total. */
+export function linhasDaSemana(a: Analise, turno?: string) {
+  const com = (f: (c: Analise['semanaHora'][number]) => boolean) => a.semanaHora.some((c) => f(c) && c.valor);
+  return {
+    horas: Array.from({ length: 24 }, (_, h) => h).filter((h) => (turnoDaHora(h) !== 'fora' && (!turno || turnoDaHora(h) === turno)) || com((c) => c.hora === h)),
+    semanas: [1, 2, 3, 4, 5, 6, 0].filter((s) => (s > 0 && s < 6) || com((c) => c.semana === s)),
+  };
+}
+/** Passo do eixo: até três linhas acima do zero. */
+export function passoDoEixo(maximo: number) {
+  for (let b = 1; ; b *= 10) for (const m of [1, 2, 5]) if (b * m * 3 >= maximo) return b * m;
+}

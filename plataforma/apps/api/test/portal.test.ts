@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { EventoResumo, IncidenteDetalhe, Indicadores, PaginaEventos } from '@sst/contracts';
+import { FiltroAnalise, tempo, type EventoResumo, type IncidenteDetalhe, type Indicadores, type PaginaAuditoria, type PaginaEventos } from '@sst/contracts';
+import PDFDocument from 'pdfkit';
 import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { semear } from '../prisma/seed.ts';
 import { exigir } from '../src/ambiente.ts';
+import { calcularAnalise } from '../src/portal/analise.ts';
 import { Barramento } from '../src/tempo-real/barramento.ts';
 import { banco, bancoLimpo, criarAppTeste } from './auxiliar.ts';
 
@@ -291,7 +293,7 @@ describe('relatórios', () => {
     expect(r.headers['content-type']).toMatch(/text\/csv/);
     const linhas = (r.body as string).split('\r\n');
     expect(linhas[0]!.startsWith('\uFEFFevento_id;tipo;')).toBe(true);
-    expect(linhas[1]).toContain(';EPI exigido não detectado;');
+    expect(linhas[1]).toContain(';EPI faltando;');
     expect(linhas[1]).toContain(';1,50;4,25;');
     expect(linhas[1]).toContain(';"\'=HYPERLINK(""x"")";');
     expect(await acoes('REPORT_EXPORT')).toMatchObject([{ entityId: 'eventos.csv', metadata: { linhas: 1 } }]);
@@ -309,6 +311,67 @@ describe('relatórios', () => {
     expect((r.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
     expect((r.body as Buffer).length).toBeGreaterThan(5000);
     expect(await acoes('REPORT_EXPORT')).toMatchObject([{ entityId: 'periodo.pdf' }]);
+  });
+
+  it('PDF com os números da Análise, as palavras novas, a TC com a definição e a origem dos dados', async () => {
+    // Quarta-feira, 9/12/2026, um dia útil inteiro: 40 s em risco por minuto na primeira hora.
+    const inicio = Date.parse('2026-12-09T06:00:00-03:00');
+    await banco.observationAggregate.createMany({
+      data: Array.from({ length: 12 * 60 }, (_, i) => {
+        const r = i < 60 ? 40 : 0;
+        return {
+          deviceId: DISPOSITIVO, zoneId: 'Z02', zoneVersion: 1, periodStart: new Date(inicio + i * 60_000), periodSeconds: 60, totalSamples: 60, compliantSamples: 60 - r, unknownSamples: 0,
+          presenceSamples: 60, unverifiedSamples: 0, riskSamples: r, withoutHelmet: r, withoutVest: 0, withoutBoth: 0, fullPpeInRiskZone: 0, unverifiedInRiskZone: 0,
+        };
+      }),
+    });
+    const evento = await criarEvento({ capturedAt: new Date(inicio) });
+    const tec = await entrar('TECNICO');
+    await tec.post('/api/v1/portal/incidentes').set('Origin', ORIGEM).send({ title: 'Título escrito pela pessoa', eventIds: [evento] }).expect(201);
+    await banco.incident.updateMany({ data: { openedAt: new Date(inicio + 3_600_000) } });
+    const [de, ate] = [new Date('2026-12-09T03:00:00Z'), new Date('2026-12-10T03:00:00Z')];
+
+    const escrito = vi.spyOn(PDFDocument.prototype, 'text');
+    const textoDoPdf = async () => {
+      escrito.mockClear();
+      await tec.get(`/api/v1/portal/relatorios/periodo.pdf?de=${de.toISOString()}&ate=${ate.toISOString()}`).buffer(true).parse((res, cb) => { res.on('data', () => undefined); res.on('end', () => cb(null, null)); }).expect(200);
+      return escrito.mock.calls.map((c) => String(c[0])).join('\n');
+    };
+    const pdf = await textoDoPdf();
+    const a = await calcularAnalise(banco, FiltroAnalise.parse({}), true, ate, { de, ate, dias: 1 });
+    expect(a.total).toBe(2400);
+    for (const parte of [
+      tempo(a.total!), 'Bancada de montagem', '6h às 8h', 'Minutos em risco por dia útil', 'Dia da semana e hora, minutos', 'EPI faltando', 'Sem capacete',
+      'Taxa de conformidade (TC)', '94,4%', 'TC = tempo com todo o EPI exigido ÷ tempo em que deu para ver.', 'Tratativas abertas no período', 'Título escrito pela pessoa', 'Dados simulados.',
+    ]) expect(pdf).toContain(parte);
+    expect(pdf).not.toMatch(/\b(incidentes?|eventos?|amostras?|indetermina\w*|outbox|SST|Z0\d)\b|não foi possível verificar|não detectado|evita/i);
+    expect(pdf).not.toContain('montados');
+
+    await banco.site.updateMany({ data: { staged: true } });
+    const montado = await textoDoPdf();
+    expect(montado).toContain('Dados simulados.');
+    expect(montado).toContain('Dados montados para demonstração.');
+    expect(montado).toMatch(/Contém dados simulados e dados montados/);
+    escrito.mockRestore();
+  });
+
+  it('registros antigos da auditoria saem como foram gravados, e nada no portal altera ou apaga', async () => {
+    const { id: userId } = await banco.user.findFirstOrThrow({ where: { role: 'TECNICO_SST' } });
+    await banco.auditLog.createMany({
+      data: [
+        { userId, action: 'INCIDENT_CREATE', entity: 'Incident', entityId: randomUUID(), metadata: { eventos: 2, severity: 'HIGH' }, createdAt: new Date('2026-12-21T12:00:00Z') },
+        { userId, action: 'EVENT_REVIEW', entity: 'DetectionEvent', entityId: randomUUID(), metadata: { reason: 'OCCLUSION' }, createdAt: new Date('2026-12-21T12:05:00Z') },
+        // Código que esta versão não conhece: continua na lista, sem tradução.
+        { userId, action: 'CODIGO_DE_OUTRA_VERSAO', entity: 'Coisa', entityId: 'x1', createdAt: new Date('2026-12-21T12:10:00Z') },
+      ],
+    });
+    const antigos = () => banco.auditLog.findMany({ where: { createdAt: { lt: new Date('2026-12-22T00:00:00Z') } }, orderBy: { id: 'asc' } });
+    const antes = await antigos();
+    const admin = await entrar('ADMIN');
+    const lida = (await admin.get('/api/v1/portal/auditoria').expect(200)).body as PaginaAuditoria;
+    for (const r of antes) expect(lida.itens.find((i) => i.id === String(r.id))).toMatchObject({ action: r.action, entity: r.entity, entityId: r.entityId, metadata: r.metadata });
+    for (const metodo of ['put', 'patch', 'delete'] as const) await admin[metodo](`/api/v1/portal/auditoria/${antes[0]!.id}`).set('Origin', ORIGEM).send({}).expect(404);
+    expect(await antigos()).toEqual(antes);
   });
 });
 

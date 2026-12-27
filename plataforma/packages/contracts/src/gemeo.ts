@@ -103,11 +103,11 @@ export const CODIGO_ESTADO: Record<EpiAssessment, 'P' | 'N' | 'U'> = { PRESENT: 
 export const ESTADO_DO_CODIGO: Record<'P' | 'N' | 'U', EpiAssessment> = { P: 'PRESENT', N: 'NOT_DETECTED', U: 'UNKNOWN' };
 
 export const ROTULO_PRESENCA: Record<EstadoPresenca, string> = {
-  RISCO: 'Presença em zona de risco',
-  PARCIAL: 'EPI exigido não detectado',
-  DESCONHECIDO: 'Não foi possível verificar',
-  CONFORME: 'EPIs exigidos presentes',
-  SEM_EXIGENCIA: 'Fora de zona com exigência',
+  RISCO: 'Em zona de risco',
+  PARCIAL: 'EPI faltando',
+  DESCONHECIDO: 'Sem verificação',
+  CONFORME: 'Com o EPI exigido',
+  SEM_EXIGENCIA: 'Onde nenhum EPI é exigido',
 };
 
 /** Vértices dentro do piso, com 1 cm de folga para arredondamento. */

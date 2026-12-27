@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventoBorda, LoteEventos, Observacao, PoligonoXZ, PedidoSalvarZona, acoesSugeridas, epiNoCaso, estadoPresenca, foraDoPiso, horaLocal, segundosNormais, turnoDaHora, ultimosDiasUteis } from '../src/index.ts';
+import { EventoBorda, LoteEventos, Observacao, PoligonoXZ, PedidoSalvarZona, acoesSugeridas, epiNoCaso, estadoPresenca, foraDoPiso, fechouEm, horaLocal, motivoSemComparacao, nomeDasOutras, passoDoEixo, segundosNormais, turnoDaHora, ultimosDiasUteis } from '../src/index.ts';
 
 const evento = {
   eventId: '0b8f6b52-6c0e-4a53-9d8e-0d6f3c3c7a11',
@@ -13,6 +13,27 @@ const evento = {
   ppe: { helmet: 'PRESENT', vest: 'NOT_DETECTED' },
   confidence: { person: 0.94, helmet: 0.91, vest: null },
 };
+
+describe('textos da Análise e do PDF', () => {
+  const zona = (id: string, nome: string, valor: number | null) => ({ id, nome, valor });
+  it('até duas outras zonas vão pelo nome; zona sem valor não entra', () => {
+    const destaque = { id: 'Z03', nome: 'Entorno da máquina' };
+    const [d, b, c, x] = [zona('Z03', 'Entorno da máquina', 90), zona('Z02', 'Bancada de montagem', 40), zona('Z01', 'Circulação', 5), zona('Z04', 'Expedição', 1)];
+    expect(nomeDasOutras({ destaque, porZona: [d, b, c] })).toBe('Bancada de montagem e Circulação');
+    expect(nomeDasOutras({ destaque, porZona: [d, b, { ...c, valor: 0 }] })).toBe('Bancada de montagem');
+    expect(nomeDasOutras({ destaque, porZona: [d, b, c, x] })).toBe('outras zonas');
+    expect(nomeDasOutras({ destaque, porZona: [d, { ...b, valor: null }] })).toBeNull();
+    expect(nomeDasOutras({ destaque: null, porZona: [b, c] })).toBe('todas as zonas');
+  });
+  it('diz por que não compara, em quanto tempo a ação fechou e o passo do eixo', () => {
+    const lado = (dias: number, completos: number) => ({ de: null, ate: null, dias, completos, media: null });
+    expect(motivoSemComparacao({ semComparacao: 'POUCOS_DIAS', antes: lado(7, 7), depois: lado(1, 1) })).toBe('Não dá para comparar: só 1 dia útil depois da ação');
+    expect(motivoSemComparacao({ semComparacao: 'PLACA_PARADA', antes: lado(7, 7), depois: lado(7, 2) })).toBe('Não dá para comparar: placa parada em 5 dos 7 dias úteis depois');
+    // 23h de 8/12 em Brasília já é dia 9 em UTC: conta o dia local.
+    expect(fechouEm({ criadaEm: '2026-12-09T02:00:00Z', dia: '2026-12-10' })).toBe('2 dias');
+    expect([1, 3, 100, 240].map(passoDoEixo)).toEqual([1, 1, 50, 100]);
+  });
+});
 
 describe('evento da borda', () => {
   it('aceita o exemplo do contrato B.5', () => expect(EventoBorda.parse(evento)).toEqual(evento));

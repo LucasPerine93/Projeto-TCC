@@ -57,9 +57,12 @@ function parcelaDaOcorrencia(o: Registro, exigidos: readonly string[]): ParcelaR
   return exigidos.some((e) => estados[e as keyof typeof estados] === 'UNKNOWN') ? 'unverifiedInRiskZone' : 'fullPpeInRiskZone';
 }
 
-export async function calcularAnalise(banco: Banco, f: ReturnType<typeof FiltroAnalise.parse>, trata: boolean, agora = new Date()): Promise<Analise> {
+/** `intervalo` livre serve ao PDF do período, que usa a mesma conta da tela em qualquer faixa de datas. */
+export async function calcularAnalise(
+  banco: Banco, f: ReturnType<typeof FiltroAnalise.parse>, trata: boolean, agora = new Date(), intervalo: { de: Date; ate: Date; dias: number } = intervaloDaAnalise(f.periodo, agora),
+): Promise<Analise> {
   const { zona, turno, medir } = f;
-  const { de, ate, dias: nDias } = intervaloDaAnalise(f.periodo, agora);
+  const { de, ate, dias: nDias } = intervalo;
   const noTurno = (hora: number) => !turno || turnoDaHora(hora) === turno;
 
   /** Valor de cada dia, do prédio inteiro ou de uma zona, na medida escolhida. */
@@ -103,7 +106,9 @@ export async function calcularAnalise(banco: Banco, f: ReturnType<typeof FiltroA
     semana.set(chave(String(s), h.hora), c);
   }
   const faixas = somaHora.slice(0, 23).map((v, hora) => ({ hora, valor: v + somaHora[hora + 1]! })).filter((x) => noTurno(x.hora) && noTurno(x.hora + 1));
-  const faixa = faixas.reduce((a, b) => (b.valor > a.valor ? b : a), { hora: 0, valor: 0 });
+  // No empate vale a faixa com mais horas dentro do turno: com tudo entre 6h e 7h, é "6h às 8h", não "5h às 7h".
+  const emTurno = (x: { hora: number }) => [x.hora, x.hora + 1].filter((h) => turnoDaHora(h) !== 'fora').length;
+  const faixa = faixas.reduce((a, b) => (b.valor > a.valor || (b.valor === a.valor && emTurno(b) > emTurno(a)) ? b : a), { hora: 0, valor: 0 });
 
   // Antes e depois: sete dias úteis de cada lado, sem o dia em que a ação fechou.
   const hoje = horaLocal(agora).dia;
