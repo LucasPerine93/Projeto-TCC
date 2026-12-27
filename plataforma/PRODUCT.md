@@ -10,7 +10,7 @@ web
 Express 5, Prisma 7 e PostgreSQL 16 na API; Vite, React 19, Tailwind 4, shadcn/ui, React Three Fiber e GSAP na web. Definida pela dupla no prompt do projeto.
 
 ## Users
-- **Técnico de SST:** revisa eventos, trata incidentes e mantém as zonas. É o usuário principal do portal, em desktop.
+- **Técnico de SST:** revisa casos, abre tratativas e mantém as zonas. É o usuário principal do portal, em desktop.
 - **Operador:** acompanha a situação ao vivo, sem acesso a evidências.
 - **Administração:** usuários, dispositivos e auditoria.
 - **Banca avaliadora e visitantes:** conhecem o projeto pelo site e pela demonstração.

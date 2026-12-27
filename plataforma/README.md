@@ -26,9 +26,9 @@ npm run e2e -w @sst/web   # site e portal no navegador (Playwright)
 
 Os testes da API precisam do Docker no ar e usam um banco separado. A comparação da homografia com o código da borda precisa de Python com numpy; sem ele, esse teste é pulado.
 
-Para o `e2e` acabar antes, rode os arquivos em grupos, cada um com portas e banco próprios: `E2E_GRUPO=1 npx playwright test portal` junto com `E2E_GRUPO=2 npx playwright test interesse`, em `apps/web`. Depois rode `tres-d` e `site`, um de cada vez: os dois desenham 3D por software e, juntos, disputam a CPU até estourar o tempo.
+Para o `e2e` acabar antes, rode os arquivos em grupos, cada um com portas e banco próprios: `E2E_GRUPO=1 npx playwright test portal` junto com `E2E_GRUPO=2 npx playwright test interesse`, em `apps/web`. O `estados` (vazio, carregando, erro e sem permissão) também pode ser dividido, com `-g "claro"` e `-g "escuro"`. Deixe o `site` por último, sozinho: ele desenha 3D por software e disputa a CPU com os outros. O teste "narrativa" tem limite próprio de 120 s (D-101); o geral é 60 s.
 
-O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-f/` (portal), `fase-5/`, `fase-6/` (site, com e sem 3D) e `faseE/` (formulário de interesse e painel Interessados). As portas de desenvolvimento ficam livres.
+O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-f/` (portal); as telas da F5 nos dois temas estão em `docs/screenshots/fase-f/f5/index.html`, feitas à parte, `fase-5/`, `fase-6/` (site, com e sem 3D) e `faseE/` (formulário de interesse e painel Interessados). As portas de desenvolvimento ficam livres.
 
 ## Estado
 
@@ -61,7 +61,7 @@ Em `http://localhost:5173/`. Uma página com onze seções ("Do pixel ao piso"):
 
 Em `http://localhost:5173/app`. Entre com um dos usuários de `.env.example`.
 
-| Tela | Rota | Operador | Técnico SST | Admin |
+| Tela | Rota | Operador | Técnico | Admin |
 |---|---|---|---|---|
 | Painel | `/app` | sim, sem tratativas | sim | sim |
 | Piso 3D ao vivo e mapa de calor | `/app/piso`, `/app/piso/calor` | sim | sim | sim |
@@ -81,22 +81,22 @@ A permissão é decidida na API; o menu só esconde o que a API recusaria. A evi
 
 Os endereços antigos (`/app/eventos`, `/app/gemeo` e os outros) redirecionam. O portal abre no tema claro; a escolha do tema e dos blocos do Painel fica gravada na conta de cada pessoa.
 
-Em Ocorrências, marque eventos e use **Abrir incidente**. No incidente, registre ações corretivas; ele só encerra quando nenhuma ação está pendente. Um evento pode ser marcado como **detecção incorreta**, com motivo, sem ser apagado.
+No Painel ou em Ocorrências, abra um caso e use **Abrir tratativa**, **Só registrar** ou **Detecção errada**, com motivo. Também dá para marcar registros na lista e abrir a tratativa com eles. A tratativa só encerra quando nenhuma ação está pendente. Nada é apagado.
 
 Em **Interessados**, o admin vê os contatos enviados pelo site, abre a mensagem, marca como respondido (ou volta para novo) e apaga de vez, com confirmação. Abrir, alterar e apagar vão para a auditoria só com o id do contato. Cada contato é apagado sozinho 12 meses depois de recebido.
 
 Medidas (definições na tela **Como calculamos** e em [docs/DECISOES.md](docs/DECISOES.md), D-23, D-72 e D-77):
 
-- **TC** = amostras conformes ÷ (amostras − indeterminadas).
+- **TC** = tempo com todo o EPI exigido ÷ tempo em que deu para ver.
 - **Ocorrências** = EPI faltando + entrada em zona de risco. "Sem verificação" não conta e tem número próprio.
 - **Por hora observada** = ocorrências ÷ horas em que a placa enviou janelas de observação, com ou sem gente no piso.
 - **Tempo em risco** (D-72) = tempo somado das pessoas em zona de risco ou sem um EPI exigido. `GET /api/v1/portal/tempo-em-risco?de&ate&zona&turno` devolve total, parcelas, zonas, turnos, dias e horas em segundos; `null` é "sem dado" e zero é zero.
 
-Tudo o que vem do simulador aparece com o selo **dados simulados**, inclusive no PDF.
+Tudo o que vem do simulador aparece com o selo **dados simulados**, inclusive no PDF. No cenário de demonstração, o PDF e a Análise dizem também **dados montados para demonstração**.
 
-### Gêmeo digital
+### Piso 3D (gêmeo digital)
 
-Piso de 6 × 8 m em metros (x = largura, z = comprimento). As cápsulas são posições sem identidade, a 2 Hz. A cor diz o estado dos EPIs exigidos pela zona onde a cápsula está: vermelho (presença em zona de risco, com qualquer EPI), âmbar (EPI exigido não detectado), cinza (não foi possível verificar), verde (presentes) e neutro fora de zona com exigência. Arraste para girar; **De cima** e **Recentralizar** também funcionam pelo teclado. Sem WebGL, a tela mostra uma planta em SVG.
+Piso de 6 × 8 m em metros (x = largura, z = comprimento). As cápsulas são posições sem identidade, a 2 Hz. A cor diz o estado dos EPIs exigidos pela zona onde a cápsula está: vermelho (presença em zona de risco, com qualquer EPI), âmbar (EPI faltando), cinza (sem verificação), verde (com o EPI exigido) e neutro fora de zona com exigência. Arraste para girar; **De cima** e **Recentralizar** também funcionam pelo teclado. Sem WebGL, a tela mostra uma planta em SVG.
 
 - **Mapa de calor:** células de 0,5 m. A base **Ocorrências** conta eventos com posição; **Permanência** conta segundos com alguém na célula (só 1 h ou 24 h, porque as posições ficam 24 h).
 - **Replay:** até 30 min, com tocar, pausar, velocidade e barra de tempo. Cada abertura vai para a auditoria.

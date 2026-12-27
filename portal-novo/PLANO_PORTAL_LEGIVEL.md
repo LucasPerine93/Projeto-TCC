@@ -176,14 +176,17 @@ Pare no fim de cada uma e espere minha aprovação.
 | **F2** (pronta) | Quadro reconstituído, menu novo, os dois temas e Painel | Capturas claro e escuro em 1440 e 390 px |
 | **F3** (pronta) | Caso aberto | e2e: resolver um caso, desfazer e conferir na auditoria |
 | **F4** (pronta) | Análise e Ajustes | Soma de cada gráfico igual ao total. Mudar meta não altera dia passado |
-| **F5** | Demais telas, estados, PDF, `DESIGN.md` e `DECISOES.md` | axe sem violação nos dois temas e nenhuma palavra proibida da seção 5 |
+| **F5** (pronta) | Demais telas, estados, PDF, `DESIGN.md` e `DECISOES.md` | axe sem violação nos dois temas e nenhuma palavra proibida da seção 5 |
 
 Em todas: `npm test`, typecheck, e2e, commit local e backup novo. Nenhum push. Nada muda em `python/`, `assets/` e `app.yaml`. A monografia não muda nesta fase.
 
 ## 9. Teste com pessoas
 
+- **Folha de quem aplica:** [FOLHA_DO_TESTE.pdf](FOLHA_DO_TESTE.pdf), uma página, uma por pessoa. O texto fica em [FOLHA_DO_TESTE.html](FOLHA_DO_TESTE.html).
 - **Quem:** 5 a 8 pessoas que não conhecem o portal.
 - **Como:** metade começa pela versão antiga (`portal-antes`), metade pela nova, com o mesmo cenário: `npm run portal:demonstracao -- --zerar` e `npm run portal:demonstracao -- --antes --zerar`. Entrar como técnico. Zerar as cópias antes de cada pessoa, porque a tarefa 4 grava.
+- **Dois navegadores diferentes:** as duas versões rodam em `localhost` e dividem o cookie de sessão. No mesmo navegador, entrar em uma derruba a outra.
+- **Ordem:** perguntas 1 a 4 em uma versão, as mesmas na outra e, por último, sempre, a pergunta da fita (9.2).
 - **Anotar:** acerto, tempo e onde travou. Sem nome nem gravação.
 - **Pedir para apontar na tela.** A resposta é a mesma nas duas versões, então a segunda já é conhecida. Só vale como acerto se a pessoa mostrar onde leu.
 - **No TCC:** amostra pequena, serve para melhorar a tela, não para generalizar.
@@ -196,19 +199,19 @@ Conferidas nas duas versões em 27/12/2026, no cenário de demonstração, com o
 |---|---|---|---|---|---|
 | 1 | Qual providência está com o prazo vencido e quem é o responsável? | "Aviso na entrada da máquina", Bruno (demo) | Incidentes: primeira linha, marca "Atrasado" | "Aviso na entrada da máquina", Bruno (demo) | Painel, bloco Tratativas: "venceu 22/12" |
 | 2 | A que horas foi a última entrada em zona de risco de hoje, e a pessoa estava com capacete e colete? | 17h32, com os dois | Visão geral, Ocorrências recentes: "17:32:21, Entrada em zona de risco" | 17h32, com os dois | Painel, Casos para revisar: linha das 17:32 |
-| 3 | Nos últimos 30 dias, em qual zona o sistema mais ficou sem conseguir verificar o EPI? | Bancada de montagem | Indicadores, período "Últimos 30 dias", tabela Por zona, coluna Indeterminadas: 208.387, contra 4.868 e 4.062 | Bancada de montagem | Análise (abre em 30 dias), número Sem verificação: "Bancada de montagem: 7%" |
+| 3 | Qual providência já foi concluída em dezembro, e em que dia? | "Fita no piso", 10/12 | Incidentes, aba Encerrados, abrir "Fita no piso": "Concluída em 10/12, 11:30" | "Fita no piso", 10/12 | Tratativas, aba Encerradas, coluna "Encerrada em". Também em Análise, "O que mudou depois de cada ação" |
 | 4 | Registre uma providência para a entrada na máquina das 17h32, com Ana (demo) como responsável e prazo em 30/12/2026. | Tratativa aberta, com 1 registro, Ana (demo), 30/12 | Linha do tempo: marcar o evento e "Abrir incidente" | Tratativa aberta, com 1 registro, Ana (demo), 30/12 | Painel: abrir o caso das 17:32 e "Abrir tratativa" |
 
 Cuidados:
 
-- **Pergunta 3, manter "nos últimos 30 dias".** A versão antiga mostra quantidade, e a nova mostra a parte do tempo. Em 30 dias as duas dão a Bancada, também pela proporção (7,3%, contra 7,0% e 3,7%). Em 24 horas e em 7 dias não: a quantidade aponta a Bancada, e a proporção aponta o Entorno da máquina.
+- **Pergunta 3, só vale o dia 10.** Na lista antiga aparecem 08/12 (abertura) e 11/12 (prazo), e o dia da conclusão só está dentro do incidente. É a única providência concluída no cenário. Trocada em 27/12/2026: a pergunta anterior, sobre a zona em que mais faltou verificar o EPI, comparava quantidade na antiga com parte do tempo na nova.
 - **Pergunta 1, dizer "providência".** A versão antiga chama de incidente, e a nova, de tratativa. Uma palavra neutra não favorece nenhuma.
 - **Fora da comparação:** tempo em risco, porque a antiga não mostra; total de ocorrências, porque a antiga soma "não foi possível verificar"; EPI que mais falta, porque a antiga só mostra o tipo de ocorrência.
 
-### 9.2 Pergunta só da versão nova
+### 9.2 Pergunta só da versão nova, sempre por último
 
 | Pergunta | Resposta | Onde |
 |---|---|---|
 | O que aconteceu na zona da máquina depois da fita no piso? | O tempo em risco por dia caiu de 58 para 24 minutos. A tela não diz que foi por causa da fita, e avisa que os dados foram montados | Análise, "O que mudou depois de cada ação", e a linha de 10/12 no gráfico |
 
-Não entra na comparação de acerto nem de tempo. Anotar também se a pessoa concluiu que a fita **causou** a queda: se concluir, o aviso da tela não está funcionando.
+Vem depois das duas versões, mesmo quando a pessoa começa pela nova: o enunciado entrega a resposta da pergunta 3. Não entra na comparação de acerto nem de tempo. Anotar também se a pessoa concluiu que a fita **causou** a queda: se concluir, o aviso da tela não está funcionando.

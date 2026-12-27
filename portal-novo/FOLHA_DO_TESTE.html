@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Teste do portal com pessoas: folha de quem aplica</title>
+<style>
+  @page { size: A4; margin: 10mm 12mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 186mm; font: 9.2pt/1.3 "Hanken Grotesk", "Segoe UI", Arial, sans-serif; color: #15181b; }
+  h1 { font-size: 15pt; line-height: 1.2; margin: 0; }
+  h2 { font-size: 10.5pt; margin: 3mm 0 .8mm; }
+  p { margin: 0; }
+  .campos { display: flex; gap: 7mm; margin-top: 2.5mm; }
+  .linha { display: inline-block; border-bottom: 1px solid #555; height: 1.2em; vertical-align: bottom; }
+  ol { margin: 0; padding-left: 5mm; }
+  li { margin-bottom: .6mm; }
+  code { font: 8.4pt "Cascadia Mono", Consolas, monospace; white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #8a8f94; padding: 1.5mm 2mm; vertical-align: top; text-align: left; }
+  th { font-size: 9pt; background: #eef0f1; }
+  tr { break-inside: avoid; }
+  .q { width: 82mm; }
+  .q b { display: block; }
+  .certa { margin-top: 1mm; }
+  .onde { color: #43494f; font-size: 8.6pt; }
+  .anota p { white-space: nowrap; }
+  .anota p + p { margin-top: 1mm; }
+  .travou { display: block; border-bottom: 1px solid #aaa; height: 6mm; }
+  .travou + .travou { height: 6.5mm; }
+</style>
+</head>
+<body>
+<h1>Teste do portal com pessoas: folha de quem aplica</h1>
+<div class="campos">
+  <span>Pessoa nº <i class="linha" style="width:14mm"></i></span>
+  <span>Data <i class="linha" style="width:26mm"></i></span>
+  <span>Começou pela: ☐ antiga &nbsp; ☐ nova</span>
+</div>
+<p style="margin-top:2mm">Uma folha por pessoa. Não escreva o nome e não grave.</p>
+
+<h2>Antes de cada pessoa</h2>
+<ol>
+  <li>Abra o Docker Desktop. Na pasta <code>C:\dev\Projeto-TCC\plataforma</code>, rode <code>npm run db:up</code> e abra as duas versões, cada uma em um terminal. Se já estavam abertas, encerre as duas com Ctrl+C e rode de novo: isso apaga o que a pessoa anterior gravou.<br>
+    Nova: <code>npm run portal:demonstracao -- --zerar</code> &nbsp; Antiga: <code>npm run portal:demonstracao -- --antes --zerar</code></li>
+  <li>Abra cada versão em <b>um navegador diferente</b>, por exemplo Chrome e Edge. No mesmo navegador, entrar em uma tira você da outra.<br>
+    Nova: <code>http://localhost:5190/app</code> &nbsp; Antiga: <code>http://localhost:5191/app</code></li>
+  <li>Entre nas duas com <code>tecnico@demo.local</code> e a senha <code>Tecnico-demo-2026</code>. Deixe na primeira tela.</li>
+  <li>Uma pessoa começa pela antiga, a seguinte pela nova. Faça as perguntas 1 a 4 em uma versão e depois as mesmas na outra.</li>
+</ol>
+
+<h2>Diga à pessoa</h2>
+<p>“O teste é da tela, não seu. Na tela, hoje é 23 de dezembro de 2026, 17h40. Responda e aponte onde você leu.”</p>
+<p>Leia a pergunta, comece a contar o tempo e não ajude. Só marque acerto se a resposta estiver certa <b>e</b> a pessoa apontar onde leu. Depois de 3 minutos sem resposta, marque “não” e siga.</p>
+
+<h2>Perguntas</h2>
+<table>
+  <thead><tr><th class="q">Pergunta e resposta certa</th><th>Versão antiga</th><th>Versão nova</th></tr></thead>
+  <tbody>
+  <tr><td class="q"><b>1. Qual providência está com o prazo vencido e quem é o responsável?</b><p class="certa">Certa: “Aviso na entrada da máquina”, Bruno (demo).</p><p class="onde">Antiga: Incidentes, marca “Atrasado”. Nova: Painel, bloco Tratativas, “venceu 22/12”.</p></td>
+    <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td>
+    <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td></tr>
+  <tr><td class="q"><b>2. A que horas foi a última entrada em zona de risco de hoje, e a pessoa estava com capacete e colete?</b><p class="certa">Certa: 17h32, com os dois.</p><p class="onde">Antiga: Visão geral, Ocorrências recentes. Nova: Painel, Casos para revisar.</p></td>
+    <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td>
+    <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td></tr>
+  <tr><td class="q"><b>3. Qual providência já foi concluída em dezembro, e em que dia?</b><p class="certa">Certa: “Fita no piso”, dia 10. Dia 8 é a abertura e dia 11 é o prazo: não valem.</p><p class="onde">Antiga: Incidentes, Encerrados, abrir “Fita no piso”. Nova: Tratativas, Encerradas, ou Análise, “O que mudou”.</p></td>
+    <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td>
+    <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td></tr>
+  <tr><td class="q"><b>4. Registre uma providência para a entrada na máquina das 17h32, com Ana (demo) como responsável e prazo em 30/12/2026.</b><p class="certa">Certa: a lista mostra a nova, com 1 registro, Ana (demo) e 30/12.</p><p class="onde">Antiga: Linha do tempo, marcar o evento, “Abrir incidente”. Nova: Painel, abrir o caso das 17:32, “Abrir tratativa”.</p></td>
+    <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td>
+    <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td></tr>
+  </tbody>
+</table>
+
+<h2>Por último, sempre depois das duas versões, só na nova</h2>
+<table>
+  <tbody><tr>
+    <td class="q"><b>5. O que aconteceu na zona da máquina depois da fita no piso?</b>
+      <p class="certa">Certa: o tempo em risco por dia caiu de 58 para 24 minutos.</p>
+      <p class="onde">Onde: Análise, “O que mudou depois de cada ação”. Não faça antes: ela entrega a resposta da pergunta 3.</p></td>
+    <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não &nbsp;&nbsp; Tempo: <i class="linha" style="width:16mm"></i></p>
+      <p>Disse que a fita <b>causou</b> a queda? ☐ sim &nbsp; ☐ não</p>
+      <p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td>
+  </tr></tbody>
+</table>
+</body>
+</html>

@@ -132,10 +132,10 @@ O site persuade pela explicação. Uma única cena 3D acompanha a leitura e cada
 
 | Token | Significado | Ícone | Texto |
 |---|---|---|---|
-| `estado-conforme` | EPIs exigidos presentes | círculo com visto | Conforme |
-| `estado-parcial` | Um EPI exigido não detectado | triângulo | Capacete (ou colete) não detectado |
-| `estado-risco` | Presença em zona de risco, com qualquer EPI (D-73) | octógono | Presença em zona de risco |
-| `estado-desconhecido` | Não foi possível verificar | círculo tracejado | Não foi possível verificar |
+| `estado-conforme` | EPIs exigidos presentes | círculo com visto | Com o EPI exigido |
+| `estado-parcial` | Falta um EPI exigido | triângulo | Sem capacete (ou sem colete) |
+| `estado-risco` | Presença em zona de risco, com qualquer EPI (D-73) | octógono | Em zona de risco |
+| `estado-desconhecido` | Não deu para ver o EPI | círculo tracejado | Sem verificação |
 
 `estado-risco` preenche formas e a cena 3D. Em texto, use `estado-risco-texto` (5,3:1), porque o preenchimento fica abaixo de 4,5:1.
 
@@ -179,7 +179,7 @@ Fontes locais, licença OFL, sem CDN: **Hanken Grotesk** (títulos, texto e inte
 - **Headline:** abre seção no site. No portal, só no título da página, em 1,25rem, peso 600; o Painel não mostra título.
 - **Title / Body / Body-portal:** medida de texto de 60 a 70 caracteres.
 - **Label:** só para dado técnico. Nunca como sobretítulo decorativo.
-- **Portal, escala densa:** `page-title-portal` no título da página (e no título de painéis laterais), `title-portal` no título de painel, `caption-portal` em cabeçalho de tabela, rótulo de filtro e texto de apoio. Valores, contagens e porcentagens usam Hanken com `tabular-nums`; a mono fica para instantes, coordenadas, IDs e fórmulas.
+- **Portal, escala densa:** `page-title-portal` no título da página (e no título de painéis laterais), `title-portal` no título de painel, `caption-portal` em cabeçalho de tabela, rótulo de filtro e texto de apoio. Valores, contagens e porcentagens usam Hanken com `tabular-nums`; a mono fica para coordenadas, IDs e fórmulas. No portal, datas e horas também usam Hanken com `tabular-nums`.
 - Caixa normal. Nada de título em caixa-alta espaçada.
 - Números em tabela usam `font-variant-numeric: tabular-nums`. Coordenadas com duas casas e unidade: `x 2,45 m`.
 
@@ -196,7 +196,7 @@ Fontes locais, licença OFL, sem CDN: **Hanken Grotesk** (títulos, texto e inte
 - **Site:** 12 colunas, largura máxima de 1440 px, margem de 24 px (celular) a 64 px. Texto em 5 colunas, cena no restante. Entre seções, `secao`; no celular, 96 px.
 - **Portal:** menu no topo, conteúdo na largura toda com 20 px de margem, 12 px entre blocos. Bloco (`Bloco`) com linha de 1 px, sem canto e sem sombra; o título é um nome, em 14 px, peso 600. Números do período em 25 px (22 px no celular). Abaixo de 900 px, barra embaixo com três telas e "Mais"; alvos de 44 px; a tabela de casos vira lista.
 - **Gráficos do Painel:** SVG desenhado na largura real, para a letra não encolher. Cada um tem descrição para leitor de tela e "Ver em tabela".
-- **Gêmeo:** a cena ocupa a área toda, com painel de 320 px à direita e barra de estado embaixo.
+- **Piso 3D:** a cena ocupa a área toda, com painel de 320 px à direita e barra de estado embaixo. Sem a cena (carregando ou erro), o mesmo espaço diz o que houve e traz "Tentar de novo" (`SemCena`).
 - Alinhamento à esquerda. Sem grade de cartões iguais como solução padrão: preferir tabela, lista ou medida.
 
 ## Elevation & Depth
@@ -232,17 +232,18 @@ Cada animação explica um passo. Se tirar o movimento não muda o entendimento,
 - **Botões:** principal preenchido, secundário com `borda-controle`. Um principal por tela.
 - **Foco:** contorno de 2 px em off-white, afastado 2 px. Nunca removido.
 - **Campos:** rótulo sempre visível acima; erro em texto, ligado ao campo.
-- **Tabela:** linhas de 1 px, cabeçalho em texto secundário, ação na linha ao focar ou passar o ponteiro.
+- **Tabela:** `.grade` para número e `.tabela` para lista. Linhas de 1 px, cabeçalho em texto secundário. Abaixo de 900 px a `.tabela` vira lista: `.principal` é o título do item, `data-rotulo` dá o nome de cada valor.
+- **Escolha de poucas opções:** `SEGMENTOS` (abas e modos). Lista longa usa o `<select>` do navegador.
 - **Etiqueta de estado:** ícone, palavra e cor, sem fundo colorido.
 - **Quadro de câmera (assinatura):** cantos marcados, `CAM-01`, instante em UTC e caixas estilizadas. No site, sempre com "ilustração".
 - **Selo de origem (assinatura):** "dados simulados", fixo, com `borda-controle`.
-- **Estados vazios:** dizem o que falta e o próximo passo.
+- **Quatro estados (D-98):** carregando reserva o lugar, sem frase; vazio diz o que falta em uma linha; erro diz o que não abriu e traz "Tentar de novo"; sem permissão diz isso e não mostra o que a API recusaria.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** mostrar unidade, instante e origem junto do número.
-- **Do** escrever "eventos observados", "apoio" e "sinalização demonstrativa".
+- **Do** escrever "ocorrência", "registro", "tratativa", "sem verificação", "apoio" e "sinalização demonstrativa". **Don't** voltar a "incidente", "evento", "não detectado" ou "Outbox" na tela.
 - **Do** adaptar todo componente do shadcn ou do React Bits a estes tokens; no máximo três efeitos do React Bits no site inteiro.
 
 ### Don't:
