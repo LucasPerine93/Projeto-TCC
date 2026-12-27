@@ -7,11 +7,11 @@ import { escreverPontos, escreverTempo, ouSemDado, tempoOuNada, Variacao } from 
 const inteiro = (v: number) => numero(v);
 const parcela = (v: number) => `${numero(Math.round(v * 100))}%`;
 
-function Numero({ rotulo, valor, children, className }: { rotulo: string; valor: string; children?: ReactNode; className?: string }) {
+export function Numero({ rotulo, valor, children, className, nome }: { rotulo: string; valor: string; children?: ReactNode; className?: string; /** O valor é um nome, não um número: letra menor, para caber em uma linha. */ nome?: boolean }) {
   return (
     <div className={cn('bg-superficie px-3.5 py-2.5 min-[900px]:px-4 min-[900px]:py-3', className)}>
       <dt className="text-[13px] text-texto-secundario">{rotulo}</dt>
-      <dd className="num text-[22px] leading-tight font-semibold min-[900px]:text-[25px] min-[900px]:tracking-[-0.015em]">{valor}</dd>
+      <dd className={cn('num font-semibold', nome ? 'text-[17px] leading-[1.3] min-[900px]:text-[19px] min-[900px]:leading-[1.65]' : 'text-[22px] leading-tight min-[900px]:text-[25px] min-[900px]:tracking-[-0.015em]')}>{valor}</dd>
       <dd className="text-[13px] text-texto-secundario">{children}</dd>
     </div>
   );

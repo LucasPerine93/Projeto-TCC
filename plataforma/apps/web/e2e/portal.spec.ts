@@ -2,7 +2,7 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import '@sst/api/ambiente';
-import type { CasoDetalhe, CasoResumo, ListaCasos, Painel } from '@sst/contracts';
+import type { Analise, CasoDetalhe, CasoResumo, ListaCasos, Painel } from '@sst/contracts';
 
 const CAPTURAS = path.resolve(import.meta.dirname, '../../../docs/screenshots/fase-f');
 const credencial = (papel: 'ADMIN' | 'TECNICO' | 'OPERADOR') => ({ email: process.env[`SEED_${papel}_EMAIL`]!, senha: process.env[`SEED_${papel}_PASSWORD`]! });
@@ -253,6 +253,95 @@ test.describe.serial('portal', () => {
     expect((await page.request.post(`/api/v1/portal/resolucoes/${alvo!.id}/desfazer`, { headers })).status()).toBe(403);
   });
 
+  test('Análise: os números são os da API, seguem os filtros e a ação recente não é comparada', async ({ page }) => {
+    await entrar(page, 'TECNICO');
+    const lida = (q: string) => page.waitForResponse((r) => r.url().includes('/portal/analise?') && r.url().includes(q)).then((r) => r.json() as Promise<Analise>);
+    const [a] = await Promise.all([lida('periodo=30d'), page.getByRole('navigation', { name: 'Portal' }).first().getByRole('link', { name: 'Análise' }).click()]);
+    const numeros = page.getByLabel('Números do período');
+    const numero = (nome: string) => numeros.locator('div').filter({ has: page.locator('dt', { hasText: nome }) }).locator('dd').first();
+    await expect(numero('Zona com mais tempo')).toHaveText(a.porZona[0]!.nome);
+    await expect(page.getByText('Dados montados para demonstração.')).toHaveCount(0);
+
+    // A ação do histórico fechou há menos de um dia: a tela marca a data e diz que não dá para comparar.
+    const acoes = page.getByRole('region', { name: 'O que mudou depois de cada ação' });
+    await expect(acoes.getByText(/^Não dá para comparar: .* depois da ação$/).first()).toBeVisible();
+    await expect(acoes.getByText('A diferença pode ter outras causas.', { exact: false })).toBeVisible();
+
+    const [o] = await Promise.all([lida('medir=ocorrencias'), page.getByLabel('Medir por').selectOption('ocorrencias')]);
+    await expect(page).toHaveURL(/medir=ocorrencias/);
+    await expect(numero('Ocorrências')).toHaveText(o.total!.toLocaleString('pt-BR'));
+    await expect(numero('Dias acima da meta')).toHaveText('não se aplica');
+    const dia = page.getByRole('region', { name: 'Ocorrências por dia útil', exact: true });
+    await dia.getByRole('button', { name: /Ver em tabela/ }).click();
+    const somado = (await dia.locator('tbody tr td:nth-child(2)').allInnerTexts()).reduce((s, t) => s + (/^\d/.test(t) ? Number(t.replace(/\D/g, '')) : 0), 0);
+    expect(somado).toBe(o.total);
+
+    // Em um banco montado, o aviso aparece e não tem como fechar.
+    await page.route('**/portal/analise?*', async (rota) => rota.fulfill({ json: { ...(await (await rota.fetch()).json()), montado: true } }));
+    await page.reload();
+    const aviso = page.getByText('Dados montados para demonstração.');
+    await expect(aviso).toBeVisible();
+    await expect(aviso.locator('..').getByRole('button')).toHaveCount(0);
+  });
+
+  test('Ajustes: meta, prévia do agrupamento, voltar ao padrão, histórico e auditoria', async ({ page }) => {
+    await entrar(page, 'ADMIN');
+    await page.goto('/app/ajustes');
+    const meta = page.getByRole('textbox', { name: 'Tempo em risco por dia' });
+    const salvar = page.getByRole('button', { name: 'Salvar' });
+    await expect(salvar).toBeDisabled();
+    await meta.fill('999');
+    await expect(page.getByText('Use um número inteiro de 1 a 480.')).toBeVisible();
+    await expect(salvar).toBeDisabled();
+    await meta.fill('45');
+    const previa = page.waitForResponse((r) => r.url().includes('/ajustes/agrupamento/previa?minutos=6'));
+    await page.getByRole('button', { name: 'Aumentar' }).click();
+    await previa;
+    await expect(page.getByText('Mais tempo junta mais. A lista encurta.', { exact: false })).toBeVisible();
+    await salvar.click();
+    await expect(page.getByText('Ajustes salvos.')).toBeVisible();
+    await page.reload();
+    await expect(meta).toHaveValue('45');
+    await expect(page.getByText('6 min', { exact: true })).toBeVisible();
+
+    const linha = page.getByRole('row', { name: /Tempo em risco por dia/ });
+    await expect(linha).toContainText(/Administração.*, \d\d\/\d\d/);
+    await page.getByRole('button', { name: 'Voltar ao padrão' }).click();
+    const pergunta = page.getByRole('alertdialog', { name: 'Voltar ao padrão para todos?' });
+    await expect(pergunta).toContainText('Tempo em risco por dia: de 45 min para sem meta');
+    await pergunta.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(meta).toHaveValue('45');
+    await page.getByRole('button', { name: 'Voltar ao padrão' }).click();
+    await pergunta.getByRole('button', { name: 'Confirmar' }).click();
+    await expect(meta).toHaveValue('');
+    await expect(page.getByText('5 min', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Voltar ao padrão' })).toBeDisabled();
+
+    await page.goto('/app/ajustes/auditoria');
+    await expect(page.getByRole('table', { name: 'Registros de auditoria' }).getByText('Mudou um ajuste').first()).toBeVisible();
+  });
+
+  test('Ajustes: técnico não muda o agrupamento, operador não muda nada', async ({ page }) => {
+    await entrar(page, 'TECNICO');
+    await page.goto('/app/ajustes');
+    await expect(page.getByRole('textbox', { name: 'Tempo em risco por dia' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Aumentar' })).toHaveCount(0);
+    const headers = { origin: new URL(page.url()).origin };
+    expect((await page.request.put('/api/v1/portal/ajustes/agruparMin', { headers, data: { valor: 9 } })).status()).toBe(403);
+    await page.context().clearCookies();
+    await entrar(page, 'OPERADOR');
+    await page.goto('/app/ajustes');
+    await expect(page.getByRole('row', { name: /Prazo das tratativas/ })).toContainText('5 dias');
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    for (const nome of ['Salvar', 'Voltar ao padrão']) await expect(page.getByRole('button', { name: nome })).toHaveCount(0);
+    expect((await page.request.put('/api/v1/portal/ajustes/metaRiscoMin', { headers, data: { valor: 9 } })).status()).toBe(403);
+    await page.goto('/app/analise');
+    await expect(page.getByLabel('Números do período')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'O que mudou depois de cada ação' })).toHaveCount(0);
+    await page.goto('/app/ajustes/calculos');
+    await expect(page.getByText('Taxa de conformidade (TC)')).toBeVisible();
+  });
+
   test('tema e blocos do Painel ficam gravados na conta', async ({ page, browser }) => {
     await entrar(page, 'TECNICO');
     const tema = (p: Page) => p.evaluate(() => document.documentElement.dataset.tema);
@@ -301,26 +390,32 @@ test.describe.serial('portal', () => {
     ['analise', '/app/analise', 'TECNICO'],
     ['relatorios', '/app/relatorios', 'TECNICO'],
     ['ajustes', '/app/ajustes', 'ADMIN'],
+    ['calculos', '/app/ajustes/calculos', 'ADMIN'],
     ['placa', '/app/ajustes/placa', 'ADMIN'],
     ['auditoria', '/app/ajustes/auditoria', 'ADMIN'],
   ];
 
   for (const tema of ['claro', 'escuro'] as const) {
-    test(`acessibilidade no tema ${tema}: sem violação grave ou crítica (axe, WCAG 2.2 AA)`, async ({ page }) => {
+    /** Abre o portal no tema pedido e devolve a verificação do axe: nenhuma violação grave ou crítica (WCAG 2.2 AA). */
+    const prepararAxe = async (page: Page) => {
       await page.addInitScript((t) => localStorage.setItem('tema', t), tema);
-      const verificar = async (nome: string) => {
-        expect(await page.evaluate(() => document.documentElement.dataset.tema)).toBe(tema);
-        const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-        const graves = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-        expect(graves.map((v) => `${nome}: ${v.id} (${v.nodes.length}) ${v.help} ${v.nodes[0]?.target}`)).toEqual([]);
-      };
-      await page.goto('/app/entrar');
-      await verificar('entrar');
       // A preferência é da conta; aqui a resposta é trocada para não disputar com os outros testes.
       await page.route('**/portal/preferencias', async (rota) => {
         const r = await rota.fetch();
         await rota.fulfill({ json: { ...(await r.json()), tema } });
       });
+      return async (nome: string) => {
+        expect(await page.evaluate(() => document.documentElement.dataset.tema)).toBe(tema);
+        const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+        const graves = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+        expect(graves.map((v) => `${nome}: ${v.id} (${v.nodes.length}) ${v.help} ${v.nodes[0]?.target}`)).toEqual([]);
+      };
+    };
+
+    test(`acessibilidade no tema ${tema}, no computador`, async ({ page }) => {
+      const verificar = await prepararAxe(page);
+      await page.goto('/app/entrar');
+      await verificar('entrar');
       await entrar(page, 'ADMIN');
       for (const [nome, url] of TELAS) {
         await page.goto(url);
@@ -336,9 +431,23 @@ test.describe.serial('portal', () => {
       await page.getByRole('link', { name: 'Dados deste registro' }).click();
       await expect(page.getByRole('region', { name: 'Onde' })).toBeVisible();
       await verificar('registro');
+    });
+
+    test(`acessibilidade no tema ${tema}, no celular`, async ({ page }) => {
+      const verificar = await prepararAxe(page);
       await page.setViewportSize({ width: 390, height: 844 });
+      await entrar(page, 'ADMIN');
+      const [caso] = await casosParados(page);
       await abrirCaso(page, caso!);
       await verificar('caso no celular');
+      await page.goto('/app/analise');
+      await expect(page.getByLabel('Números do período')).toBeVisible();
+      await verificar('análise no celular');
+      await page.getByRole('button', { name: /Ver em tabela/ }).click();
+      await verificar('análise em tabela no celular');
+      await page.goto('/app/ajustes');
+      await page.getByRole('textbox', { name: 'Prazo das tratativas' }).fill('0');
+      await verificar('ajustes no celular, com erro');
       await page.goto('/app');
       await page.getByRole('button', { name: 'Filtros' }).click();
       await verificar('painel no celular');

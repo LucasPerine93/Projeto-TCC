@@ -101,7 +101,12 @@ export async function popularDemo(banco: Banco, agora = Date.now()) {
       if (total === 0) continue;
       const indeterminadas = Math.round(total * g.entre(0.02, 0.12));
       const conformes = Math.round((total - indeterminadas) * g.entre(z.id === 'Z02' ? 0.8 : 0.88, 0.98));
-      agregados.push({ deviceId: dispositivo.id, zoneId: z.id, zoneVersion: 1, periodStart: new Date(t), periodSeconds: 60, totalSamples: total, compliantSamples: conformes, unknownSamples: indeterminadas });
+      const faltando = total - indeterminadas - conformes;
+      agregados.push({
+        // Tempo em risco (D-72): em zona de risco, toda presença conta.
+        presenceSamples: total, unverifiedSamples: indeterminadas, riskSamples: z.restricted ? total : faltando, withoutHelmet: faltando, withoutVest: 0, withoutBoth: 0,
+        fullPpeInRiskZone: z.restricted ? conformes : 0, unverifiedInRiskZone: z.restricted ? indeterminadas : 0,
+        deviceId: dispositivo.id, zoneId: z.id, zoneVersion: 1, periodStart: new Date(t), periodSeconds: 60, totalSamples: total, compliantSamples: conformes, unknownSamples: indeterminadas });
     }
   }
   await banco.observationAggregate.createMany({ data: agregados });

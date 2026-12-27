@@ -69,6 +69,8 @@ export async function gravarDemonstracao(banco: Banco, deviceId: string) {
     // As posições só existem por 24 h no sistema: o cenário guarda as de hoje.
     variacao: (dia) => ({ idaAMaquina: ida, ...(dia === hoje && { ate: AGORA_CENARIO, comRastros: true }) }),
   });
+  // Antes da saída: assim um banco gerado antes desta marca também a recebe.
+  await banco.site.updateMany({ data: { staged: true } });
   if (await banco.caseResolution.count()) return r;
 
   const [tecnico, admin] = await Promise.all([

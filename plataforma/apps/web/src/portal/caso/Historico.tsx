@@ -31,6 +31,7 @@ function Dias({ h, tabela }: { h: HistoricoZona; tabela: boolean }) {
       <GraficoDias dias={h.dias} divisor={60} altura={130} marcas={marcas} escrever={tempo} {...(ultimo && { atual: ultimo.dia })}
         rotulo={`Minutos em risco por dia útil em ${h.zona.name}. ${h.dias.map((d) => `${diaCurto(d.dia)}: ${tempoOuNada(d.valor)}`).join(', ')}.${marcas.map((m) => ` Ação concluída: ${m.inteiro}.`).join('')}`} />
       {marcas.length > 1 && <ol className="mt-1.5 text-[13px] text-texto-secundario">{marcas.map((m) => <li key={m.n}>{m.n}. {m.inteiro}</li>)}</ol>}
+      {h.montado && <p className="mt-1.5 text-[13px] text-texto-secundario">Dados montados para demonstração.</p>}
       {h.dias.some((d) => !d.completo) && <p className="mt-1.5 text-[13px] text-texto-secundario">Listrado: dia incompleto ou sem dado.</p>}
     </>
   );

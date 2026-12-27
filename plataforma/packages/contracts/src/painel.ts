@@ -9,6 +9,11 @@ import { horaLocal, IDS_TURNO, inicioDoDia, somarDias, type Turno } from './turn
 
 export const PERIODOS_PAINEL = ['hoje', 'ontem', '7d', '30d'] as const;
 export type PeriodoPainel = (typeof PERIODOS_PAINEL)[number];
+/** Os últimos `dias` dias inteiros no fuso do site, contando o de hoje, até agora. */
+export function intervaloDe(dias: number, agora: Date) {
+  const hoje = horaLocal(agora).dia;
+  return { dias, de: new Date(inicioDoDia(somarDias(hoje, 1 - dias))), ate: agora };
+}
 /** Dias inteiros no fuso do site, até agora. "Ontem" é o dia fechado. */
 export function intervaloDoPeriodo(periodo: PeriodoPainel, agora: Date) {
   const hoje = horaLocal(agora).dia;

@@ -1,5 +1,5 @@
 import type {
-  Ajustes, CasoDetalhe, HistoricoZona, PedidoResolverCaso, RespostaResolucao, BaseCalor, FiltroPainel, ListaCasos, SituacaoCaso, Gemeo, Painel, Preferencias, MapaCalor, PedidoAtualizarZona, PedidoSalvarZona, Replay, VersaoZona, ZonaPlanta,
+  Ajustes, Analise, ChaveAjuste, FiltroAnalise, PreviaAgrupamento, CasoDetalhe, HistoricoZona, PedidoResolverCaso, RespostaResolucao, BaseCalor, FiltroPainel, ListaCasos, SituacaoCaso, Gemeo, Painel, Preferencias, MapaCalor, PedidoAtualizarZona, PedidoSalvarZona, Replay, VersaoZona, ZonaPlanta,
   DispositivoSaude, EventoDetalhe, InteressadoDetalhe, InteressadoResumo, StatusInteresse, Evidencia, IncidenteDetalhe, IncidenteResumo, Indicadores, PaginaAuditoria, PaginaEventos, Planta,
   StatusIncidente, Usuario, UsuarioResumo,
 } from '@sst/contracts';
@@ -15,6 +15,8 @@ export const chaves = {
   caso: (id: string) => ['caso', id] as const,
   historicoZona: (zona: string) => ['historico-zona', zona] as const,
   ajustes: ['ajustes'] as const,
+  previa: (minutos: number) => ['ajustes', 'previa', minutos] as const,
+  analise: (f: FiltroAnalise) => ['analise', f] as const,
   preferencias: ['preferencias'] as const,
   dispositivos: ['dispositivos'] as const,
   planta: ['planta'] as const,
@@ -76,7 +78,21 @@ export const useCaso = (id: string) =>
   useQuery({ queryKey: chaves.caso(id), queryFn: () => api<CasoDetalhe>(`/portal/casos/${id}`), retry: (n, e) => n < 2 && !(e instanceof ErroApi && e.status === 404) });
 export const useHistoricoZona = (zona: string) =>
   useQuery({ queryKey: chaves.historicoZona(zona), queryFn: () => api<HistoricoZona>(`/portal/historico-zona${consulta({ zona })}`), staleTime: 60_000 });
+export const useAnalise = (f: FiltroAnalise) =>
+  useQuery({ queryKey: chaves.analise(f), queryFn: () => api<Analise>(`/portal/analise${consulta(f)}`), placeholderData: keepPreviousData, refetchInterval: 60_000 });
 export const useAjustes = () => useQuery({ queryKey: chaves.ajustes, queryFn: () => api<Ajustes>('/portal/ajustes') });
+export const usePrevia = (minutos: number, ativo: boolean) =>
+  useQuery({ queryKey: chaves.previa(minutos), queryFn: () => api<PreviaAgrupamento>(`/portal/ajustes/agrupamento/previa${consulta({ minutos })}`), placeholderData: keepPreviousData, enabled: ativo });
+/** Grava um ajuste por vez, na ordem. Se um falhar, os anteriores já valem, e a tela relê tudo. */
+export function useSalvarAjustes() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (mudancas: [ChaveAjuste, number | null][]) => {
+      for (const [chave, valor] of mudancas) await api<void>(`/portal/ajustes/${chave}`, { method: 'PUT', json: { valor } });
+    },
+    onSettled: () => Promise.all(['ajustes', 'painel', 'analise', 'casos', 'caso'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+  });
+}
 export function useResolverCaso() {
   const invalidar = useInvalidarIncidentes();
   return useMutation({
@@ -152,7 +168,7 @@ export const useIncidente = (id: string) => useQuery({ queryKey: chaves.incident
 
 function useInvalidarIncidentes() {
   const qc = useQueryClient();
-  return () => Promise.all(['incidentes', 'incidente', 'eventos', 'evento', 'painel', 'casos', 'caso', 'historico-zona'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(['incidentes', 'incidente', 'eventos', 'evento', 'painel', 'casos', 'caso', 'historico-zona', 'analise'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
 }
 
 export function useCriarIncidente() {

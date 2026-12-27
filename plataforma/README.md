@@ -66,11 +66,13 @@ Em `http://localhost:5173/app`. Entre com um dos usuários de `.env.example`.
 | Painel | `/app` | sim, sem tratativas | sim | sim |
 | Piso 3D ao vivo e mapa de calor | `/app/piso`, `/app/piso/calor` | sim | sim | sim |
 | Replay (até 30 min) | `/app/piso/replay` | não | sim | sim |
-| Ajustes: meu painel, placa e câmera, conta | `/app/ajustes`, `/app/ajustes/placa` | sim | sim | sim |
+| Ajustes gerais (meta, aviso, prazo, agrupamento) | `/app/ajustes` | só ver | muda, menos o agrupamento | muda |
+| Como calculamos (definições, TC e outras medidas) | `/app/ajustes/calculos` | sim | sim | sim |
+| Placa e câmera | `/app/ajustes/placa` | sim | sim | sim |
 | Zonas | `/app/ajustes/zonas` | não | sim | sim |
 | Ocorrências e detalhe | `/app/ocorrencias`, `/app/ocorrencias/:id` | sim, sem evidência | sim | sim |
 | Tratativas e ações corretivas | `/app/tratativas` | não | sim | sim |
-| Análise | `/app/analise` | sim | sim | sim |
+| Análise | `/app/analise` | sim, sem as ações | sim | sim |
 | Relatórios PDF e CSV | `/app/relatorios` | não | sim | sim |
 | Auditoria | `/app/ajustes/auditoria` | não | não | sim |
 | Interessados (contatos do site) | `/app/ajustes/interessados` | não | não | sim |
@@ -83,12 +85,12 @@ Em Ocorrências, marque eventos e use **Abrir incidente**. No incidente, registr
 
 Em **Interessados**, o admin vê os contatos enviados pelo site, abre a mensagem, marca como respondido (ou volta para novo) e apaga de vez, com confirmação. Abrir, alterar e apagar vão para a auditoria só com o id do contato. Cada contato é apagado sozinho 12 meses depois de recebido.
 
-Indicadores (definições em [docs/DECISOES.md](docs/DECISOES.md), D-23):
+Medidas (definições na tela **Como calculamos** e em [docs/DECISOES.md](docs/DECISOES.md), D-23, D-72 e D-77):
 
 - **TC** = amostras conformes ÷ (amostras − indeterminadas).
-- **Ocorrências** = EPI exigido não detectado + entrada em zona de risco + não foi possível verificar.
+- **Ocorrências** = EPI faltando + entrada em zona de risco. "Sem verificação" não conta e tem número próprio.
 - **Por hora observada** = ocorrências ÷ horas em que a placa enviou janelas de observação, com ou sem gente no piso.
-- **Tempo em risco** (D-72, ainda sem tela) = tempo somado das pessoas em zona de risco ou sem um EPI exigido. `GET /api/v1/portal/tempo-em-risco?de&ate&zona&turno` devolve total, parcelas, zonas, turnos, dias e horas em segundos; `null` é "sem dado" e zero é zero.
+- **Tempo em risco** (D-72) = tempo somado das pessoas em zona de risco ou sem um EPI exigido. `GET /api/v1/portal/tempo-em-risco?de&ate&zona&turno` devolve total, parcelas, zonas, turnos, dias e horas em segundos; `null` é "sem dado" e zero é zero.
 
 Tudo o que vem do simulador aparece com o selo **dados simulados**, inclusive no PDF.
 

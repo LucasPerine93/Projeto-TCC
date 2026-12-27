@@ -2,7 +2,7 @@ import { createBrowserRouter, Navigate, useLocation } from 'react-router';
 import { ErroRota } from './portal/ErroRota.tsx';
 import { Site } from './site/Site.tsx';
 
-// Cada tela do portal é carregada sob demanda: o site e o login não pagam pelo ECharts.
+// Cada tela do portal é carregada sob demanda: o site e o login não pagam pelo portal.
 const carregando = <div aria-busy="true" className="min-h-dvh bg-grafite" />;
 const tela = (carregar: () => Promise<Record<string, React.ComponentType>>, nome: string) => async () => ({ Component: (await carregar())[nome]! });
 
@@ -32,9 +32,10 @@ export const roteador = createBrowserRouter([
       { path: 'ocorrencias/:id/registro', lazy: tela(() => import('./portal/Evento.tsx'), 'Evento') },
       { path: 'tratativas', lazy: tela(() => import('./portal/Incidentes.tsx'), 'Incidentes') },
       { path: 'tratativas/:id', lazy: tela(() => import('./portal/Incidente.tsx'), 'Incidente') },
-      { path: 'analise', lazy: tela(() => import('./portal/Indicadores.tsx'), 'Indicadores') },
+      { path: 'analise', lazy: tela(() => import('./portal/analise/Analise.tsx'), 'Analise') },
       { path: 'relatorios', lazy: tela(() => import('./portal/Relatorios.tsx'), 'Relatorios') },
       { path: 'ajustes', lazy: tela(() => import('./portal/Ajustes.tsx'), 'Ajustes') },
+      { path: 'ajustes/calculos', lazy: tela(() => import('./portal/ajustes/Calculos.tsx'), 'Calculos') },
       { path: 'ajustes/placa', lazy: tela(() => import('./portal/Placa.tsx'), 'Placa') },
       { path: 'ajustes/auditoria', lazy: tela(() => import('./portal/Auditoria.tsx'), 'Auditoria') },
       // Fase 5: as telas 3D ficam em pedaços próprios; three e R3F só carregam quando alguém abre o piso.

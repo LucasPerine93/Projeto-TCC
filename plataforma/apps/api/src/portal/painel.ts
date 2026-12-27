@@ -15,7 +15,7 @@ const CASOS_NA_TELA = 8;
 const TRATATIVAS_NA_TELA = 5;
 const DIAS_DA_MEDIA = 30;
 
-const razao = (a: number | null, b: number | null) => (a !== null && b ? a / b : null);
+export const razao = (a: number | null, b: number | null) => (a !== null && b ? a / b : null);
 /** Os dois lados precisam ter visto quase o mesmo tempo. Zero de um lado também não compara. */
 export const comparaveis = (a: number, b: number) => a > 0 && b > 0 && Math.min(a, b) / Math.max(a, b) >= MINIMO_OBSERVADO;
 

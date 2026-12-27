@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { ZoneId } from './comum.ts';
+import { intervaloDe } from './painel.ts';
+import type { ParcelaRisco } from './risco.ts';
+import { IDS_TURNO, type Turno } from './turnos.ts';
 
 // Histórico de dias úteis (D-93): base da Análise e do bloco "minutos em risco por dia útil" do caso.
 
@@ -21,4 +24,68 @@ export type AcaoEncerrada = {
 };
 export const FiltroHistoricoZona = z.object({ zona: ZoneId });
 /** `acoes` é nulo para quem não trata ocorrências. */
-export type HistoricoZona = { zona: { id: string; name: string }; dias: DiaMedido[]; acoes: AcaoEncerrada[] | null };
+export type HistoricoZona = { zona: { id: string; name: string }; dias: DiaMedido[]; acoes: AcaoEncerrada[] | null; montado: boolean };
+
+export const DIAS_ANALISE = { '7d': 7, '30d': 30, '90d': 90 } as const;
+export const PERIODOS_ANALISE = Object.keys(DIAS_ANALISE) as [PeriodoAnalise, ...PeriodoAnalise[]];
+export type PeriodoAnalise = keyof typeof DIAS_ANALISE;
+export const MEDIDAS_ANALISE = ['risco', 'ocorrencias'] as const;
+/** Tudo na tela segue esta medida: segundos em risco ou número de ocorrências. */
+export type MedidaAnalise = (typeof MEDIDAS_ANALISE)[number];
+export const FiltroAnalise = z.object({
+  periodo: z.enum(PERIODOS_ANALISE).default('30d'),
+  medir: z.enum(MEDIDAS_ANALISE).default('risco'),
+  turno: z.enum(IDS_TURNO as [Turno, ...Turno[]]).optional(),
+  zona: ZoneId.optional(),
+});
+export type FiltroAnalise = z.input<typeof FiltroAnalise>;
+export const intervaloDaAnalise = (periodo: PeriodoAnalise, agora: Date) => intervaloDe(DIAS_ANALISE[periodo], agora);
+
+/** Dias úteis olhados de cada lado de uma ação, e quantos deles precisam estar completos para comparar. */
+export const DIAS_ANTES_DEPOIS = 7;
+export const MINIMO_ANTES_DEPOIS = 3;
+export type LadoDaAcao = {
+  /** Primeiro e último dia útil da janela. Nulos quando ainda não passou nenhum. */
+  de: string | null; ate: string | null;
+  /** Dias úteis da janela que já passaram, e quantos deles a placa viu o bastante. */
+  dias: number; completos: number;
+  /** Média por dia útil completo. Nula sem nenhum. */
+  media: number | null;
+};
+export type MudancaDepoisDaAcao = AcaoEncerrada & {
+  antes: LadoDaAcao; depois: LadoDaAcao;
+  /** Nulo = dá para comparar. */
+  semComparacao: 'POUCOS_DIAS' | 'PLACA_PARADA' | null;
+};
+export type DiaAnalise = DiaMedido & {
+  util: boolean;
+  /** Parte do dia na zona em destaque. */
+  destaque: number | null;
+  /** Meta que valia no dia. Nula sem meta, com filtro de zona ou turno, e ao medir ocorrências. */
+  meta: number | null;
+};
+export type Analise = {
+  agora: string;
+  periodo: { tipo: PeriodoAnalise; de: string; ate: string; dias: number };
+  medir: MedidaAnalise;
+  simulado: boolean;
+  /** Os dados e o efeito das ações foram escritos à mão, para demonstração (D-83). */
+  montado: boolean;
+  /** Nulo = sem dado. As partes de cada gráfico somam este número. */
+  total: number | null;
+  /** Só dias úteis completos. */
+  media: { valor: number; dias: number } | null;
+  meta: { acima: number; de: number; atual: number | null } | null;
+  porZona: { id: string; nome: string; valor: number | null }[];
+  faixa: { hora: number; valor: number } | null;
+  semVerificacao: { valor: number | null; avisoAcimaDe: number; aviso: boolean; piorZona: { nome: string; parcela: number } | null };
+  /** Zona pintada mais forte no gráfico por dia: a do filtro, a da ação mais recente ou a de maior valor. */
+  destaque: { id: string; nome: string } | null;
+  /** Todos os dias do período. Fim de semana e feriado aparecem na tela só quando têm valor. */
+  dias: DiaAnalise[];
+  /** `semana`: 0 é domingo. Nulo = sem dado. */
+  semanaHora: { semana: number; hora: number; valor: number | null }[];
+  epi: { parcela: ParcelaRisco; valor: number }[] | null;
+  /** Nulo para quem não trata ocorrências. */
+  acoes: MudancaDepoisDaAcao[] | null;
+};

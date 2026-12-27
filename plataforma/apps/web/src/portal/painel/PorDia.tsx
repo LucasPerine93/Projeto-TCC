@@ -42,6 +42,8 @@ export function GraficoDias({ dias, rotulo, escrever, divisor = 1, marcas = [], 
   const indice = new Map(dias.map((d, i) => [d.dia, i]));
   // Uma data a cada tantos dias, com espaço para não encostar; a primeira e a última sempre aparecem.
   const pulo = Math.max(1, Math.ceil(46 / col));
+  // Com coluna larga, a data fica no meio da barra; com coluna fina, a primeira e a última encostam na borda para não cortar.
+  const larga = col >= 40;
   const comData = (i: number) => i === dias.length - 1 || (i % pulo === 0 && (dias.length - 1 - i) * col >= 46);
   return (
     <div ref={ref} className="min-w-0">
@@ -66,7 +68,7 @@ export function GraficoDias({ dias, rotulo, escrever, divisor = 1, marcas = [], 
               {d.valor === null ? <rect x={bx} y={topo} width={barra} height={base - topo} fill={`url(#${id}s)`} />
                 : <rect x={bx} y={y(d.valor)} width={barra} height={base - y(d.valor)} fill={cor} stroke={d.completo ? undefined : 'var(--color-barra)'} />}
               {d.valor !== null && d.completo && !!d.destaque && <rect x={bx} y={y(d.destaque)} width={barra} height={base - y(d.destaque)} fill="var(--color-barra)" />}
-              {comData(i) && <text x={i === 0 && !eixo ? 0 : i === dias.length - 1 ? largura : x(i) + col / 2} y={H - 5} textAnchor={i === 0 && !eixo ? 'start' : i === dias.length - 1 ? 'end' : 'middle'} fontSize="12" fill="var(--color-texto-secundario)">{diaCurto(d.dia)}</text>}
+              {comData(i) && <text x={larga ? x(i) + col / 2 : i === 0 && !eixo ? 0 : i === dias.length - 1 ? largura : x(i) + col / 2} y={H - 5} textAnchor={larga ? 'middle' : i === 0 && !eixo ? 'start' : i === dias.length - 1 ? 'end' : 'middle'} fontSize="12" fill="var(--color-texto-secundario)">{diaCurto(d.dia)}</text>}
             </g>
           );
         })}
@@ -81,8 +83,8 @@ export function GraficoDias({ dias, rotulo, escrever, divisor = 1, marcas = [], 
           return i === undefined || f === undefined ? null : (
             <g key={m.de}>
               <title>{`${m.nome}: ${escrever(m.valor)}`}</title>
-              <line x1={x(i)} x2={x(f) + col} y1={y(m.valor)} y2={y(m.valor)} stroke="var(--color-superficie)" strokeWidth="5.5" />
-              <line x1={x(i)} x2={x(f) + col} y1={y(m.valor)} y2={y(m.valor)} stroke="var(--color-texto)" strokeWidth="2.5" />
+              <line x1={x(i)} x2={x(f) + col} y1={y(m.valor)} y2={y(m.valor)} stroke="var(--color-superficie)" strokeWidth="4.5" />
+              <line x1={x(i)} x2={x(f) + col} y1={y(m.valor)} y2={y(m.valor)} stroke="var(--color-texto)" strokeWidth="2" />
             </g>
           );
         })}

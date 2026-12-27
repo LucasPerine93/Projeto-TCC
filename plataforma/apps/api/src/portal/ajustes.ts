@@ -23,6 +23,14 @@ export async function valorAjuste(banco: Cliente, key: ChaveAjuste, dia?: string
   });
   return ultima?.value ?? AJUSTES[key].padrao;
 }
+/** O mesmo que `valorAjuste` para vários dias, com uma leitura só. */
+export async function valorPorDia(banco: Cliente, key: ChaveAjuste, dias: readonly string[]): Promise<(number | null)[]> {
+  const mudancas = await banco.settingChange.findMany({ where: { key }, orderBy: { id: 'asc' }, select: { value: true, createdAt: true } });
+  return dias.map((dia) => {
+    const fim = inicioDoDia(somarDias(dia, 1));
+    return mudancas.findLast((m) => m.createdAt.getTime() < fim)?.value ?? AJUSTES[key].padrao;
+  });
+}
 /** Os ajustes que sempre têm valor. */
 export const valorFixo = async (banco: Cliente, key: Exclude<ChaveAjuste, 'metaRiscoMin'>) => (await valorAjuste(banco, key))!;
 

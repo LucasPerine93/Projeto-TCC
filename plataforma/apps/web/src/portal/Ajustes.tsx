@@ -5,7 +5,8 @@ import { Link, useNavigate } from 'react-router';
 import { mensagemErro } from '@/api/cliente.ts';
 import { usePreferencias, useSair, useSalvarPreferencias, useSessao } from '@/api/consultas.ts';
 import { Button } from '@/ui/button.tsx';
-import { Aviso, CabecalhoPagina, LinhasCarregando } from '@/ui/marcas.tsx';
+import { Aviso, LinhasCarregando } from '@/ui/marcas.tsx';
+import { CabecalhoAjustes, CamposGerais, useRascunho } from './ajustes/Gerais.tsx';
 import { Bloco } from './painel/base.tsx';
 import { ehAdmin, podeTratar } from './permissoes.ts';
 
@@ -63,12 +64,14 @@ function MeuPainel() {
   );
 }
 
-/** Ajustes: por enquanto, o painel de cada pessoa, os cadastros e a conta. Metas, avisos e agrupamento entram na F4. */
+/** Ajustes gerais, que valem para todos, e o que é só de cada pessoa. */
 export function Ajustes() {
   const { data: usuario } = useSessao();
+  const rascunho = useRascunho();
   const sair = useSair();
   const navegar = useNavigate();
   const telas: [string, string, ReactNode][] = [
+    ['/app/ajustes/calculos', 'Como calculamos', 'o que cada número conta e o que fica de fora'],
     ['/app/ajustes/placa', 'Placa e câmera', 'contato, temperatura, modelo e registros esperando a rede'],
     ...(podeTratar(usuario) ? [['/app/ajustes/zonas', 'Zonas', 'desenho no piso, EPI exigido e zona de risco'] as [string, string, ReactNode]] : []),
     ...(ehAdmin(usuario) ? [
@@ -78,9 +81,10 @@ export function Ajustes() {
   ];
   return (
     <>
-      <CabecalhoPagina titulo="Ajustes" />
+      <CabecalhoAjustes r={rascunho} />
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex min-w-0 flex-[8_1_600px] flex-col gap-3 max-[899px]:flex-[1_1_100%]">
+          <CamposGerais r={rascunho} />
           <Bloco id="aj-telas" titulo="Sistema">
             <ul>
               {telas.map(([para, nome, oque]) => (

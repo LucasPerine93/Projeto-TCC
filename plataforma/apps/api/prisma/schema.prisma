@@ -70,6 +70,8 @@ model Site {
   name        String   @unique
   description String?
   timezone    String   @default("America/Sao_Paulo")
+  /// Cenário montado à mão para demonstração (D-83). A Análise avisa sempre que é verdadeiro.
+  staged      Boolean  @default(false)
   areas       Area[]
   zones       Zone[]
   devices     Device[]
