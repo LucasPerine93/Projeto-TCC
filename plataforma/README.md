@@ -28,7 +28,7 @@ Os testes da API precisam do Docker no ar e usam um banco separado. A comparaç�
 
 Para o `e2e` acabar antes, rode os arquivos em grupos, cada um com portas e banco próprios: `E2E_GRUPO=1 npx playwright test portal` junto com `E2E_GRUPO=2 npx playwright test interesse`, em `apps/web`. Depois rode `tres-d` e `site`, um de cada vez: os dois desenham 3D por software e, juntos, disputam a CPU até estourar o tempo.
 
-O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-4/`, `fase-5/`, `fase-6/` (site, com e sem 3D) e `faseE/` (formulário de interesse e painel Interessados). As portas de desenvolvimento ficam livres.
+O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-f/` (portal), `fase-5/`, `fase-6/` (site, com e sem 3D) e `faseE/` (formulário de interesse e painel Interessados). As portas de desenvolvimento ficam livres.
 
 ## Estado
 
@@ -63,20 +63,23 @@ Em `http://localhost:5173/app`. Entre com um dos usuários de `.env.example`.
 
 | Tela | Rota | Operador | Técnico SST | Admin |
 |---|---|---|---|---|
-| Visão geral | `/app` | sim | sim | sim |
-| Gêmeo ao vivo e mapa de calor | `/app/gemeo`, `/app/gemeo/calor` | sim | sim | sim |
-| Replay (até 30 min) | `/app/gemeo/replay` | não | sim | sim |
-| Zonas | `/app/zonas` | não | sim | sim |
-| Linha do tempo e evento | `/app/eventos`, `/app/eventos/:id` | sim, sem evidência | sim | sim |
-| Incidentes e ações corretivas | `/app/incidentes` | não | sim | sim |
-| Indicadores | `/app/indicadores` | sim | sim | sim |
+| Painel | `/app` | sim, sem tratativas | sim | sim |
+| Piso 3D ao vivo e mapa de calor | `/app/piso`, `/app/piso/calor` | sim | sim | sim |
+| Replay (até 30 min) | `/app/piso/replay` | não | sim | sim |
+| Ajustes: meu painel, placa e câmera, conta | `/app/ajustes`, `/app/ajustes/placa` | sim | sim | sim |
+| Zonas | `/app/ajustes/zonas` | não | sim | sim |
+| Ocorrências e detalhe | `/app/ocorrencias`, `/app/ocorrencias/:id` | sim, sem evidência | sim | sim |
+| Tratativas e ações corretivas | `/app/tratativas` | não | sim | sim |
+| Análise | `/app/analise` | sim | sim | sim |
 | Relatórios PDF e CSV | `/app/relatorios` | não | sim | sim |
-| Auditoria | `/app/auditoria` | não | não | sim |
-| Interessados (contatos do site) | `/app/interessados` | não | não | sim |
+| Auditoria | `/app/ajustes/auditoria` | não | não | sim |
+| Interessados (contatos do site) | `/app/ajustes/interessados` | não | não | sim |
 
 A permissão é decidida na API; o menu só esconde o que a API recusaria. A evidência (hash e metadados, nunca imagem) é consultada sob demanda, e toda consulta ou tentativa negada vai para a auditoria. A tela atualiza ao vivo por SSE (`/api/v1/portal/tempo-real`).
 
-Na linha do tempo, marque eventos e use **Abrir incidente**. No incidente, registre ações corretivas; ele só encerra quando nenhuma ação está pendente. Um evento pode ser marcado como **detecção incorreta**, com motivo, sem ser apagado.
+Os endereços antigos (`/app/eventos`, `/app/gemeo` e os outros) redirecionam. O portal abre no tema claro; a escolha do tema e dos blocos do Painel fica gravada na conta de cada pessoa.
+
+Em Ocorrências, marque eventos e use **Abrir incidente**. No incidente, registre ações corretivas; ele só encerra quando nenhuma ação está pendente. Um evento pode ser marcado como **detecção incorreta**, com motivo, sem ser apagado.
 
 Em **Interessados**, o admin vê os contatos enviados pelo site, abre a mensagem, marca como respondido (ou volta para novo) e apaga de vez, com confirmação. Abrir, alterar e apagar vão para a auditoria só com o id do contato. Cada contato é apagado sozinho 12 meses depois de recebido.
 
@@ -182,7 +185,7 @@ Para receber a placa real pela rede local, defina `API_HOST=0.0.0.0` no `.env`. 
 
 ## API do portal
 
-Sessão em cookie `sst_sessao` (httpOnly, SameSite=Strict, 12 h). Rotas em `/api/v1/auth` (`login`, `logout`, `me`) e `/api/v1/portal` (`visao-geral`, `dispositivos`, `planta`, `eventos`, `incidentes`, `acoes`, `usuarios`, `indicadores`, `tempo-em-risco`, `relatorios/eventos.csv`, `relatorios/periodo.pdf`, `auditoria`, `tempo-real`, `gemeo`, `calor`, `replay`, `zonas`, `interessados`). O formulário do site usa `POST /api/v1/interesse`, sem sessão. `tempo-real` também envia as mensagens `rastro` e `zona`. Erros: `401 UNAUTHENTICATED` ou `INVALID_CREDENTIALS`, `403 FORBIDDEN` ou `ORIGIN_REJECTED`, `409 EVENT_ALREADY_LINKED`, `ACTIONS_PENDING`, `INCIDENT_CLOSED` ou `ZONE_VERSION_CONFLICT`, `422 EVENT_UNKNOWN`, `USER_UNKNOWN` ou `ZONE_OUT_OF_FLOOR`, `400 PERIOD_INVALID`, `429 RATE_LIMITED`.
+Sessão em cookie `sst_sessao` (httpOnly, SameSite=Strict, 12 h). Rotas em `/api/v1/auth` (`login`, `logout`, `me`) e `/api/v1/portal` (`painel`, `dispositivos`, `planta`, `eventos`, `incidentes`, `acoes`, `usuarios`, `indicadores`, `tempo-em-risco`, `relatorios/eventos.csv`, `relatorios/periodo.pdf`, `auditoria`, `tempo-real`, `gemeo`, `calor`, `replay`, `zonas`, `interessados`). O formulário do site usa `POST /api/v1/interesse`, sem sessão. `tempo-real` também envia as mensagens `rastro` e `zona`. Erros: `401 UNAUTHENTICATED` ou `INVALID_CREDENTIALS`, `403 FORBIDDEN` ou `ORIGIN_REJECTED`, `409 EVENT_ALREADY_LINKED`, `ACTIONS_PENDING`, `INCIDENT_CLOSED` ou `ZONE_VERSION_CONFLICT`, `422 EVENT_UNKNOWN`, `USER_UNKNOWN` ou `ZONE_OUT_OF_FLOOR`, `400 PERIOD_INVALID`, `429 RATE_LIMITED`.
 
 ## Documentos
 

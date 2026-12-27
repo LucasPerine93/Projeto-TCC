@@ -45,13 +45,12 @@ typography:
     lineHeight: 1.5
   page-title-portal:
     fontFamily: "Hanken Grotesk, system-ui, sans-serif"
-    fontSize: "1.75rem"
+    fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: "-0.025em"
   title-portal:
     fontFamily: "Hanken Grotesk, system-ui, sans-serif"
-    fontSize: "0.9375rem"
+    fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: 1.4
   caption-portal:
@@ -146,6 +145,27 @@ O site persuade pela explicação. Uma única cena 3D acompanha a leitura e cada
 
 **Regra da origem.** Dado do simulador leva o selo "dados simulados" na mesma tela. Resultado não medido aparece como "aguardando ensaios".
 
+## Portal: dois temas (D-85)
+
+O claro é o padrão; o escuro é escolha da pessoa. São os mesmos nomes de token com outro valor, ligados por `data-tema` no `<html>`. O frontmatter acima vale para o site.
+
+| Token | Claro | Escuro |
+|---|---|---|
+| `grafite` (fundo) | #F1F3F3 | #0E1011 |
+| `superficie`, `campo` | #FFFFFF | #16191B |
+| `elevada` | #E6EAEA | #22272A |
+| `linha` | #D3D8D9 | #2F3538 |
+| `borda-controle` | #7B8487 | #6B7377 |
+| `texto` | #16191B | #ECEAE4 |
+| `texto-secundario` | #555D60 | #A6ACAE |
+| `risco` / `risco-texto` | #C0372E / #B02E26 | #D9473F / #EE7A72 |
+| `parcial` / `parcial-texto` | #D08A00 / #805300 | #E5A019 / #F0B53C |
+| `conforme` | #2C7D4F | #3FA66B |
+| `barra` / `fraca` (gráfico) | #5E686C / #C3CACC | #A6ACAE / #3F474A |
+
+- **Sempre escuros:** cabeçalho, barra de baixo do celular, cena 3D e quadro reconstituído. Um trecho escuro dentro da página repete `data-tema="escuro"`.
+- **Vermelho** é risco e piora; **âmbar**, EPI faltando e verificação baixa; **verde**, EPI visto e melhora. O resto é cinza. A forma repete a cor: losango para zona de risco, círculo para EPI, seta para variação, listra para hora sem dado.
+
 ## Typography
 
 Fontes locais, licença OFL, sem CDN: **Hanken Grotesk** (títulos, texto e interface; é a fonte da marca) e **IBM Plex Mono** (coordenadas, instantes, IDs). A Newsreader saiu em 23/12.
@@ -156,7 +176,7 @@ Fontes locais, licença OFL, sem CDN: **Hanken Grotesk** (títulos, texto e inte
 - **Fórmulas:** variáveis (λ, H, X, Z) em Hanken itálica; números da matriz em mono.
 
 - **Display:** uma vez por página, no máximo 12 palavras.
-- **Headline:** abre seção no site. No portal, só no título da página, em 1,75rem, peso 600.
+- **Headline:** abre seção no site. No portal, só no título da página, em 1,25rem, peso 600; o Painel não mostra título.
 - **Title / Body / Body-portal:** medida de texto de 60 a 70 caracteres.
 - **Label:** só para dado técnico. Nunca como sobretítulo decorativo.
 - **Portal, escala densa:** `page-title-portal` no título da página (e no título de painéis laterais), `title-portal` no título de painel, `caption-portal` em cabeçalho de tabela, rótulo de filtro e texto de apoio. Valores, contagens e porcentagens usam Hanken com `tabular-nums`; a mono fica para instantes, coordenadas, IDs e fórmulas.
@@ -166,7 +186,7 @@ Fontes locais, licença OFL, sem CDN: **Hanken Grotesk** (títulos, texto e inte
 ## Marca
 
 - Nome **Confere**, sem ® nem ™. Frase da marca: "Capacete? Confere. Colete? Confere."
-- **Logo:** só os arquivos oficiais de `C:\dev\marca-confere`, copiados sem mudança. Cabeçalhos do site, do login e do portal usam o horizontal para fundo escuro (`public/marca/confere-horizontal-cor-fundo-escuro.svg`) a 22 px de altura, pelo componente `Marca`. O favicon é o `confere-icone-app.svg`.
+- **Logo:** só os arquivos oficiais de `C:\dev\marca-confere`, copiados sem mudança. Os cabeçalhos usam o horizontal para fundo escuro (`public/marca/confere-horizontal-cor-fundo-escuro.svg`), com 22 px de altura no site e no login e 27 px no portal, pelo componente `Marca`. O login no tema claro usa o arquivo para fundo claro. O favicon é o `confere-icone-app.svg`.
 - Nunca redesenhar, recolorir, trocar o nome em curvas por texto vivo ou mudar a cabeça e o visto de forma, cor ou posição.
 - O trabalhador de corpo inteiro não aparece no site, no portal, em documentos nem em ícones.
 - "Do pixel ao piso" continua como tema da narrativa do site; "Confere" é o nome do produto.
@@ -174,7 +194,8 @@ Fontes locais, licença OFL, sem CDN: **Hanken Grotesk** (títulos, texto e inte
 ## Layout
 
 - **Site:** 12 colunas, largura máxima de 1440 px, margem de 24 px (celular) a 64 px. Texto em 5 colunas, cena no restante. Entre seções, `secao`; no celular, 96 px.
-- **Portal:** navegação lateral de 220 px, conteúdo fluido, múltiplos de 4 px, linhas de tabela de 36 px. Abaixo de 900 px a navegação vira menu; as tabelas viram listas.
+- **Portal:** menu no topo, conteúdo na largura toda com 20 px de margem, 12 px entre blocos. Bloco (`Bloco`) com linha de 1 px, sem canto e sem sombra; o título é um nome, em 14 px, peso 600. Números do período em 25 px (22 px no celular). Abaixo de 900 px, barra embaixo com três telas e "Mais"; alvos de 44 px; a tabela de casos vira lista.
+- **Gráficos do Painel:** SVG desenhado na largura real, para a letra não encolher. Cada um tem descrição para leitor de tela e "Ver em tabela".
 - **Gêmeo:** a cena ocupa a área toda, com painel de 320 px à direita e barra de estado embaixo.
 - Alinhamento à esquerda. Sem grade de cartões iguais como solução padrão: preferir tabela, lista ou medida.
 
@@ -195,7 +216,7 @@ Sem sombra e sem desfoque. A profundidade vem do tom (grafite, superfície, elev
 
 ## Shapes
 
-Cantos retos ou quase (2 px em controles, 4 px em painéis). Nada em pílula, exceto o indicador "LIVE". Ícones de traço com 1,5 px, em uma família só.
+Cantos retos nos blocos do portal, 2 px em controles. Nada em pílula. Ícones de traço com 1,5 px, em uma família só.
 
 ## Motion
 
