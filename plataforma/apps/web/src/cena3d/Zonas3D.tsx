@@ -19,13 +19,16 @@ export function cantoDaZona(poligono: readonly { x: number; z: number }[]) {
 type ZonaDesenho = Pick<ZonaPlanta, 'id' | 'name' | 'severity' | 'polygonXZ'>;
 type PropsZona = { zona: ZonaDesenho; cor?: string; destaque?: boolean; opacidade?: number };
 
-/** Rótulo no canto de menor x e z, no topo do volume: não cobre o que acontece dentro da zona. */
-export const rotulosZonas = (zonas: readonly ZonaDesenho[]): Rotulo[] =>
+/**
+ * Rótulo no canto de menor x e z, no topo do volume: não cobre o que acontece dentro da zona.
+ * O código só aparece na tela Zonas; no celular, fica no lugar do nome, que está na lista embaixo.
+ */
+export const rotulosZonas = (zonas: readonly ZonaDesenho[], comCodigo = false): Rotulo[] =>
   zonas.map((z) => {
     const c = cantoDaZona(z.polygonXZ);
     return {
       id: `zona-${z.id}`, x: c.x + 0.08, y: ALTURA_ZONA[z.severity], z: c.z + 0.08,
-      conteudo: <span className="block rounded-sm bg-grafite/80 px-1.5 py-0.5 text-xs leading-tight text-texto"><span className="font-mono text-texto-secundario">{z.id}</span> {z.name}</span>,
+      conteudo: <span className="block rounded-sm bg-grafite/80 px-1.5 py-0.5 text-xs leading-tight text-texto">{comCodigo && <span className="text-texto-secundario">{z.id}<span className="max-[899px]:hidden"> </span></span>}<span className={comCodigo ? 'max-[899px]:hidden' : 'max-[899px]:block max-[899px]:max-w-[76px] max-[899px]:whitespace-normal'}>{z.name}</span></span>,
     };
   });
 

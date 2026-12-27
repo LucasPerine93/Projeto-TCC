@@ -131,7 +131,7 @@ export function posicaoRoteiro(p: number): PontoXZ {
 
 // ---------- Seção 6: queda de rede e Outbox ----------
 
-export const ETAPAS_REDE = ['Em linha', 'Rede caiu', 'Na Outbox', 'Rede voltou', 'Reenvio', 'Sincronizado'] as const;
+export const ETAPAS_REDE = ['Em linha', 'Rede caiu', 'Esperando a rede', 'Rede voltou', 'Reenvio', 'Sincronizado'] as const;
 export const N_FILA = 5;
 
 export function etapaRede(p: number) {

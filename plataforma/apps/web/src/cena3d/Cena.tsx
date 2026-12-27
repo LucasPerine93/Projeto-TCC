@@ -17,7 +17,7 @@ function grade(L: number, C: number, passo: number) {
   return g;
 }
 
-const ROTULO_EIXO = 'font-mono text-xs tabular-nums text-texto-secundario';
+const ROTULO_EIXO = 'num text-xs tabular-nums text-texto-secundario';
 
 /** Rótulo em DOM ancorado num ponto da cena (metros). A posição na tela é recalculada a cada quadro. */
 export type Rotulo = { id: string; x: number; y: number; z: number; conteudo: ReactNode; centro?: boolean };
@@ -26,7 +26,7 @@ function rotulosDoPiso({ widthM: L, lengthM: C }: Piso): Rotulo[] {
   const r: Rotulo[] = [];
   for (let i = 0; i <= Math.floor(L); i++) r.push({ id: `x${i}`, x: i, y: 0, z: -0.3, centro: true, conteudo: <span className={ROTULO_EIXO}>{i}</span> });
   for (let k = 0; k <= Math.floor(C); k++) r.push({ id: `z${k}`, x: -0.3, y: 0, z: k, centro: true, conteudo: <span className={ROTULO_EIXO}>{k}</span> });
-  r.push({ id: 'ex', x: L + 0.45, y: 0, z: -0.3, centro: true, conteudo: <span className={ROTULO_EIXO}>x (m)</span> });
+  r.push({ id: 'ex', x: L + 0.85, y: 0, z: -0.3, centro: true, conteudo: <span className={ROTULO_EIXO}>x (m)</span> });
   r.push({ id: 'ez', x: -0.3, y: 0, z: C + 0.45, centro: true, conteudo: <span className={ROTULO_EIXO}>z (m)</span> });
   return r;
 }
@@ -37,6 +37,8 @@ type Ancoras = Map<string, { p: Vector3; el: HTMLElement | null; centro: boolean
 function ProjetorRotulos({ ancoras }: { ancoras: Ancoras }) {
   const v = useMemo(() => new Vector3(), []);
   useFrame(({ camera, size }) => {
+    // Sob demanda pode haver um quadro só: sem isto, os rótulos sairiam com a câmera do quadro anterior.
+    camera.updateMatrixWorld();
     for (const a of ancoras.values()) {
       if (!a.el) continue;
       v.copy(a.p).project(camera);

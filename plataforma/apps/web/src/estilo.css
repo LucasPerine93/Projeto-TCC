@@ -220,32 +220,32 @@
   }
 }
 
-/* Tabela do portal: linhas de 36 px e 1 px; abaixo de 900 px vira lista (DESIGN.md, Layout). */
+/* Mesma medida da .grade; abaixo de 900 px, cada linha vira um item de lista, com o nome da coluna ao lado do valor. */
 @layer components {
   .tabela {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
   }
   .tabela th {
-    height: 36px;
-    padding: 0 12px;
+    padding: 7px 10px;
     text-align: left;
-    font-weight: 500;
-    font-size: 0.8125rem;
+    font-weight: 400;
+    font-size: 13px;
     color: var(--color-texto-secundario);
-    border-bottom: 1px solid var(--color-linha);
     white-space: nowrap;
   }
   .tabela td {
     height: 36px;
-    padding: 6px 12px;
-    border-bottom: 1px solid var(--color-linha);
+    padding: 6px 10px;
+    border-top: 1px solid var(--color-linha);
     vertical-align: middle;
   }
-  .tabela tbody tr:last-child td {
-    border-bottom: 0;
+  .tabela :is(td, th):first-child {
+    padding-left: 14px;
+  }
+  .tabela :is(td, th):last-child {
+    padding-right: 14px;
   }
   .tabela tbody tr[data-clicavel] {
     cursor: pointer;
@@ -269,13 +269,14 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 2px;
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--color-linha);
+      padding: 10px 14px;
+      border-top: 1px solid var(--color-linha);
     }
-    .tabela tbody tr:last-child {
-      border-bottom: 0;
+    .tabela tbody tr:first-child {
+      border-top: 0;
     }
-    .tabela td {
+    .tabela td,
+    .tabela td:is(:first-child, :last-child) {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -291,13 +292,14 @@
       font-family: var(--font-sans);
       font-weight: 400;
       color: var(--color-texto-secundario);
-      font-size: 0.8125rem;
+      font-size: 13px;
       text-align: left;
     }
     .tabela td.principal {
       justify-content: flex-start;
       text-align: left;
-      font-weight: 500;
+      font-size: 15px;
+      font-weight: 600;
     }
     /* Texto longo (ex.: começo da mensagem): rótulo em cima, texto alinhado à esquerda embaixo. */
     .tabela td.empilhada {

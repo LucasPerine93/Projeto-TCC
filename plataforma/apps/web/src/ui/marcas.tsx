@@ -1,5 +1,5 @@
 import {
-  ROTULO_EPI, ROTULO_SEVERIDADE, ROTULO_STATUS_INCIDENTE, ROTULO_TIPO, type EpiAssessment, type EventType, type Severidade, type StatusIncidente,
+  ROTULO_EPI, ROTULO_SEVERIDADE, ROTULO_STATUS_INCIDENTE, rotuloDoTipo, type EpiAssessment, type EventType, type Severidade, type StatusIncidente,
 } from '@sst/contracts';
 import { cn } from 'cn';
 import { Circle, CircleCheck, CircleDashed, CircleDot, Clock, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react';
@@ -13,19 +13,15 @@ const VISUAL_EPI: Record<EpiAssessment, Visual> = {
   NOT_DETECTED: { Icone: TriangleAlert, cor: 'text-parcial' },
   UNKNOWN: { Icone: CircleDashed, cor: 'text-desconhecido' },
 };
-const CURTO_EPI: Record<EpiAssessment, string> = { PRESENT: 'Presente', NOT_DETECTED: 'Não detectado', UNKNOWN: 'Não verificado' };
-
-/** `comNome` mostra o EPI na tela ("Capacete: não detectado"), para listas sem cabeçalho de coluna. */
-export function EstadoEpi({ estado, epi, curto = false, comNome = false, className }: { estado: EpiAssessment; epi?: string; curto?: boolean; comNome?: boolean; className?: string }) {
+/** `comNome` mostra o EPI na tela ("capacete: sem"), para listas sem cabeçalho de coluna. */
+export function EstadoEpi({ estado, epi, comNome = false, className }: { estado: EpiAssessment; epi?: string; comNome?: boolean; className?: string }) {
   const { Icone, cor } = VISUAL_EPI[estado];
-  const palavra = curto ? CURTO_EPI[estado] : ROTULO_EPI[estado];
-  const visivel = comNome && !!epi;
   return (
-    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap', className)} title={curto ? ROTULO_EPI[estado] : undefined}>
+    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap', className)}>
       <Icone aria-hidden className={cn('size-4', cor)} strokeWidth={1.5} />
       <span>
-        {epi && <span className={visivel ? 'text-texto-secundario' : 'sr-only'}>{epi}: </span>}
-        {visivel ? palavra.charAt(0).toLowerCase() + palavra.slice(1) : palavra}
+        {epi && <span className={comNome ? 'text-texto-secundario' : 'sr-only'}>{epi}: </span>}
+        {ROTULO_EPI[estado].toLowerCase()}
       </span>
     </span>
   );
@@ -38,12 +34,13 @@ const VISUAL_TIPO: Record<EventType, Visual> = {
   EVENT_RESOLVED: { Icone: CircleCheck, cor: 'text-conforme' },
 };
 
-export function TipoEvento({ tipo, className }: { tipo: EventType; className?: string }) {
+/** Com `ppe`, "EPI faltando" diz qual: use onde não há coluna de capacete e colete ao lado. */
+export function TipoEvento({ tipo, ppe, className }: { tipo: EventType; ppe?: { helmet: EpiAssessment; vest: EpiAssessment }; className?: string }) {
   const { Icone, cor } = VISUAL_TIPO[tipo];
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
       <Icone aria-hidden className={cn('size-4 shrink-0', cor)} strokeWidth={1.5} />
-      <span className="whitespace-nowrap">{ROTULO_TIPO[tipo]}</span>
+      <span>{rotuloDoTipo(tipo, ppe)}</span>
     </span>
   );
 }
@@ -76,8 +73,8 @@ export function StatusIncidenteMarca({ status }: { status: StatusIncidente }) {
 
 export function Atrasado() {
   return (
-    <span className="inline-flex items-center gap-1 font-semibold whitespace-nowrap">
-      <Clock aria-hidden className="size-3.5" strokeWidth={2} /> Atrasado
+    <span className="inline-flex items-center gap-1 font-semibold whitespace-nowrap text-risco-texto">
+      <Clock aria-hidden className="size-3.5" strokeWidth={2} /> venceu
     </span>
   );
 }
@@ -86,7 +83,7 @@ export function Atrasado() {
 export function SeloOrigem({ className }: { className?: string }) {
   return (
     <span
-      className={cn('inline-flex h-6 items-center rounded-sm border border-borda-controle px-2 font-mono text-xs text-texto', className)}
+      className={cn('inline-flex h-6 items-center border border-borda-controle px-2 text-[13px] text-texto', className)}
       title="Dados gerados pelo simulador edge-sim, não por uma placa em campo."
     >
       dados simulados
@@ -94,11 +91,11 @@ export function SeloOrigem({ className }: { className?: string }) {
   );
 }
 
-/** Instante: hora local em monoespaçada; o UTC exato fica no title e no atributo datetime. */
+/** Instante: hora local; o UTC exato fica no title e no atributo datetime. */
 export function Instante({ iso, comData = false, className }: { iso: string; comData?: boolean; className?: string }) {
   const hoje = new Date(iso).toDateString() === new Date().toDateString();
   return (
-    <time dateTime={iso} title={utc(iso)} className={cn('dado text-texto whitespace-nowrap', className)}>
+    <time dateTime={iso} title={utc(iso)} className={cn('num whitespace-nowrap', className)}>
       {comData || !hoje ? dataHora(iso) : hora(iso)}
     </time>
   );
@@ -106,15 +103,15 @@ export function Instante({ iso, comData = false, className }: { iso: string; com
 
 export function Coordenada({ x, z, className }: { x: number; z: number; className?: string }) {
   return (
-    <span className={cn('dado whitespace-nowrap text-texto', className)}>
-      <span className="text-texto-secundario">x</span> {metros(x)} <span className="text-texto-secundario">z</span> {metros(z)}
+    <span className={cn('num whitespace-nowrap', className)}>
+      <span className="text-texto-secundario">x</span> {metros(x)}, <span className="text-texto-secundario">z</span> {metros(z)}
     </span>
   );
 }
 
 export function CabecalhoPagina({ titulo, children, descricao }: { titulo: string; children?: ReactNode; descricao?: ReactNode }) {
   return (
-    <header className="mb-3 flex min-h-[34px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
+    <header className="flex min-h-[34px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">
         <h1 className="text-xl leading-tight font-semibold text-balance">{titulo}</h1>
         {descricao && <p className="mt-1 max-w-[70ch] text-sm text-texto-secundario">{descricao}</p>}
@@ -126,12 +123,10 @@ export function CabecalhoPagina({ titulo, children, descricao }: { titulo: strin
 
 export function Painel({ titulo, acoes, children, className, id }: { titulo?: ReactNode; acoes?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section aria-labelledby={titulo && id ? `${id}-t` : undefined} className={cn('border border-linha bg-superficie', className)}>
+    <section aria-labelledby={titulo && id ? `${id}-t` : undefined} className={cn('min-w-0 border border-linha bg-superficie', className)}>
       {titulo && (
-        <div className="flex min-h-11 items-center justify-between gap-4 border-b border-linha px-4">
-          <h2 id={id && `${id}-t`} className="text-sm font-semibold">
-            {titulo}
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-linha px-3.5 py-2.5">
+          <h2 id={id && `${id}-t`} className="text-[15px] font-semibold min-[900px]:text-sm">{titulo}</h2>
           {acoes}
         </div>
       )}
@@ -140,11 +135,37 @@ export function Painel({ titulo, acoes, children, className, id }: { titulo?: Re
   );
 }
 
+/** Nada a mostrar, dito em uma linha. Nunca use no lugar de um erro. */
 export function Vazio({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (
-    <div className="px-4 py-10 text-center">
-      <p className="font-semibold">{titulo}</p>
-      {children && <div className="mx-auto mt-1 max-w-[52ch] text-sm text-texto-secundario">{children}</div>}
+    <div className="px-3.5 py-3 text-texto-secundario">
+      <p>{titulo}</p>
+      {children && <div className="mt-1 max-w-[70ch]">{children}</div>}
+    </div>
+  );
+}
+
+/** Erro com saída: diz o que houve e deixa tentar de novo sem recarregar a página. */
+export function Falha({ mensagem, tentar, solto = false }: { mensagem: string; tentar?: () => void; /** Fora de um bloco, traz a própria moldura. */ solto?: boolean }) {
+  return (
+    <p role="alert" className={cn('flex flex-wrap items-center gap-x-3 px-3.5 py-3 text-risco-texto', solto && 'border border-linha bg-superficie')}>
+      {mensagem}
+      {tentar && <button type="button" onClick={tentar} className="cursor-pointer underline max-[899px]:min-h-11">Tentar de novo</button>}
+    </p>
+  );
+}
+
+/** Tela que o perfil não abre. A API recusa do mesmo jeito; aqui só se explica. */
+export function SemPermissao({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <CabecalhoPagina titulo={titulo} />
+      <Painel>
+        <div className="px-3.5 py-3">
+          <p className="font-semibold">Sem permissão</p>
+          <p className="mt-1 text-texto-secundario">{children}</p>
+        </div>
+      </Painel>
     </div>
   );
 }
@@ -154,7 +175,7 @@ export function LinhasCarregando({ linhas = 6 }: { linhas?: number }) {
     <div aria-busy="true" className="divide-y divide-linha">
       <span className="sr-only">Carregando</span>
       {Array.from({ length: linhas }, (_, i) => (
-        <div key={i} className="flex h-9 items-center gap-6 px-4">
+        <div key={i} className="flex h-9 items-center gap-6 px-3.5">
           <span className="h-2.5 w-20 rounded-sm bg-elevada" />
           <span className="h-2.5 w-40 rounded-sm bg-elevada" />
           <span className="h-2.5 w-24 rounded-sm bg-elevada" />

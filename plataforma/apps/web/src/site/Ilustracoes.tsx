@@ -1,4 +1,5 @@
 import type { PontoXZ } from '@sst/contracts';
+import { nomeEmLinhas } from '@/lib/formato.ts';
 import { CANTOS, CAMERA, EPI_LIVRES, N_FILA, PISO, PIXELS_CALIBRACAO, TORRE, ZONAS, posicaoLivre, projetar } from './cenario.ts';
 
 /**
@@ -44,7 +45,7 @@ export function IlustracaoPiso({ zonas = false, className }: { zonas?: boolean; 
   const oy = 24;
   const roteiro = { x: 4.7, z: 5.3 };
   const descricao = zonas
-    ? 'Piso de 6 por 8 metros visto de cima, com três zonas. Uma pessoa sem capacete está dentro da zona de risco Z03, que aparece em vermelho, e a torre simulada acende o vermelho.'
+    ? 'Piso de 6 por 8 metros visto de cima, com três zonas. Uma pessoa sem capacete está dentro da zona de risco, que aparece em vermelho, e a torre simulada acende o vermelho.'
     : 'Piso de 6 por 8 metros visto de cima, com grade de 1 metro e quatro pessoas representadas por círculos, duas delas com a posição em metros ao lado.';
   return (
     <svg viewBox="0 0 400 420" role="img" aria-label={descricao} className={className}>
@@ -60,11 +61,16 @@ export function IlustracaoPiso({ zonas = false, className }: { zonas?: boolean; 
           />
         ))}
       {zonas &&
-        ZONAS.map((z) => (
-          <text key={`t${z.id}`} x={ox + Math.min(...z.poligono.map((v) => v.x)) * s + 6} y={oy + Math.min(...z.poligono.map((v) => v.z)) * s + 16} fill={C.texto} fontSize="12" style={mono}>
-            {z.id}
-          </text>
-        ))}
+        ZONAS.map((z) => {
+          // Nome em duas linhas: a zona mais estreita tem 2,5 m. Na de risco, a borda de cima é inclinada e o texto entra mais.
+          const [dx, dy] = z.risco ? [30, 30] : [6, 16];
+          const x = ox + Math.min(...z.poligono.map((v) => v.x)) * s + dx;
+          return (
+            <text key={`t${z.id}`} x={x} y={oy + Math.min(...z.poligono.map((v) => v.z)) * s + dy} fill={C.texto} fontSize="12" style={mono}>
+              {nomeEmLinhas(z.nome).map((l, k) => <tspan key={l} x={x} dy={k * 14}>{l}</tspan>)}
+            </text>
+          );
+        })}
       {POSES_FIXAS.map((p, i) => (
         <Capsula key={i} p={p} s={s} ox={ox} oy={oy} cor={zonas && ZONAS.slice(0, 2).some((z) => dentro(p, z.poligono)) ? C.conforme : C.texto} />
       ))}
@@ -135,7 +141,7 @@ export function IlustracaoQuadro({ className }: { className?: string }) {
   // Mais distante primeiro, para a pessoa da frente cobrir a de trás.
   const ordem = [0, 1, 2, 3].sort((a, b) => POSES_QUADRO[a]!.z - POSES_QUADRO[b]!.z);
   return (
-    <svg viewBox="-12 -40 664 556" role="img" className={className} aria-label="Quadro ilustrativo da câmera CAM-01, 640 por 480 pixels: o piso aparece em perspectiva e cada pessoa, representada por uma cápsula, recebe caixas de pessoa, capacete e colete. Uma está com o capacete não detectado e outra com o capacete em estado não foi possível verificar.">
+    <svg viewBox="-12 -40 664 556" role="img" className={className} aria-label="Quadro ilustrativo da câmera CAM-01, 640 por 480 pixels: o piso aparece em perspectiva e cada pessoa, representada por uma cápsula, recebe caixas de pessoa, capacete e colete. Uma está sem capacete e outra com o capacete sem verificação.">
       <rect x={0} y={0} width={CAMERA.largura} height={CAMERA.altura} fill={C.grafite} stroke={C.linha} />
       <GradeEmPerspectiva />
       {ordem.map((i) => {
@@ -160,12 +166,12 @@ export function IlustracaoQuadro({ className }: { className?: string }) {
                 <text x={col.x + col.w + 8} y={col.y + col.h / 2 + 4} fill={C.texto}>colete</text>
               </>
             )}
-            {epi.capacete === 'NOT_DETECTED' && <text x={pessoa.x + pessoa.w + 8} y={cap.y + 10} fill={C.texto}>capacete: não detectado</text>}
+            {epi.capacete === 'NOT_DETECTED' && <text x={pessoa.x + pessoa.w + 8} y={cap.y + 10} fill={C.texto}>sem capacete</text>}
             {epi.capacete === 'UNKNOWN' && (
               // À direita da pessoa, abaixo da figura do fundo, com uma linha-guia até a caixa do capacete.
               <>
                 <polyline points={`${cap.x + cap.w},${cap.y + cap.h / 2} ${pessoa.x + pessoa.w + 14},${pessoa.y + pessoa.h * 0.42}`} fill="none" stroke={C.borda} />
-                <text x={pessoa.x + pessoa.w + 18} y={pessoa.y + pessoa.h * 0.42 + 4} fill={C.texto}>capacete: não verificado</text>
+                <text x={pessoa.x + pessoa.w + 18} y={pessoa.y + pessoa.h * 0.42 + 4} fill={C.texto}>capacete: sem verificação</text>
               </>
             )}
           </g>
@@ -227,7 +233,7 @@ export function IlustracaoHomografia({ className }: { className?: string }) {
 export function IlustracaoRede({ className }: { className?: string }) {
   const fila = Array.from({ length: N_FILA }, (_, i) => i);
   return (
-    <svg viewBox="0 0 640 330" role="img" className={className} aria-label="Duas linhas do tempo. Na primeira, a conexão com o servidor caiu e cinco eventos ficam na Outbox da placa simulada. Na segunda, a rede voltou: os cinco chegam ao servidor, que registra cinco recebidos e nenhuma duplicata.">
+    <svg viewBox="0 0 640 330" role="img" className={className} aria-label="Duas linhas do tempo. Na primeira, a conexão com o servidor caiu e cinco registros esperam a rede na placa simulada. Na segunda, a rede voltou: os cinco chegam ao servidor, que registra cinco recebidos e nenhuma duplicata.">
       {[0, 1].map((linha) => {
         const y = 40 + linha * 150;
         const online = linha === 1;
@@ -236,7 +242,7 @@ export function IlustracaoRede({ className }: { className?: string }) {
             <text x={0} y={y - 16} fill={C.secundario}>{online ? 'rede voltou · reenvio' : 'sem conexão com o servidor'}</text>
             <rect x={0} y={y} width={180} height={70} fill={C.superficie} stroke={C.texto} />
             <text x={12} y={y + 22} fill={C.texto}>UNO Q simulada</text>
-            <text x={12} y={y + 42} fill={C.secundario}>Outbox: {online ? 0 : N_FILA} pendentes</text>
+            <text x={12} y={y + 42} fill={C.secundario}>Esperando a rede: {online ? 0 : N_FILA}</text>
             {!online && fila.map((i) => <rect key={i} x={194 + i * 22} y={y + 46} width={16} height={16} fill={C.texto} />)}
             <line x1={180} y1={y + 35} x2={470} y2={y + 35} stroke={online ? C.texto : C.borda} strokeDasharray={online ? undefined : '6 5'} />
             {online && fila.map((i) => <rect key={i} x={250 + i * 30} y={y + 27} width={16} height={16} fill={C.texto} />)}

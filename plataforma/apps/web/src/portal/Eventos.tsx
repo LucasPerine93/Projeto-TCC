@@ -1,5 +1,5 @@
 import { ROTULO_EPI, ROTULO_TIPO, type EpiAssessment, type EventoResumo, type EventType } from '@sst/contracts';
-import { RefreshCw, X } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { mensagemErro } from '@/api/cliente.ts';
@@ -7,43 +7,31 @@ import { useDispositivos, useEventos, usePlanta, useSessao, type FiltrosEventos 
 import { useTempoReal } from '@/api/tempo-real.ts';
 import { deCampoLocal, numero, paraCampoLocal } from '@/lib/formato.ts';
 import { Button } from '@/ui/button.tsx';
-import { Input } from '@/ui/input.tsx';
-import { Label } from '@/ui/label.tsx';
-import { Aviso, CabecalhoPagina, LinhasCarregando, Painel, Vazio } from '@/ui/marcas.tsx';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/select.tsx';
+import { CabecalhoPagina, Falha, LinhasCarregando, Vazio } from '@/ui/marcas.tsx';
 import { AbrirIncidente } from './AbrirIncidente.tsx';
 import { TabelaEventos } from './componentes.tsx';
+import { Bloco, LINK } from './painel/base.tsx';
+import { quantosRegistros } from './painel/Casos.tsx';
+import { BarraFiltros, CONTROLE, Seletor } from './painel/Filtros.tsx';
 import { podeTratar } from './permissoes.ts';
 
-const TODOS = 'todos';
-const PERIODOS = { '1h': ['Última hora', 1], '24h': ['Últimas 24 horas', 24], '7d': ['Últimos 7 dias', 168], '30d': ['Últimos 30 dias', 720] } as const;
+const PERIODOS = { '1h': ['Última hora', 1], '24h': ['Últimas 24 horas', 24], '7d': ['7 dias', 168], '30d': ['30 dias', 720] } as const;
 type ChavePeriodo = keyof typeof PERIODOS | 'personalizado';
-const TIPOS: EventType[] = ['PPE_MISSING', 'ZONE_INTRUSION', 'INDETERMINATE', 'EVENT_RESOLVED'];
+const ehPeriodo = (v: string | null): v is ChavePeriodo => v === 'personalizado' || (!!v && v in PERIODOS);
+const TIPOS: EventType[] = ['ZONE_INTRUSION', 'PPE_MISSING', 'INDETERMINATE', 'EVENT_RESOLVED'];
 const ESTADOS: EpiAssessment[] = ['NOT_DETECTED', 'UNKNOWN', 'PRESENT'];
+const FILTROS = ['zona', 'tipo', 'estado', 'dispositivo', 'incidente'];
 
-function Filtro({ id, rotulo, valor, aoMudar, opcoes }: { id: string; rotulo: string; valor: string; aoMudar: (v: string) => void; opcoes: [string, string][] }) {
-  return (
-    <div className="min-w-0 space-y-1.5">
-      <Label htmlFor={id} className="text-xs text-texto-secundario">{rotulo}</Label>
-      <Select value={valor} onValueChange={aoMudar}>
-        <SelectTrigger id={id} size="sm" className="w-full"><SelectValue /></SelectTrigger>
-        <SelectContent>{opcoes.map(([v, r]) => <SelectItem key={v} value={v}>{r}</SelectItem>)}</SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-/** Confere no navegador se um evento chegado pelo canal casa com os filtros visíveis. */
+/** Confere no navegador se um registro chegado pelo canal casa com os filtros visíveis. */
 function casa(e: EventoResumo, f: FiltrosEventos) {
   if (f.zona && e.zone?.id !== f.zona) return false;
   if (f.tipo && e.eventType !== f.tipo) return false;
   if (f.dispositivo && e.deviceId !== f.dispositivo) return false;
   if (f.estado && e.ppe.helmet !== f.estado && e.ppe.vest !== f.estado) return false;
-  if (f.incidente === 'com') return false;
-  if (f.ate) return false;
-  return true;
+  return f.incidente !== 'com' && !f.ate;
 }
 
+/** Tudo o que a placa registrou, um por linha. Os casos juntam os seguidos. */
 export function Eventos() {
   const [busca, setBusca] = useSearchParams();
   const { data: usuario } = useSessao();
@@ -53,9 +41,10 @@ export function Eventos() {
   const [selecionados, setSelecionados] = useState<Map<string, EventoResumo>>(new Map());
   const [abrindo, setAbrindo] = useState(false);
 
-  const periodo = (busca.get('periodo') ?? '24h') as ChavePeriodo;
+  const pedido = busca.get('periodo');
+  const periodo: ChavePeriodo = ehPeriodo(pedido) ? pedido : '24h';
   const ler = (k: string) => busca.get(k) ?? undefined;
-  // "de" relativo é calculado quando o filtro muda; sem "ate", os eventos novos entram na próxima busca.
+  // "de" relativo é calculado quando o filtro muda; sem "ate", os registros novos entram na próxima busca.
   const filtros = useMemo<FiltrosEventos>(() => {
     const base = { zona: ler('zona'), tipo: ler('tipo'), estado: ler('estado'), dispositivo: ler('dispositivo'), incidente: ler('incidente') };
     if (periodo === 'personalizado') return { ...base, de: ler('de'), ate: ler('ate') };
@@ -70,24 +59,23 @@ export function Eventos() {
 
   const definir = (k: string, v: string | undefined) => {
     const p = new URLSearchParams(busca);
-    if (!v || v === TODOS) p.delete(k);
-    else p.set(k, v);
+    if (v) p.set(k, v);
+    else p.delete(k);
     setBusca(p, { replace: true });
   };
   const mudarPeriodo = (v: string) => {
     const p = new URLSearchParams(busca);
     p.set('periodo', v);
-    if (v === 'personalizado' && !p.get('de')) {
+    p.delete('de');
+    p.delete('ate');
+    if (v === 'personalizado') {
       p.set('de', new Date(Date.now() - 86_400_000).toISOString());
       p.set('ate', new Date().toISOString());
     }
-    if (v !== 'personalizado') {
-      p.delete('de');
-      p.delete('ate');
-    }
     setBusca(p, { replace: true });
   };
-  const haFiltro = ['zona', 'tipo', 'estado', 'dispositivo', 'incidente'].some((k) => busca.get(k)) || periodo !== '24h';
+  const ativos = FILTROS.filter((k) => busca.get(k)).length;
+  const haFiltro = ativos > 0 || periodo !== '24h';
 
   const tratar = podeTratar(usuario);
   const alternar = (id: string, marcado: boolean) =>
@@ -100,88 +88,54 @@ export function Eventos() {
     });
 
   return (
-    <>
-      <CabecalhoPagina titulo="Ocorrências" descricao="Eventos confirmados pela placa, do mais recente para o mais antigo. Clique em um evento para ver onde e como ele foi observado.">
-        <Link to="/app/ocorrencias/casos" className="text-[13px] underline hover:text-risco-texto">Ver por caso</Link>
-      </CabecalhoPagina>
-
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Filtro id="f-periodo" rotulo="Período" valor={periodo} aoMudar={mudarPeriodo}
-          opcoes={[...Object.entries(PERIODOS).map(([k, [r]]) => [k, r] as [string, string]), ['personalizado', 'Intervalo definido']]} />
-        <Filtro id="f-zona" rotulo="Zona" valor={filtros.zona ?? TODOS} aoMudar={(v) => definir('zona', v)}
-          opcoes={[[TODOS, 'Todas'], ...(planta?.zonas.map((z) => [z.id, `${z.id} · ${z.name}`] as [string, string]) ?? [])]} />
-        <Filtro id="f-tipo" rotulo="Tipo" valor={filtros.tipo ?? TODOS} aoMudar={(v) => definir('tipo', v)}
-          opcoes={[[TODOS, 'Todos'], ...TIPOS.map((t) => [t, ROTULO_TIPO[t]] as [string, string])]} />
-        <Filtro id="f-estado" rotulo="Algum EPI" valor={filtros.estado ?? TODOS} aoMudar={(v) => definir('estado', v)}
-          opcoes={[[TODOS, 'Qualquer estado'], ...ESTADOS.map((s) => [s, ROTULO_EPI[s]] as [string, string])]} />
-        <Filtro id="f-disp" rotulo="Dispositivo" valor={filtros.dispositivo ?? TODOS} aoMudar={(v) => definir('dispositivo', v)}
-          opcoes={[[TODOS, 'Todos'], ...(dispositivos?.map((d) => [d.id, d.name] as [string, string]) ?? [])]} />
-        <Filtro id="f-inc" rotulo="Tratativa" valor={filtros.incidente ?? TODOS} aoMudar={(v) => definir('incidente', v)}
-          opcoes={[[TODOS, 'Todos'], ['sem', 'Sem incidente'], ['com', 'Com incidente']]} />
-      </div>
+    <div className="flex flex-col gap-3">
+      <CabecalhoPagina titulo="Ocorrências"><Link to="/app/ocorrencias/casos" className={LINK}>Ver por caso</Link></CabecalhoPagina>
+      <BarraFiltros periodo={periodo} aoMudarPeriodo={mudarPeriodo} ativos={ativos}
+        periodos={[...Object.entries(PERIODOS).map(([k, [r]]) => [k, r] as [string, string]), ['personalizado', 'Escolher datas']]}>
+        <Seletor id="fzon" rotulo="Zona" valor={filtros.zona ?? ''} aoMudar={(v) => definir('zona', v)} opcoes={[['', 'Todas'], ...(planta?.zonas.map((z) => [z.id, z.name] as [string, string]) ?? [])]} />
+        <Seletor id="ftip" rotulo="Tipo" valor={filtros.tipo ?? ''} aoMudar={(v) => definir('tipo', v)} opcoes={[['', 'Todos'], ...TIPOS.map((t) => [t, ROTULO_TIPO[t]] as [string, string])]} />
+        <Seletor id="fepi" rotulo="Capacete ou colete" valor={filtros.estado ?? ''} aoMudar={(v) => definir('estado', v)} opcoes={[['', 'Todos'], ...ESTADOS.map((s) => [s, ROTULO_EPI[s]] as [string, string])]} />
+        {(dispositivos?.length ?? 0) > 1 && <Seletor id="fpla" rotulo="Placa" valor={filtros.dispositivo ?? ''} aoMudar={(v) => definir('dispositivo', v)} opcoes={[['', 'Todas'], ...dispositivos!.map((d) => [d.id, d.name] as [string, string])]} />}
+        <Seletor id="ftra" rotulo="Tratativa" valor={filtros.incidente ?? ''} aoMudar={(v) => definir('incidente', v)} opcoes={[['', 'Todas'], ['sem', 'Sem tratativa'], ['com', 'Com tratativa']]} />
+      </BarraFiltros>
       {periodo === 'personalizado' && (
-        <div className="mb-4 flex flex-wrap items-end gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="f-de" className="text-xs text-texto-secundario">De</Label>
-            <Input id="f-de" type="datetime-local" className="h-8 w-auto" value={filtros.de ? paraCampoLocal(filtros.de) : ''} onChange={(e) => definir('de', deCampoLocal(e.target.value))} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="f-ate" className="text-xs text-texto-secundario">Até</Label>
-            <Input id="f-ate" type="datetime-local" className="h-8 w-auto" value={filtros.ate ? paraCampoLocal(filtros.ate) : ''} onChange={(e) => definir('ate', deCampoLocal(e.target.value))} />
-          </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
+          {([['de', 'De'], ['ate', 'Até']] as const).map(([k, rotulo]) => (
+            <label key={k} className="flex items-center gap-[7px] text-texto-secundario max-[899px]:w-full max-[899px]:justify-between">{rotulo}
+              <input type="datetime-local" className={`${CONTROLE} cursor-auto px-2`} value={filtros[k] ? paraCampoLocal(filtros[k]) : ''} onChange={(e) => definir(k, deCampoLocal(e.target.value))} />
+            </label>
+          ))}
         </div>
       )}
 
-      <Painel
-        titulo={consulta.isPending ? 'Eventos' : `${numero(eventos.length)}${consulta.hasNextPage ? '+' : ''} ${eventos.length === 1 ? 'evento' : 'eventos'}`}
-        id="eventos"
-        acoes={
-          <div className="flex items-center gap-2">
-            {novos > 0 && (
-              <Button size="sm" variant="outline" onClick={() => void consulta.refetch()} aria-live="polite">
-                <RefreshCw aria-hidden strokeWidth={1.5} /> {novos === 1 ? '1 evento novo' : `${numero(novos)} eventos novos`}
-              </Button>
-            )}
-            {haFiltro && (
-              <Button size="sm" variant="ghost" onClick={() => setBusca(new URLSearchParams(), { replace: true })}>
-                <X aria-hidden strokeWidth={1.5} /> Limpar filtros
-              </Button>
-            )}
-          </div>
-        }
-      >
-        {consulta.isError ? (
-          <div className="p-4"><Aviso tom="erro">{mensagemErro(consulta.error)}</Aviso></div>
-        ) : consulta.isPending ? <LinhasCarregando linhas={10} /> : eventos.length === 0 ? (
-          <Vazio titulo="Nenhum evento neste recorte">
-            {haFiltro ? 'Amplie o período ou limpe os filtros.' : 'Quando a placa confirmar eventos com o servidor, eles aparecem aqui.'}
-          </Vazio>
-        ) : (
-          <>
-            <TabelaEventos
-              eventos={eventos}
-              rotulo="Eventos observados"
-              {...(tratar && { selecionados: new Set(selecionados.keys()), aoSelecionar: alternar })}
-            />
-            {consulta.hasNextPage && (
-              <div className="border-t border-linha p-3 text-center">
-                <Button variant="ghost" size="sm" onClick={() => void consulta.fetchNextPage()} disabled={consulta.isFetchingNextPage} aria-busy={consulta.isFetchingNextPage}>
-                  {consulta.isFetchingNextPage ? 'Carregando…' : 'Carregar mais 50'}
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-      </Painel>
+      <Bloco id="registros" titulo={consulta.data ? `${quantosRegistros(eventos.length)}${consulta.hasNextPage ? ' mais recentes' : ''}` : 'Registros'}
+        acoes={<>
+          {novos > 0 && <button type="button" className={`${LINK} inline-flex items-center gap-1.5`} onClick={() => void consulta.refetch()}><RefreshCw aria-hidden className="size-3.5" strokeWidth={1.5} /> Mostrar {novos === 1 ? '1 novo' : `${numero(novos)} novos`}</button>}
+          {haFiltro && <button type="button" className={LINK} onClick={() => setBusca(new URLSearchParams(), { replace: true })}>Limpar filtros</button>}
+        </>}>
+        {consulta.isError ? <Falha mensagem={mensagemErro(consulta.error)} tentar={() => void consulta.refetch()} />
+          : consulta.isPending ? <LinhasCarregando linhas={10} />
+            : eventos.length === 0 ? <Vazio titulo={haFiltro ? 'Nenhum registro com estes filtros.' : 'Nenhum registro nas últimas 24 horas.'} />
+              : (
+                <>
+                  <TabelaEventos eventos={eventos} rotulo="Registros da placa" {...(tratar && { selecionados: new Set(selecionados.keys()), aoSelecionar: alternar })} />
+                  {consulta.hasNextPage && (
+                    <div className="border-t border-linha px-3.5 py-2.5">
+                      <Button variant="outline" size="sm" onClick={() => void consulta.fetchNextPage()} disabled={consulta.isFetchingNextPage} aria-busy={consulta.isFetchingNextPage}>
+                        {consulta.isFetchingNextPage ? 'Carregando' : 'Carregar mais 50'}
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+      </Bloco>
 
       {selecionados.size > 0 && (
-        <div role="region" aria-label="Eventos selecionados" className="sticky bottom-4 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 border border-borda-controle bg-elevada px-4 py-3">
-          <p className="text-sm">
-            <span className="font-semibold">{selecionados.size}</span> {selecionados.size === 1 ? 'evento selecionado' : 'eventos selecionados'}
-          </p>
+        <div role="region" aria-label="Registros selecionados" className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border border-borda-controle bg-superficie px-3.5 py-2.5 max-[899px]:bottom-[72px]">
+          <p>{quantosRegistros(selecionados.size)} {selecionados.size === 1 ? 'selecionado' : 'selecionados'}</p>
           <div className="flex gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setSelecionados(new Map())}>Limpar seleção</Button>
-            <Button size="sm" onClick={() => setAbrindo(true)}>Abrir incidente</Button>
+            <Button variant="outline" size="sm" onClick={() => setSelecionados(new Map())}>Limpar seleção</Button>
+            <Button size="sm" onClick={() => setAbrindo(true)}>Abrir tratativa</Button>
           </div>
         </div>
       )}
@@ -193,6 +147,6 @@ export function Eventos() {
           if (criado) setSelecionados(new Map());
         }}
       />
-    </>
+    </div>
   );
 }

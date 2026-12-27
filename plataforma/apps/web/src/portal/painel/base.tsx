@@ -18,6 +18,10 @@ export function Bloco({ id, titulo, acoes, children, style }: { id: string; titu
 
 export const LINK = 'cursor-pointer underline hover:text-risco-texto max-[899px]:-my-2.5 max-[899px]:flex max-[899px]:min-h-11 max-[899px]:items-center';
 
+/** Escolha entre poucas opções, todas à vista. */
+export const SEGMENTOS = 'flex w-fit border border-borda-controle bg-campo [&>*]:border-r [&>*]:border-borda-controle [&>*:last-child]:border-r-0';
+export const segmento = (ativo: boolean) => cn('flex min-h-11 cursor-pointer items-center justify-center px-3.5 -outline-offset-2 min-[900px]:min-h-8', ativo ? 'bg-texto text-campo' : 'hover:bg-elevada');
+
 export function BotaoTabela({ aberta, aoMudar, de }: { aberta: boolean; aoMudar: (v: boolean) => void; de: string }) {
   return (
     <button type="button" className={LINK} aria-pressed={aberta} onClick={() => aoMudar(!aberta)}>

@@ -1,4 +1,4 @@
-import { CodigoEpi, estadoPresenca, ROTULO_SEVERIDADE, type EstadoPresenca, type EventoResumo, type ZonaPlanta } from '@sst/contracts';
+import { CodigoEpi, estadoPresenca, type EstadoPresenca, type EventoResumo, type ZonaPlanta } from '@sst/contracts';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -12,8 +12,9 @@ import { Planta2D } from '@/cena3d/Planta2D.tsx';
 import { rastrosAoVivo, zonasEm } from '@/cena3d/rastros.ts';
 import { rotulosZonas, Zonas3D } from '@/cena3d/Zonas3D.tsx';
 import { numero, relativo } from '@/lib/formato.ts';
-import { Aviso, CabecalhoPagina, Instante, SeloOrigem, TipoEvento } from '@/ui/marcas.tsx';
-import { AbasGemeo, contagemVazia, FerramentasVista, LegendaPresenca, QuadroGemeo, SecaoPainel } from './Estrutura.tsx';
+import { CabecalhoPagina, Falha, Instante, SeloOrigem, TipoEvento, Vazio } from '@/ui/marcas.tsx';
+import { LINK } from '../painel/base.tsx';
+import { AbasGemeo, contagemVazia, FerramentasVista, LegendaPresenca, QuadroGemeo, SecaoPainel, SemCena } from './Estrutura.tsx';
 
 const NOME_EPI: Record<CodigoEpi, string> = { HELMET: 'capacete', VEST: 'colete' };
 
@@ -55,7 +56,7 @@ function corDasZonas(abertos: EventoResumo[]) {
 }
 
 export function GemeoAoVivo() {
-  const { data: g, error, isPending } = useGemeo();
+  const { data: g, error, isPending, refetch } = useGemeo();
   const { data: dispositivos } = useDispositivos();
   const [vista, setVista] = useState<Vista>('perspectiva');
   const [recentrar, setRecentrar] = useState(0);
@@ -81,28 +82,27 @@ export function GemeoAoVivo() {
   const dispositivo = dispositivos?.[0];
   const total = Object.values(resumo.contagem).reduce((a, b) => a + b, 0);
 
-  const descricao = 'Posições sem identidade, vindas da placa a cada meio segundo. A cor de cada cápsula mostra a presença em zona de risco ou o estado dos EPIs exigidos pela zona onde ela está.';
   if (error) {
     return (
-      <>
-        <CabecalhoPagina titulo="Piso 3D" descricao={descricao}><AbasGemeo /></CabecalhoPagina>
-        <Aviso tom="erro">{mensagemErro(error)}</Aviso>
-      </>
+      <div className="flex flex-col gap-3">
+        <CabecalhoPagina titulo="Piso 3D"><AbasGemeo /></CabecalhoPagina>
+        <Falha solto mensagem={mensagemErro(error)} tentar={() => void refetch()} />
+      </div>
     );
   }
 
-  const rotuloCena = `Planta 3D do piso de ${g ? `${numero(g.planta.piso.widthM, 1)} por ${numero(g.planta.piso.lengthM, 1)} metros` : 'trabalho'}, com ${zonas.length} zonas e ${total} ${total === 1 ? 'rastro' : 'rastros'} no momento. O painel ao lado traz as mesmas informações em texto.`;
+  const rotuloCena = `Planta 3D do piso de ${g ? `${numero(g.planta.piso.widthM, 1)} por ${numero(g.planta.piso.lengthM, 1)} metros` : 'trabalho'}, com ${zonas.length} zonas e ${total} ${total === 1 ? 'pessoa' : 'pessoas'} agora. O painel ao lado traz as mesmas informações em texto.`;
 
   return (
-    <>
-      <CabecalhoPagina titulo="Piso 3D" descricao={descricao}>
+    <div className="flex flex-col gap-3">
+      <CabecalhoPagina titulo="Piso 3D">
         <AbasGemeo />
       </CabecalhoPagina>
       <QuadroGemeo
         rotuloPainel="Estado do piso"
         cena={
           isPending || !g ? (
-            <div aria-busy="true" aria-label="Carregando a cena" className="size-full bg-grafite" />
+            <SemCena />
           ) : (
             <Cena
               piso={g.planta.piso}
@@ -125,47 +125,33 @@ export function GemeoAoVivo() {
         ferramentas={g && <FerramentasVista vista={vista} aoMudar={setVista} aoRecentrar={() => setRecentrar((n) => n + 1)} />}
         painel={
           <>
-            <SecaoPainel id="p-cena" titulo="Na cena agora" acoes={g?.simulado && <SeloOrigem />}>
-              <p className="mb-3 text-sm text-texto-secundario" aria-live="polite">
-                {total === 0 ? 'Nenhum rastro no piso.' : `${total} ${total === 1 ? 'rastro' : 'rastros'} no piso.`}
-              </p>
+            <SecaoPainel id="p-cena" titulo="Agora" acoes={g?.simulado && <SeloOrigem />}>
+              <p className="mb-2 text-texto-secundario" aria-live="polite">{total === 0 ? 'Ninguém no piso.' : `${total} ${total === 1 ? 'pessoa' : 'pessoas'} no piso.`}</p>
               <LegendaPresenca contagem={resumo.contagem} />
-              <p className="mt-3 text-xs text-texto-secundario">Fora de zona com exigência, a cápsula fica neutra: nada é exigido ali. "Não foi possível verificar" nunca é tratado como ausência.</p>
             </SecaoPainel>
             <SecaoPainel id="p-zonas" titulo="Zonas">
-              <ul className="space-y-3">
+              <ul className="flex flex-col gap-2.5">
                 {zonas.map((z) => {
                   const n = abertosPorZona.get(z.id) ?? 0;
                   return (
-                    <li key={z.id} className="text-sm">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span><span className="dado text-texto-secundario">{z.id}</span> {z.name}</span>
-                        <span className="dado text-texto-secundario">v{z.version}</span>
-                      </div>
-                      <p className="text-xs text-texto-secundario">
-                        Severidade {ROTULO_SEVERIDADE[z.severity].toLowerCase()}
-                        {z.restricted && ' · zona de risco'}
-                        {' · '}
-                        {z.requiredEpi.length ? `exige ${z.requiredEpi.map((c) => NOME_EPI[c]).join(' e ')}` : 'sem EPI exigido'}
-                      </p>
-                      <p className={n ? 'text-xs text-texto' : 'text-xs text-texto-secundario'}>{n ? `${n} ${n === 1 ? 'ocorrência aberta' : 'ocorrências abertas'}` : 'Sem ocorrência aberta'}</p>
+                    <li key={z.id}>
+                      <p className="flex justify-between gap-3"><span className="font-semibold">{z.name}</span>{n > 0 && <span className="num">{n} {n === 1 ? 'aberta' : 'abertas'}</span>}</p>
+                      <p className="text-texto-secundario">{z.restricted && 'zona de risco, '}{z.requiredEpi.length ? `exige ${z.requiredEpi.map((c) => NOME_EPI[c]).join(' e ')}` : 'sem EPI exigido'}</p>
                     </li>
                   );
                 })}
               </ul>
             </SecaoPainel>
-            <SecaoPainel id="p-abertos" titulo="Ocorrências abertas" acoes={<Link to="/app/ocorrencias" className="text-xs text-texto-secundario underline-offset-4 hover:text-texto hover:underline">Ver todas</Link>}>
+            <SecaoPainel id="p-abertos" titulo="Ocorrências abertas" acoes={<Link to="/app/ocorrencias" className={`${LINK} text-[13px]`}>Ver todas</Link>}>
               {abertos.length === 0 ? (
-                <p className="text-sm text-texto-secundario">Nenhuma ocorrência confirmada sem encerramento nas últimas 2 horas.</p>
+                <div className="-mx-3.5 -my-1"><Vazio titulo="Nenhuma sem fim nas últimas 2 horas." /></div>
               ) : (
-                <ul className="space-y-2.5">
+                <ul className="-mx-3.5 divide-y divide-linha">
                   {abertos.slice(0, 8).map((e) => (
                     <li key={e.eventId}>
-                      <Link to={`/app/ocorrencias/${e.eventId}`} className="block rounded-sm text-sm hover:text-texto focus-visible:outline-offset-4">
-                        <TipoEvento tipo={e.eventType} />
-                        <span className="mt-0.5 block text-xs text-texto-secundario">
-                          <Instante iso={e.capturedAt} /> · {e.zone ? `${e.zone.id} ${e.zone.name}` : 'sem zona'}
-                        </span>
+                      <Link to={`/app/ocorrencias/${e.eventId}`} className="block px-3.5 py-2 -outline-offset-2 hover:bg-elevada">
+                        <TipoEvento tipo={e.eventType} ppe={e.ppe} />
+                        <span className="block text-texto-secundario">{e.zone?.name ?? 'fora das zonas'}, <Instante iso={e.capturedAt} /></span>
                       </Link>
                     </li>
                   ))}
@@ -176,13 +162,12 @@ export function GemeoAoVivo() {
         }
         barra={
           <>
-            <span>{dispositivo ? <>{dispositivo.name} · <span className="text-texto">{dispositivo.online ? 'em linha' : 'sem contato'}</span></> : 'Nenhuma placa cadastrada'}</span>
-            {dispositivo?.ultimaMetrica && <span>Fila da Outbox: <span className="num text-texto">{dispositivo.ultimaMetrica.outboxPending}</span></span>}
+            <span>{dispositivo ? <>{dispositivo.name}: <span className="text-texto">{dispositivo.online ? 'recebendo' : 'sem contato'}</span></> : 'Nenhuma placa cadastrada'}</span>
+            {dispositivo?.ultimaMetrica && <span>Registros esperando a rede: <span className="text-texto">{dispositivo.ultimaMetrica.outboxPending}</span></span>}
             <span>Última posição: <span className="text-texto">{resumo.ultima ? relativo(new Date(resumo.ultima).toISOString()) : 'nenhuma ainda'}</span></span>
-            {g?.planta.camera && <span>Câmera <span className="dado">CAM-01</span> desenhada no espaço</span>}
           </>
         }
       />
-    </>
+    </div>
   );
 }

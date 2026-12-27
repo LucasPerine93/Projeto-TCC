@@ -1,8 +1,7 @@
-import { ROTULO_TURNO, turnoDaHora, TURNOS, horaLocal, type Painel, type Turno } from '@sst/contracts';
+import { ROTULO_TURNO, turnoDaHora, TURNOS, horaLocal, passoDoEixo, type Painel, type Turno } from '@sst/contracts';
 import { useState } from 'react';
 import { numero, tempo } from '@/lib/formato.ts';
 import { Bloco, BotaoTabela, nomeComparacao, nomePeriodo, tempoOuNada, useLargura } from './base.tsx';
-import { passoDoEixo } from './PorDia.tsx';
 
 export function BlocoPorHora({ p, turno, style }: { p: Painel; turno: Turno | undefined; style?: React.CSSProperties }) {
   const [tabela, setTabela] = useState(false);

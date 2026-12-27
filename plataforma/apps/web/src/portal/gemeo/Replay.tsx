@@ -15,12 +15,10 @@ import { zonasEm } from '@/cena3d/rastros.ts';
 import { rotulosZonas, Zonas3D } from '@/cena3d/Zonas3D.tsx';
 import { dataHora, deCampoLocal, hora, numero, paraCampoLocal } from '@/lib/formato.ts';
 import { Button } from '@/ui/button.tsx';
-import { Input } from '@/ui/input.tsx';
-import { Label } from '@/ui/label.tsx';
-import { Aviso, CabecalhoPagina, SeloOrigem, TipoEvento } from '@/ui/marcas.tsx';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/select.tsx';
+import { Aviso, CabecalhoPagina, SeloOrigem, SemPermissao, TipoEvento } from '@/ui/marcas.tsx';
+import { CAMPO, CONTROLE } from '../painel/Filtros.tsx';
 import { podeTratar } from '../permissoes.ts';
-import { AbasGemeo, FerramentasVista, LegendaPresenca, QuadroGemeo, SecaoPainel } from './Estrutura.tsx';
+import { AbasGemeo, FerramentasVista, LegendaPresenca, QuadroGemeo, SecaoPainel, SemCena } from './Estrutura.tsx';
 
 const MIN = 60_000;
 const DURACOES = [5, 10, 15, 30].filter((d) => d <= DURACAO_MAX_REPLAY_MIN);
@@ -112,7 +110,7 @@ export function Replay() {
   const [busca, setBusca] = useSearchParams();
   const de = busca.get('de');
   const ate = busca.get('ate');
-  const { data: g } = useGemeo();
+  const { data: g, error: erroPiso, refetch: lerPiso } = useGemeo();
   const { data: r, error, isFetching } = useReplay(podeTratar(usuario) ? de : null, ate);
   const [vista, setVista] = useState<Vista>('topo');
   const [recentrar, setRecentrar] = useState(0);
@@ -145,14 +143,7 @@ export function Replay() {
     return () => clearInterval(id);
   }, [relogio]);
 
-  if (!podeTratar(usuario)) {
-    return (
-      <>
-        <CabecalhoPagina titulo="Piso 3D"><AbasGemeo /></CabecalhoPagina>
-        <Aviso>O replay reconstrói trajetórias e fica disponível para o técnico de segurança do trabalho e a administração.</Aviso>
-      </>
-    );
-  }
+  if (!podeTratar(usuario)) return <SemPermissao titulo="Piso 3D">Só o técnico de segurança do trabalho e a administração abrem o replay do piso.</SemPermissao>;
 
   const carregar = (e: FormEvent) => {
     e.preventDefault();
@@ -179,20 +170,18 @@ export function Replay() {
 
   const instante = r ? new Date(inicioMs + visor.t).toISOString() : null;
   const rotuloCena = r
-    ? `Replay em 3D de ${dataHora(r.de)} a ${hora(r.ate)}, com ${r.trilhas.length} ${r.trilhas.length === 1 ? 'trilha' : 'trilhas'}. Instante atual ${instante ? hora(instante) : ''}. A lista de eventos do painel acompanha o replay.`
+    ? `Replay em 3D de ${dataHora(r.de)} a ${hora(r.ate)}, com ${r.trilhas.length} ${r.trilhas.length === 1 ? 'trajeto' : 'trajetos'}. Agora em ${instante ? hora(instante) : ''}. A lista de registros do painel acompanha o replay.`
     : 'Replay em 3D, aguardando um intervalo';
   const pontosAgora = r && fonte ? fonte(0, 0).figuras : [];
 
   return (
-    <>
-      <CabecalhoPagina titulo="Piso 3D" descricao="Reproduz as trajetórias sem identidade de um intervalo de até 30 minutos. Cada abertura do replay fica registrada na auditoria.">
-        <AbasGemeo />
-      </CabecalhoPagina>
+    <div className="flex flex-col gap-3">
+      <CabecalhoPagina titulo="Piso 3D"><AbasGemeo /></CabecalhoPagina>
       <QuadroGemeo
         rotuloPainel="Controles do replay"
         cena={
           !g ? (
-            <div aria-busy="true" aria-label="Carregando a cena" className="size-full bg-grafite" />
+            <SemCena erro={erroPiso} tentar={() => void lerPiso()} />
           ) : (
             <Cena
               piso={g.planta.piso}
@@ -218,30 +207,23 @@ export function Replay() {
         painel={
           <>
             <SecaoPainel id="r-intervalo" titulo="Intervalo" acoes={r?.simulado && <SeloOrigem />}>
-              <form onSubmit={carregar} className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="r-inicio">Início</Label>
-                  <Input id="r-inicio" type="datetime-local" value={inicio} onChange={(e) => setInicio(e.target.value)} required />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="r-duracao">Duração</Label>
-                  <Select value={duracao} onValueChange={setDuracao}>
-                    <SelectTrigger id="r-duracao" className="w-full"><SelectValue /></SelectTrigger>
-                    <SelectContent>{DURACOES.map((d) => <SelectItem key={d} value={String(d)}>{d} minutos</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-                <Button type="submit" className="w-full" aria-busy={isFetching} disabled={isFetching}>
-                  {isFetching ? 'Carregando…' : 'Carregar trajetórias'}
-                </Button>
-                <p className="text-xs text-texto-secundario">As posições ficam guardadas por 24 horas.</p>
+              <form onSubmit={carregar} className="flex flex-col gap-2.5">
+                <label className="text-texto-secundario">Início
+                  <input type="datetime-local" value={inicio} onChange={(e) => setInicio(e.target.value)} required className={CAMPO} />
+                </label>
+                <label className="text-texto-secundario">Duração
+                  <select value={duracao} onChange={(e) => setDuracao(e.target.value)} className={CAMPO}>{DURACOES.map((d) => <option key={d} value={d}>{d} minutos</option>)}</select>
+                </label>
+                <Button type="submit" className="w-full" aria-busy={isFetching} disabled={isFetching}>{isFetching ? 'Carregando' : 'Carregar trajetos'}</Button>
+                <p className="text-[13px] text-texto-secundario">As posições ficam guardadas por 24 horas, sem identidade. Abrir o replay vai para a auditoria.</p>
               </form>
-              {error && <div className="mt-3"><Aviso tom="erro">{mensagemErro(error)}</Aviso></div>}
+              {error && <div className="mt-2.5"><Aviso tom="erro">{mensagemErro(error)}</Aviso></div>}
             </SecaoPainel>
 
             {r && (
               <SecaoPainel id="r-controle" titulo="Reprodução">
                 {r.trilhas.length === 0 ? (
-                  <p className="text-sm text-texto-secundario">Nenhuma posição registrada neste intervalo. Escolha outro início.</p>
+                  <p className="text-texto-secundario">Nenhuma posição guardada neste intervalo.</p>
                 ) : (
                   <>
                     <div className="flex items-center gap-2">
@@ -251,16 +233,12 @@ export function Replay() {
                       <Button variant="outline" size="icon" onClick={() => irPara(0)} aria-label="Voltar ao início">
                         <RotateCcw strokeWidth={1.5} />
                       </Button>
-                      <div className="ml-auto w-24">
-                        <Label htmlFor="r-vel" className="sr-only">Velocidade</Label>
-                        <Select value={String(velocidade)} onValueChange={mudarVelocidade}>
-                          <SelectTrigger id="r-vel" size="sm" className="w-full"><SelectValue /></SelectTrigger>
-                          <SelectContent>{VELOCIDADES.map((v) => <SelectItem key={v} value={String(v)}>{v}×</SelectItem>)}</SelectContent>
-                        </Select>
-                      </div>
+                      <label className="ml-auto flex items-center gap-[7px] text-texto-secundario">Velocidade
+                        <select value={velocidade} onChange={(e) => mudarVelocidade(e.target.value)} className={cn(CONTROLE, 'px-2')}>{VELOCIDADES.map((v) => <option key={v} value={v}>{v}×</option>)}</select>
+                      </label>
                     </div>
-                    <div className="mt-4">
-                      <Label htmlFor="r-tempo" className="sr-only">Posição no replay</Label>
+                    <div className="mt-3">
+                      <label htmlFor="r-tempo" className="sr-only">Posição no replay</label>
                       <input
                         id="r-tempo"
                         type="range"
@@ -272,24 +250,22 @@ export function Replay() {
                         aria-valuetext={instante ? hora(instante) : undefined}
                         className="w-full accent-texto"
                       />
-                      <div className="mt-1 flex justify-between font-mono text-xs tabular-nums text-texto-secundario">
+                      <div className="num mt-1 flex justify-between text-[13px] text-texto-secundario">
                         <span>{mmss(visor.t)}</span>
                         <span className="text-texto">{instante && hora(instante)}</span>
                         <span>{mmss(relogio.duracao)}</span>
                       </div>
                     </div>
-                    <p className="mt-3 text-xs text-texto-secundario">
-                      {numero(r.trilhas.length)} {r.trilhas.length === 1 ? 'trilha' : 'trilhas'}. A cor usa as zonas vigentes hoje; cada evento traz a versão da zona com que foi decidido.
-                    </p>
+                    <p className="num mt-2 text-[13px] text-texto-secundario">{numero(r.trilhas.length)} {r.trilhas.length === 1 ? 'trajeto' : 'trajetos'}. As cores seguem a regra de hoje das zonas.</p>
                   </>
                 )}
               </SecaoPainel>
             )}
 
             {r && r.eventos.length > 0 && (
-              <SecaoPainel id="r-eventos" titulo={`Eventos no intervalo (${r.eventos.length})`}>
+              <SecaoPainel id="r-eventos" titulo={`Registros no intervalo, ${r.eventos.length}`}>
                 {/* Lista com rolagem própria: num intervalo movimentado ela não empurra a legenda para longe. */}
-                <ul className="-mx-2 max-h-80 space-y-1 overflow-y-auto px-2" tabIndex={0} aria-label="Eventos no intervalo">
+                <ul className="-mx-3.5 max-h-80 divide-y divide-linha overflow-y-auto" tabIndex={0} aria-label="Registros no intervalo">
                   {r.eventos.map((e) => {
                     const t = Date.parse(e.capturedAt) - inicioMs;
                     const passou = visor.t >= t;
@@ -298,18 +274,15 @@ export function Replay() {
                         <button
                           type="button"
                           onClick={() => irPara(t - 2000)}
-                          className={cn('w-full rounded-sm px-2 py-1.5 text-left text-sm transition-colors duration-150 hover:bg-elevada', !passou && 'text-texto-secundario')}
+                          className={cn('w-full cursor-pointer px-3.5 py-1.5 text-left -outline-offset-2 hover:bg-elevada', !passou && 'text-texto-secundario')}
                         >
-                          <TipoEvento tipo={e.eventType} />
-                          <span className="mt-0.5 block font-mono text-xs tabular-nums text-texto-secundario">
-                            {hora(e.capturedAt)} · {e.zone ? `${e.zone.id} v${e.zone.version}` : 'sem zona'}
-                          </span>
+                          <TipoEvento tipo={e.eventType} ppe={e.ppe} />
+                          <span className="num block text-texto-secundario">{hora(e.capturedAt)}, {e.zone?.name ?? 'fora das zonas'}</span>
                         </button>
                       </li>
                     );
                   })}
                 </ul>
-                <p className="mt-2 text-xs text-texto-secundario">Escolher um evento leva o replay a 2 s antes dele.</p>
               </SecaoPainel>
             )}
 
@@ -319,6 +292,6 @@ export function Replay() {
           </>
         }
       />
-    </>
+    </div>
   );
 }

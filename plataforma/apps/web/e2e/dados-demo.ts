@@ -162,7 +162,7 @@ export async function popularDemo(banco: Banco, agora = Date.now()) {
   const z02a = pegar('Z02', inicio + 2 * HORA);
   const z02b = ocorrencias.find((e) => e.zoneId === 'Z02' && +e.capturedAt! > +z02a.capturedAt! + MIN)!;
   await incidente({
-    titulo: 'Capacete não detectado na bancada de montagem, turno da manhã', eventos: [z02a, z02b], severidade: 'MEDIUM', abertoMinDepois: 18,
+    titulo: 'Sem capacete na bancada de montagem, turno da manhã', eventos: [z02a, z02b], severidade: 'MEDIUM', abertoMinDepois: 18,
     prazo: +z02a.capturedAt! + 26 * HORA, status: 'CLOSED', responsavel: true,
     acoes: [
       { tipo: 'GUIDANCE', desc: 'Orientar a equipe da bancada sobre o uso do capacete durante a montagem.', status: 'DONE', dono: tecnico.id },
@@ -177,12 +177,12 @@ export async function popularDemo(banco: Banco, agora = Date.now()) {
   });
   const z01 = pegar('Z01', agora - 5 * HORA);
   await incidente({
-    titulo: 'Colete não detectado na circulação', eventos: [z01], severidade: 'LOW', abertoMinDepois: 25,
+    titulo: 'Sem colete na circulação', eventos: [z01], severidade: 'LOW', abertoMinDepois: 25,
     prazo: agora + 30 * HORA, status: 'IN_PROGRESS', responsavel: true,
     acoes: [{ tipo: 'TRAINING', desc: 'Incluir a circulação no próximo diálogo semanal de segurança.', status: 'PENDING', dono: admin.id }],
   });
   const recente = pegar('Z02', agora - 80 * MIN);
-  await incidente({ titulo: 'Capacete não detectado na bancada', eventos: [recente], severidade: 'MEDIUM', abertoMinDepois: 4, prazo: null, status: 'OPEN', responsavel: false, acoes: [] });
+  await incidente({ titulo: 'Sem capacete na bancada', eventos: [recente], severidade: 'MEDIUM', abertoMinDepois: 4, prazo: null, status: 'OPEN', responsavel: false, acoes: [] });
 
   // Duas marcações de detecção incorreta.
   const livres = ocorrencias.filter((e) => !e.incidentId && e.eventType === 'PPE_MISSING');

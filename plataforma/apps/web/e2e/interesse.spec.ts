@@ -140,7 +140,6 @@ test.describe.serial('interesse', () => {
     await page.getByRole('navigation').first().getByRole('link', { name: 'Ajustes' }).click();
     await page.getByRole('link', { name: 'Interessados' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Interessados' })).toBeVisible();
-    await expect(page.getByText('Contatos enviados pelo site. Só o papel admin vê esta tela.')).toBeVisible();
     // Os contatos são reais: aqui não há selo de dados simulados (nas outras telas ele continua).
     await expect(page.getByText('dados simulados', { exact: true })).toHaveCount(0);
     const linha = page.getByRole('row').filter({ hasText: 'Carla Mendes' });

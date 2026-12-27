@@ -4,8 +4,9 @@ import type { ReactNode } from 'react';
 import { mensagemErro } from '@/api/cliente.ts';
 import { useDispositivos } from '@/api/consultas.ts';
 import { dataHora, numero, relativo } from '@/lib/formato.ts';
-import { Aviso, CabecalhoPagina, LinhasCarregando, Vazio } from '@/ui/marcas.tsx';
-import { Bloco } from './painel/base.tsx';
+import { CabecalhoPagina, Falha, LinhasCarregando, Painel, Vazio } from '@/ui/marcas.tsx';
+import { Link } from 'react-router';
+import { Bloco, LINK } from './painel/base.tsx';
 
 function Medidas({ d }: { d: DispositivoSaude }) {
   const m = d.ultimaMetrica;
@@ -34,15 +35,12 @@ function Medidas({ d }: { d: DispositivoSaude }) {
 }
 
 export function Placa() {
-  const { data, isPending, error } = useDispositivos();
+  const { data, isPending, error, refetch } = useDispositivos();
   return (
-    <>
-      <CabecalhoPagina titulo="Placa e câmera" />
-      {isPending ? <LinhasCarregando /> : error ? <Aviso tom="erro">{mensagemErro(error)}</Aviso> : data.length === 0 ? <Vazio titulo="Nenhuma placa cadastrada" /> : (
-        <div className="flex max-w-[860px] flex-col gap-3">
-          {data.map((d) => <Bloco key={d.id} id={`placa-${d.id}`} titulo={d.name} acoes={<span className="text-texto-secundario">{d.id}</span>}><Medidas d={d} /></Bloco>)}
-        </div>
-      )}
-    </>
+    <div className="flex max-w-[860px] flex-col gap-3">
+      <CabecalhoPagina titulo="Placa e câmera"><Link to="/app/ajustes" className={LINK}>Voltar aos ajustes</Link></CabecalhoPagina>
+      {isPending ? <Painel><LinhasCarregando /></Painel> : error ? <Falha solto mensagem={mensagemErro(error)} tentar={() => void refetch()} /> : data.length === 0 ? <Painel><Vazio titulo="Nenhuma placa cadastrada." /></Painel>
+        : data.map((d) => <Bloco key={d.id} id={`placa-${d.id}`} titulo={d.name} acoes={<span className="text-texto-secundario">{d.id}</span>}><Medidas d={d} /></Bloco>)}
+    </div>
   );
 }

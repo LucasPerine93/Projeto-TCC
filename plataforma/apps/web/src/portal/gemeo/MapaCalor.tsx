@@ -1,4 +1,5 @@
 import { BaseCalor, pontoEmPoligono, type CelulaCalor, type MapaCalor as TMapaCalor } from '@sst/contracts';
+import { cn } from 'cn';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { mensagemErro } from '@/api/cliente.ts';
@@ -8,10 +9,10 @@ import { Cena, type Vista } from '@/cena3d/Cena.tsx';
 import { Planta2D } from '@/cena3d/Planta2D.tsx';
 import { rotulosZonas, Zonas3D } from '@/cena3d/Zonas3D.tsx';
 import { dataHora, numero } from '@/lib/formato.ts';
-import { Label } from '@/ui/label.tsx';
-import { Aviso, CabecalhoPagina, SeloOrigem } from '@/ui/marcas.tsx';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ui/select.tsx';
-import { AbasGemeo, FerramentasVista, QuadroGemeo, SecaoPainel } from './Estrutura.tsx';
+import { Aviso, CabecalhoPagina, Falha, SeloOrigem } from '@/ui/marcas.tsx';
+import { SEGMENTOS, segmento } from '../painel/base.tsx';
+import { CAMPO } from '../painel/Filtros.tsx';
+import { AbasGemeo, FerramentasVista, QuadroGemeo, SecaoPainel, SemCena } from './Estrutura.tsx';
 
 const HORA = 3_600_000;
 const PERIODOS = { '1h': ['Última hora', 1], '24h': ['Últimas 24 horas', 24], '7d': ['Últimos 7 dias', 168], '30d': ['Últimos 30 dias', 720] } as const;
@@ -19,23 +20,14 @@ type Periodo = keyof typeof PERIODOS;
 /** Permanência e tempo em risco vêm das posições, guardadas por 24 h: períodos maiores ficariam incompletos. */
 const PERIODOS_BASE: Record<BaseCalor, Periodo[]> = { eventos: ['1h', '24h', '7d', '30d'], permanencia: ['1h', '24h'], risco: ['1h', '24h'] };
 
-const BASES: Record<BaseCalor, { rotulo: string; explica: string }> = {
-  eventos: {
-    rotulo: 'Ocorrências',
-    explica: 'Conta, em cada célula, os eventos de EPI exigido não detectado e de entrada em zona de risco, pela posição em que foram observados. Encerramentos e "não foi possível verificar" não contam. Eventos marcados como detecção incorreta continuam contados, como nos indicadores.',
-  },
-  permanencia: {
-    rotulo: 'Permanência',
-    explica: 'Conta, em cada célula, os segundos em que algum rastro esteve ali. Mostra onde as pessoas passam tempo, sem dizer quem: as posições não têm identidade e são apagadas depois de 24 horas.',
-  },
-  risco: {
-    rotulo: 'Tempo em risco',
-    explica: 'Conta, em cada célula, os segundos em que alguém estava em zona de risco ou sem um EPI que a zona exige. Usa as posições, apagadas depois de 24 horas.',
-  },
+const BASES: Record<BaseCalor, { rotulo: string; conta: string }> = {
+  eventos: { rotulo: 'Ocorrências', conta: 'EPI faltando e entrada em zona de risco, no lugar em que foram registradas.' },
+  permanencia: { rotulo: 'Permanência', conta: 'Tempo que as pessoas passaram em cada lugar. As posições são apagadas depois de 24 horas.' },
+  risco: { rotulo: 'Tempo em risco', conta: 'Tempo em zona de risco ou sem um EPI exigido. As posições são apagadas depois de 24 horas.' },
 };
 
 const intervaloCelula = (c: CelulaCalor, m: number) =>
-  `x ${numero(c.i * m, 1)}–${numero((c.i + 1) * m, 1)} m · z ${numero(c.k * m, 1)}–${numero((c.k + 1) * m, 1)} m`;
+  `x ${numero(c.i * m, 1)}–${numero((c.i + 1) * m, 1)} m, z ${numero(c.k * m, 1)}–${numero((c.k + 1) * m, 1)} m`;
 
 function rotuloValor(base: BaseCalor, v: number) {
   if (base === 'eventos') return `${numero(v)} ${v === 1 ? 'ocorrência' : 'ocorrências'}`;
@@ -55,8 +47,8 @@ export function MapaCalor() {
     const fim = Math.ceil(Date.now() / 60_000) * 60_000;
     return { de: new Date(fim - PERIODOS[periodo][1] * HORA).toISOString(), ate: new Date(fim).toISOString() };
   }, [periodo]);
-  const { data: g } = useGemeo();
-  const { data: mapa, error, isPending, isFetching } = useCalor(base, de, ate);
+  const { data: g, error: erroPiso, refetch: lerPiso } = useGemeo();
+  const { data: mapa, error, isPending, isFetching, refetch } = useCalor(base, de, ate);
   const zonas = useMemo(() => g?.planta.zonas ?? [], [g]);
   const [apontada, setApontada] = useState<CelulaCalor | null>(null);
   const rotulos = useMemo(() => {
@@ -64,7 +56,7 @@ export function MapaCalor() {
     if (apontada && mapa) {
       r.push({
         id: 'celula', x: (apontada.i + 0.5) * mapa.celulaM, y: alturaCalor(apontada.valor / (mapa.maximo || 1)) + 0.12, z: (apontada.k + 0.5) * mapa.celulaM, centro: true,
-        conteudo: <span className="block rounded-sm border border-linha bg-elevada px-2 py-1 text-xs text-texto">{intervaloCelula(apontada, mapa.celulaM)} · {rotuloValor(base, apontada.valor)}</span>,
+        conteudo: <span className="block rounded-sm border border-linha bg-elevada px-2 py-1 text-xs text-texto">{intervaloCelula(apontada, mapa.celulaM)}: {rotuloValor(base, apontada.valor)}</span>,
       });
     }
     return r;
@@ -80,23 +72,21 @@ export function MapaCalor() {
   const maiores = useMemo(() => [...(mapa?.celulas ?? [])].sort((a, b) => b.valor - a.valor).slice(0, 8), [mapa]);
   const zonaDaCelula = (c: CelulaCalor, m: TMapaCalor) => {
     const centro = { x: (c.i + 0.5) * m.celulaM, z: (c.k + 0.5) * m.celulaM };
-    return zonas.filter((z) => z.active && pontoEmPoligono(centro, z.polygonXZ)).map((z) => z.id).join(', ') || '—';
+    return zonas.filter((z) => z.active && pontoEmPoligono(centro, z.polygonXZ)).map((z) => z.name).join(', ') || 'fora das zonas';
   };
 
   const rotuloCena = mapa
-    ? `Mapa de calor em 3D: ${BASES[base].rotulo.toLowerCase()} em células de ${numero(mapa.celulaM, 1)} m, de ${dataHora(mapa.de)} a ${dataHora(mapa.ate)}. Total ${rotuloValor(base, mapa.total)}; a tabela do painel lista as células com mais registros.`
+    ? `Mapa de calor em 3D: ${BASES[base].rotulo.toLowerCase()} em quadrados de ${numero(mapa.celulaM, 1)} m, de ${dataHora(mapa.de)} a ${dataHora(mapa.ate)}. Total ${rotuloValor(base, mapa.total)}; a tabela do painel lista os lugares com mais.`
     : 'Mapa de calor em 3D';
 
   return (
-    <>
-      <CabecalhoPagina titulo="Piso 3D" descricao="Onde as coisas acontecem no piso, somadas em células de 0,5 m. Escolha o que é contado e o período.">
-        <AbasGemeo />
-      </CabecalhoPagina>
+    <div className="flex flex-col gap-3">
+      <CabecalhoPagina titulo="Piso 3D"><AbasGemeo /></CabecalhoPagina>
       <QuadroGemeo
         rotuloPainel="Mapa de calor"
         cena={
           !g || !mapa ? (
-            <div aria-busy="true" aria-label="Carregando a cena" className="size-full bg-grafite" />
+            <SemCena erro={erroPiso} tentar={() => void lerPiso()} parada={!!error} />
           ) : (
             <Cena
               piso={g.planta.piso}
@@ -122,56 +112,46 @@ export function MapaCalor() {
           <>
             <SecaoPainel id="c-base" titulo="O que é contado" acoes={mapa?.simulado && <SeloOrigem />}>
               <fieldset>
-                <legend className="sr-only">Base do mapa</legend>
-                <div className="inline-flex w-full rounded-sm border border-linha p-0.5">
+                <legend className="sr-only">O que é contado</legend>
+                <div className={`${SEGMENTOS} w-full`}>
                   {(Object.keys(BASES) as BaseCalor[]).map((b) => (
-                    <label key={b} className="flex-1">
-                      <input type="radio" name="base" value={b} checked={base === b} onChange={() => definir({ base: b })} className="peer sr-only" />
-                      <span className="flex h-8 cursor-pointer items-center justify-center rounded-[1px] px-2 text-sm text-texto-secundario transition-colors duration-150 peer-checked:bg-elevada peer-checked:font-medium peer-checked:text-texto peer-focus-visible:outline-2 peer-focus-visible:outline-texto hover:text-texto">
-                        {BASES[b].rotulo}
-                      </span>
+                    <label key={b} className="flex-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-texto">
+                      <input type="radio" name="base" value={b} checked={base === b} onChange={() => definir({ base: b })} className="sr-only" />
+                      <span className={cn(segmento(base === b), 'h-full px-1.5 text-center text-[13px] leading-tight')}>{BASES[b].rotulo}</span>
                     </label>
                   ))}
                 </div>
               </fieldset>
-              <p className="mt-3 text-sm text-texto-secundario">{BASES[base].explica}</p>
-              <div className="mt-4 space-y-1.5">
-                <Label htmlFor="c-periodo">Período</Label>
-                <Select value={periodo} onValueChange={(v) => definir({ periodo: v })}>
-                  <SelectTrigger id="c-periodo" className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>{PERIODOS_BASE[base].map((p) => <SelectItem key={p} value={p}>{PERIODOS[p][0]}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
+              <p className="mt-2 text-texto-secundario">{BASES[base].conta}</p>
+              <label className="mt-2.5 block text-texto-secundario">Período
+                <select value={periodo} onChange={(e) => definir({ periodo: e.target.value })} className={CAMPO}>
+                  {PERIODOS_BASE[base].map((p) => <option key={p} value={p}>{PERIODOS[p][0]}</option>)}
+                </select>
+              </label>
             </SecaoPainel>
             <SecaoPainel id="c-escala" titulo="Escala">
-              {error ? <Aviso tom="erro">{mensagemErro(error)}</Aviso> : isPending || !mapa ? <p className="text-sm text-texto-secundario">Carregando…</p> : (
+              {error ? <div className="-mx-3.5 -my-3"><Falha mensagem={mensagemErro(error)} tentar={() => void refetch()} /></div> : isPending || !mapa ? <p className="text-texto-secundario">Carregando</p> : (
                 <div aria-busy={isFetching}>
-                  {mapa.alemDaRetencao && <div className="mb-3"><Aviso>Parte do período está além das 24 h em que as posições ficam guardadas.</Aviso></div>}
-                  <div aria-hidden className="h-2 rounded-[1px]" style={{ background: `linear-gradient(to right, #${corCalor(0).getHexString()}, #${corCalor(1).getHexString()})` }} />
-                  <div className="mt-1 flex justify-between text-xs text-texto-secundario">
+                  {mapa.alemDaRetencao && <div className="mb-3"><Aviso>Parte do período já não tem posições: elas ficam guardadas por 24 horas.</Aviso></div>}
+                  <div aria-hidden className="h-2" style={{ background: `linear-gradient(to right, #${corCalor(0).getHexString()}, #${corCalor(1).getHexString()})` }} />
+                  <div className="mt-1 flex justify-between text-[13px] text-texto-secundario">
                     <span className="num">0</span>
                     <span className="num">{rotuloValor(base, mapa.maximo)}</span>
                   </div>
-                  <p className="mt-2 text-xs text-texto-secundario">Altura e tom proporcionais à célula com mais registros. Célula sem registro não aparece.</p>
-                  <dl className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 text-sm">
-                    <dt className="text-texto-secundario">Total no período</dt>
-                    <dd className="num text-right">{rotuloValor(base, mapa.total)}</dd>
-                    <dt className="text-texto-secundario">Células com registro</dt>
-                    <dd className="num text-right">{numero(mapa.celulas.length)}</dd>
-                  </dl>
-                  <p className="mt-2 text-xs text-texto-secundario">De {dataHora(mapa.de)} a {dataHora(mapa.ate)}.</p>
+                  <p className="num mt-2">Total: {rotuloValor(base, mapa.total)}</p>
+                  <p className="num text-[13px] text-texto-secundario">De {dataHora(mapa.de)} a {dataHora(mapa.ate)}. Quadrados de {numero(mapa.celulaM, 1)} m.</p>
                 </div>
               )}
             </SecaoPainel>
-            <SecaoPainel id="c-maiores" titulo="Células com mais registros">
+            <SecaoPainel id="c-maiores" titulo="Onde mais acontece">
               {mapa && maiores.length === 0 ? (
-                <p className="text-sm text-texto-secundario">{base === 'eventos' ? 'Nenhuma ocorrência com posição no período.' : 'Nenhuma posição recebida no período.'}</p>
+                <p className="text-texto-secundario">{base === 'eventos' ? 'Nenhuma ocorrência com posição no período.' : 'Nenhuma posição guardada no período.'}</p>
               ) : mapa && (
-                <table className="w-full text-sm">
-                  <caption className="sr-only">Células com mais registros</caption>
+                <table className="num w-full">
+                  <caption className="sr-only">Lugares com mais, em metros a partir do canto do piso</caption>
                   <thead>
-                    <tr className="text-left text-xs text-texto-secundario">
-                      <th scope="col" className="pb-1.5 font-normal">Célula</th>
+                    <tr className="text-left text-[13px] text-texto-secundario">
+                      <th scope="col" className="pb-1.5 font-normal">x; z (m)</th>
                       <th scope="col" className="pb-1.5 font-normal">Zona</th>
                       <th scope="col" className="pb-1.5 text-right font-normal">{base === 'eventos' ? 'Ocorrências' : 'Segundos'}</th>
                     </tr>
@@ -179,19 +159,18 @@ export function MapaCalor() {
                   <tbody>
                     {maiores.map((c) => (
                       <tr key={`${c.i},${c.k}`} className="border-t border-linha">
-                        <td className="py-1.5 pr-2 font-mono text-xs tabular-nums">{numero(c.i * mapa.celulaM, 1)}; {numero(c.k * mapa.celulaM, 1)}</td>
-                        <td className="py-1.5 pr-2 font-mono text-xs text-texto-secundario">{zonaDaCelula(c, mapa)}</td>
-                        <td className="num py-1.5 text-right">{numero(c.valor)}</td>
+                        <td className="py-1.5 pr-2 whitespace-nowrap">{numero(c.i * mapa.celulaM, 1)}; {numero(c.k * mapa.celulaM, 1)}</td>
+                        <td className="py-1.5 pr-2 text-texto-secundario">{zonaDaCelula(c, mapa)}</td>
+                        <td className="py-1.5 text-right">{numero(c.valor)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               )}
-              {mapa && maiores.length > 0 && <p className="mt-2 text-xs text-texto-secundario">Célula indicada pelo canto de menor x; z, em metros.</p>}
             </SecaoPainel>
           </>
         }
       />
-    </>
+    </div>
   );
 }

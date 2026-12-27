@@ -320,9 +320,9 @@ function Problema() {
 // ---------- 3. A câmera ----------
 
 const ESTADOS = [
-  { Icone: CircleCheck, cor: 'text-conforme', nome: 'Presente', texto: 'há um EPI associado à região do corpo.' },
-  { Icone: TriangleAlert, cor: 'text-texto', nome: 'Não detectado', texto: 'a pessoa estava visível e o EPI não apareceu.' },
-  { Icone: CircleDashed, cor: 'text-desconhecido', nome: 'Não foi possível verificar', texto: 'oclusão, baixa confiança ou corte da imagem.' },
+  { Icone: CircleCheck, cor: 'text-conforme', nome: 'Com EPI', texto: 'há um EPI associado à região do corpo.' },
+  { Icone: TriangleAlert, cor: 'text-texto', nome: 'Sem EPI', texto: 'a pessoa estava visível e o EPI não apareceu.' },
+  { Icone: CircleDashed, cor: 'text-desconhecido', nome: 'Sem verificação', texto: 'oclusão, baixa confiança ou corte da imagem.' },
 ];
 
 function Camera({ estatico }: { estatico: boolean }) {
@@ -455,9 +455,9 @@ function PixelAoPiso({ estatico }: { estatico: boolean }) {
 
 const ETAPAS_ZONA_TEXTO = [
   { nome: 'Normal', texto: 'A pessoa está fora da zona de risco.' },
-  { nome: 'Suspeito', texto: 'Dentro da Z03, capacete não detectado. O simulador espera 1,5 s de persistência.' },
-  { nome: 'Confirmado', texto: 'A condição se manteve: o evento é gravado e a torre simulada acende o vermelho.' },
-  { nome: 'Resolvido', texto: 'A pessoa saiu da zona: evento de encerramento e torre simulada de volta ao verde.' },
+  { nome: 'Suspeito', texto: 'No entorno da máquina, sem capacete. O simulador espera 1,5 s de persistência.' },
+  { nome: 'Confirmado', texto: 'A condição se manteve: a ocorrência é gravada e a torre simulada acende o vermelho.' },
+  { nome: 'Resolvido', texto: 'A pessoa saiu da zona: o fim é gravado e a torre simulada volta ao verde.' },
 ];
 
 function Zonas({ estatico }: { estatico: boolean }) {
@@ -475,7 +475,7 @@ function Zonas({ estatico }: { estatico: boolean }) {
     >
       <p>
         No simulador e no portal, cada zona é um polígono em metros, com os EPIs exigidos e a severidade. O simulador da placa testa a posição
-        dos pés contra os polígonos e só confirma depois de um tempo de persistência; só a confirmação gera evento e acende a torre simulada.
+        dos pés contra os polígonos e só confirma depois de um tempo de persistência; só a confirmação gera ocorrência e acende a torre simulada.
       </p>
       <p>
         Na placa, hoje, a área de risco é um retângulo marcado na imagem, testado pelo centro do corpo, e a ocorrência é gravada assim que
@@ -483,9 +483,9 @@ function Zonas({ estatico }: { estatico: boolean }) {
       </p>
       <p className="flex items-start gap-2 text-texto">
         <OctagonAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-risco-texto" strokeWidth={1.5} />
-        <span>Z03 Entorno da máquina: zona de risco, exige capacete e colete.</span>
+        <span>Entorno da máquina: zona de risco, exige capacete e colete.</span>
       </p>
-      <Etapas itens={ETAPAS_ZONA_TEXTO} atual={estatico ? null : atual} rotulo="Ciclo de vida do evento" />
+      <Etapas itens={ETAPAS_ZONA_TEXTO} atual={estatico ? null : atual} rotulo="Ciclo de vida da ocorrência" />
       <p className="text-[0.8125rem]">
         A torre desta página é simulada. A sinalização pelo MCU da própria UNO Q ainda não foi feita e será demonstrativa, em maquete de baixa
         tensão: não para máquinas nem substitui dispositivos de segurança. O tempo de 1,5 s é um valor de demonstração, não medido.
@@ -497,12 +497,12 @@ function Zonas({ estatico }: { estatico: boolean }) {
 // ---------- 6. Offline-first ----------
 
 const TEXTO_REDE = [
-  'Os lotes saem assim que os eventos são gerados.',
+  'Os lotes saem assim que os registros são gerados.',
   'O envio falha. Nada é descartado.',
-  'Cada evento é gravado com UUID na Outbox SQLite da placa simulada.',
+  'Cada registro ganha um UUID e espera a rede na Outbox SQLite da placa simulada.',
   'Reenvio em lotes, com espera crescente entre tentativas.',
   'O servidor responde quais IDs aceitou e quais já tinha.',
-  'Outbox vazia, nenhuma linha duplicada.',
+  'Nenhum registro esperando a rede, nenhuma linha duplicada.',
 ];
 
 function Offline({ estatico }: { estatico: boolean }) {
@@ -517,12 +517,12 @@ function Offline({ estatico }: { estatico: boolean }) {
       alturaCena="lg:h-[260vh]"
       palco="h-[200svh]"
       estatico={estatico}
-      ilustracao={<Larga nome="Outbox e reenvio" minimo="max-lg:w-[600px]"><IlustracaoRede className="w-full" /></Larga>}
+      ilustracao={<Larga nome="Registros esperando a rede e reenvio" minimo="max-lg:w-[600px]"><IlustracaoRede className="w-full" /></Larga>}
       leitura={<Leitura>{`${ETAPAS_REDE[etapa]} · ${pendentes} na placa · ${noServidor} no servidor`}</Leitura>}
     >
       <p>
         Detectar e registrar acontecem na placa, sem depender de rede. No simulador da placa, para juntar várias placas num servidor central,
-        cada evento ganha um UUID e entra numa Outbox na mesma transação. O servidor confirma por ID, e um reenvio nunca cria uma linha nova.
+        cada registro ganha um UUID e entra na fila de envio (Outbox) na mesma transação. O servidor confirma por ID, e um reenvio nunca cria uma linha nova.
       </p>
       <p>
         Outbox, reenvio e servidor central são uma prova de conceito para várias placas, demonstrada no simulador. A placa de hoje grava as
@@ -531,14 +531,14 @@ function Offline({ estatico }: { estatico: boolean }) {
       </p>
       {!estatico && (
         <p className="dado text-texto" aria-live="off">
-          Outbox: {pendentes} pendentes · no servidor: {noServidor} · duplicados: 0
+          Esperando a rede: {pendentes}, no servidor: {noServidor}, duplicados: 0
         </p>
       )}
       <Etapas itens={itens} atual={estatico ? null : etapa} rotulo="Etapas da sincronização" />
       <p className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
         <SeloOrigem />
         <span>
-          Nos ensaios F1 a F6 do simulador, com 200 eventos por falha: perda de 0,0% e duplicidade de 0,0%. Não substituem o ensaio E4 na placa.
+          Nos ensaios F1 a F6 do simulador, com 200 registros por falha: perda de 0,0% e duplicidade de 0,0%. Não substituem o ensaio E4 na placa.
         </span>
       </p>
     </Narrativa>
@@ -553,15 +553,15 @@ function Gestao() {
       <div className={GRADE}>
         <div className="col-span-4 lg:col-span-4">
           <h2 id="gestao-t" className="titulo text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.1] text-balance">
-            Do evento à ação corretiva.
+            Da ocorrência à ação corretiva.
           </h2>
           <div className="mt-6 grid max-w-[60ch] gap-4 leading-relaxed text-texto-secundario">
             <p>
-              No portal, o técnico de segurança do trabalho revisa o evento, junta ocorrências num incidente e registra ações com responsável e prazo. O incidente
-              só encerra quando nenhuma ação está pendente.
+              O portal junta registros próximos em um caso. O técnico de segurança do trabalho revisa o caso e abre uma tratativa, com ação, responsável e prazo.
+              A tratativa só encerra quando nenhuma ação está pendente.
             </p>
             <p>
-              Um evento pode ser marcado como detecção incorreta, com motivo, sem ser apagado. Toda consulta a evidência fica na auditoria.
+              Um caso também pode ser só registrado, ou marcado como detecção errada, com motivo. Nada é apagado, e toda consulta a evidência fica na auditoria.
             </p>
             <p>
               <Link to="/app/entrar" className="inline-block py-2.5 text-texto underline decoration-borda-controle underline-offset-4 hover:decoration-texto">
@@ -611,7 +611,7 @@ function Privacidade() {
           </p>
         </div>
         <figure className="col-span-4 mt-12 lg:col-span-6 lg:col-start-7 lg:mt-0 lg:self-center">
-          <figcaption className="mb-3 text-[0.9375rem] text-texto">O que a placa simulada envia ao servidor, em um evento</figcaption>
+          <figcaption className="mb-3 text-[0.9375rem] text-texto">O que a placa simulada envia ao servidor, em um registro</figcaption>
           <pre className="overflow-x-auto rounded-md border border-linha bg-superficie p-5 font-mono text-[0.8125rem] leading-relaxed text-texto">
 {`{
   "eventId": "3f6c1a2e-7d41-4b0e-9a55-0c2f8e1d6b93",
@@ -646,7 +646,7 @@ const ENSAIOS = [
 const LIMITES = [
   'Só capacete e colete; óculos, luvas e cintos estão fora.',
   'Uma câmera fixa por placa, piso plano e lente sem distorção forte.',
-  'O detector erra por oclusão, iluminação e ângulo; por isso existe o estado "não foi possível verificar".',
+  'O detector erra por oclusão, iluminação e ângulo; por isso existe o estado "sem verificação".',
   'Ensaios em ambiente controlado; nada se generaliza para canteiros reais sem nova validação.',
 ];
 

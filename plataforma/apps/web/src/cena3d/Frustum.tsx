@@ -6,7 +6,7 @@ import { COR } from './cores.ts';
 
 export const rotuloCamera = (pose: PoseCamera): Rotulo => ({
   id: 'camera', x: pose.position.x, y: pose.position.y + 0.3, z: pose.position.z, centro: true,
-  conteudo: <span className="font-mono text-xs text-texto-secundario">CAM-01</span>,
+  conteudo: <span className="num text-xs text-texto-secundario">CAM-01</span>,
 });
 
 type P = { x: number; z: number };

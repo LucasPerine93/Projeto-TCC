@@ -1,4 +1,4 @@
-import { FiltroAnalise, turnoDaHora, type Analise as Dados, type MudancaDepoisDaAcao, type ParcelaRisco } from '@sst/contracts';
+import { diasNoGrafico, fechouEm, FiltroAnalise, linhasDaSemana, motivoSemComparacao, nomeDasOutras, ROTULO_PARCELA, SEMANA_CURTA, type Analise as Dados } from '@sst/contracts';
 import { cn } from 'cn';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -12,10 +12,6 @@ import { Numero } from '../painel/Numeros.tsx';
 import { diaCurto, GraficoDias, type MarcaDia } from '../painel/PorDia.tsx';
 import { podeTratar } from '../permissoes.ts';
 
-const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-const PARCELA: Record<ParcelaRisco, string> = {
-  withoutHelmet: 'Sem capacete', withoutVest: 'Sem colete', withoutBoth: 'Sem os dois', fullPpeInRiskZone: 'Com EPI, em zona de risco', unverifiedInRiskZone: 'Sem verificação, em zona de risco',
-};
 const parte = (v: number, total: number | null) => (!total ? '' : v > 0 && v / total < 0.005 ? 'menos de 1%' : `${numero(Math.round((v / total) * 100))}%`);
 const pct = (v: number) => `${numero(Math.round(v * 100))}%`;
 
@@ -56,8 +52,7 @@ function Numeros({ a, filtrada }: { a: Dados; filtrada: boolean }) {
 function PorDia({ a }: { a: Dados }) {
   const [tabela, setTabela] = useState(false);
   const e = escritor(a.medir);
-  // Fim de semana e feriado só aparecem quando têm valor: assim as barras somam o total e o gráfico não fica cheio de vazio.
-  const dias = a.dias.filter((d) => d.util || !!d.valor);
+  const dias = diasNoGrafico(a);
   const acoes = [...(a.acoes ?? [])].reverse();
   const marcas = acoes.flatMap((x, i): (MarcaDia & { inteiro: string })[] => {
     const dia = dias.find((d) => d.dia >= x.dia)?.dia;
@@ -72,11 +67,12 @@ function PorDia({ a }: { a: Dados }) {
   }) : [];
   const temMeta = dias.some((d) => d.meta !== null);
   const outras = a.porZona.length > 1;
+  const demais = nomeDasOutras(a);
   const chave = (cor: string, texto: string) => <span className="flex items-center gap-1.5 text-texto-secundario"><span aria-hidden className={cn('size-[11px]', cor)} />{texto}</span>;
   return (
     <Bloco id="a-dia" titulo={`${e.nome} por dia útil`} acoes={<>
       {a.destaque && chave('bg-barra', a.destaque.nome)}
-      {outras && chave('bg-fraca', a.destaque ? 'outras zonas' : 'todas as zonas')}
+      {demais && chave('bg-fraca', demais)}
       {medias.length > 0 && <span className="flex items-center gap-1.5 text-texto-secundario"><span aria-hidden className="h-[3px] w-4 bg-texto" />média antes e depois da ação</span>}
       {temMeta && <span className="flex items-center gap-1.5 text-texto-secundario"><span aria-hidden className="w-4 border-t-2 border-dashed border-risco" />meta</span>}
       <BotaoTabela aberta={tabela} aoMudar={setTabela} de={`${e.nome.toLowerCase()} por dia útil`} />
@@ -113,28 +109,31 @@ function SemanaHora({ a, turno }: { a: Dados; turno: string | undefined }) {
   const e = escritor(a.medir);
   const valor = new Map(a.semanaHora.map((c) => [`${c.semana}-${c.hora}`, c.valor]));
   const maximo = Math.max(1, ...a.semanaHora.map((c) => c.valor ?? 0));
-  // Fora dos turnos e no fim de semana, só o que teve valor: a tabela continua somando o total.
-  const horas = Array.from({ length: 24 }, (_, h) => h).filter((h) => (turnoDaHora(h) !== 'fora' && (!turno || turnoDaHora(h) === turno)) || a.semanaHora.some((c) => c.hora === h && c.valor));
-  const semanas = [1, 2, 3, 4, 5, 6, 0].filter((s) => (s > 0 && s < 6) || a.semanaHora.some((c) => c.semana === s && c.valor));
+  const { horas, semanas } = linhasDaSemana(a, turno);
   const titulo = `Dia da semana e hora, ${e.risco ? 'minutos' : 'ocorrências'}`;
+  const celula = (s: number, h: number) => {
+    const v = valor.get(`${s}-${h}`) ?? null;
+    return (
+      <td key={`${s}-${h}`} className="relative h-8 bg-grafite p-0" title={`${SEMANA_CURTA[s]}, ${h}h: ${ouSemDado(v, e.valor)}`}>
+        <span aria-hidden className="absolute inset-0 bg-risco" style={{ opacity: 0.5 * ((v ?? 0) / maximo) }} />
+        <span className="relative">{v === null ? <><span aria-hidden>·</span><span className="sr-only">sem dado</span></> : e.curto(v)}</span>
+      </td>
+    );
+  };
   return (
     <Bloco id="a-semana" titulo={titulo}>
-      <div className="overflow-x-auto px-3.5 py-3" tabIndex={0} role="region" aria-label={titulo}>
-        <table className="num w-full min-w-[440px] table-fixed border-separate border-spacing-[2px] text-center text-[13px]">
+      <div className="px-3.5 py-3">
+        <table className="num hidden w-full table-fixed border-separate border-spacing-[2px] text-center text-[13px] min-[900px]:table">
           <thead><tr><th scope="col" className="w-[34px]"><span className="sr-only">Dia</span></th>{horas.map((h) => <th key={h} scope="col" className="font-normal text-texto-secundario">{h}h</th>)}</tr></thead>
           <tbody>{semanas.map((s) => (
-            <tr key={s}>
-              <th scope="row" className="text-left font-normal text-texto-secundario">{SEMANA[s]}</th>
-              {horas.map((h) => {
-                const v = valor.get(`${s}-${h}`) ?? null;
-                return (
-                  <td key={h} className="relative h-8 bg-grafite p-0" title={`${SEMANA[s]}, ${h}h: ${ouSemDado(v, e.valor)}`}>
-                    <span aria-hidden className="absolute inset-0 bg-risco" style={{ opacity: 0.5 * ((v ?? 0) / maximo) }} />
-                    <span className="relative">{v === null ? <><span aria-hidden>·</span><span className="sr-only">sem dado</span></> : e.curto(v)}</span>
-                  </td>
-                );
-              })}
-            </tr>
+            <tr key={s}><th scope="row" className="text-left font-normal text-texto-secundario">{SEMANA_CURTA[s]}</th>{horas.map((h) => celula(s, h))}</tr>
+          ))}</tbody>
+        </table>
+        {/* No celular, as horas viram linhas: todas cabem na largura, sem rolar para o lado. */}
+        <table className="num w-full table-fixed border-separate border-spacing-[2px] text-center text-[13px] min-[900px]:hidden">
+          <thead><tr><th scope="col" className="w-9"><span className="sr-only">Hora</span></th>{semanas.map((s) => <th key={s} scope="col" className="font-normal text-texto-secundario">{SEMANA_CURTA[s]}</th>)}</tr></thead>
+          <tbody>{horas.map((h) => (
+            <tr key={h}><th scope="row" className="text-left font-normal text-texto-secundario">{h}h</th>{semanas.map((s) => celula(s, h))}</tr>
           ))}</tbody>
         </table>
       </div>
@@ -152,7 +151,7 @@ function EpiFaltando({ a }: { a: Dados }) {
           <thead className="sr-only"><tr><th scope="col">Situação</th><th scope="col">Barra</th><th scope="col">{e.nome}</th><th scope="col">Parte do total</th></tr></thead>
           <tbody>{a.epi.map((p) => (
             <tr key={p.parcela}>
-              <td>{PARCELA[p.parcela]}</td>
+              <td>{ROTULO_PARCELA[p.parcela]}</td>
               <td className="w-[30%]"><span aria-hidden className="block h-2.5 bg-barra" style={{ width: `${(p.valor / maximo) * 100}%` }} /></td>
               <td className="direita whitespace-nowrap">{e.risco ? tempo(p.valor) : numero(p.valor)}</td>
               <td className="direita text-texto-secundario">{parte(p.valor, a.total)}</td>
@@ -164,24 +163,13 @@ function EpiFaltando({ a }: { a: Dados }) {
   );
 }
 
-/** Por que não dá para comparar, com os números que faltaram. */
-function motivo({ semComparacao, antes, depois }: MudancaDepoisDaAcao) {
-  if (semComparacao === 'POUCOS_DIAS') return `Não dá para comparar: ${depois.dias === 0 ? 'nenhum dia útil' : depois.dias === 1 ? 'só 1 dia útil' : `só ${depois.dias} dias úteis`} depois da ação`;
-  const [quando, l] = depois.completos < antes.completos ? ['depois', depois] as const : ['antes', antes] as const;
-  return `Não dá para comparar: placa parada em ${l.dias - l.completos} dos ${l.dias} dias úteis ${quando}`;
-}
-const fechou = (x: MudancaDepoisDaAcao) => {
-  const n = Math.round((Date.parse(x.dia) - Date.parse(new Date(Date.parse(x.criadaEm) - 3 * 3_600_000).toISOString().slice(0, 10))) / 86_400_000);
-  return n <= 0 ? 'no mesmo dia' : n === 1 ? '1 dia' : `${n} dias`;
-};
-
 function DepoisDasAcoes({ a }: { a: Dados }) {
   const e = escritor(a.medir);
   if (!a.acoes) return null;
   const unidade = e.risco ? 'Tempo em risco' : 'Ocorrências';
   const linhas = a.acoes.map((x) => ({
     x, antes: ouSemDado(x.antes.media, e.media), depois: ouSemDado(x.depois.media, e.media),
-    diferenca: x.semComparacao ? motivo(x) : <Variacao valor={x.depois.media} antes={x.antes.media} escrever={e.diferenca} />,
+    diferenca: x.semComparacao ? motivoSemComparacao(x) : <Variacao valor={x.depois.media} antes={x.antes.media} escrever={e.diferenca} />,
   }));
   return (
     <Bloco id="a-acoes" titulo="O que mudou depois de cada ação">
@@ -192,7 +180,7 @@ function DepoisDasAcoes({ a }: { a: Dados }) {
             <tbody>{linhas.map(({ x, antes, depois, diferenca }) => (
               <tr key={x.id}>
                 <th scope="row"><Link to={`/app/tratativas/${x.incidentId}`} className={LINK}>{x.descricao}</Link></th>
-                <td>{x.zona?.name ?? 'todas'}</td><td className="direita">{diaCurto(x.dia)}</td><td className="direita">{fechou(x)}</td>
+                <td>{x.zona?.name ?? 'todas'}</td><td className="direita">{diaCurto(x.dia)}</td><td className="direita">{fechouEm(x)}</td>
                 {x.semComparacao ? <td colSpan={3} className="direita text-texto-secundario">{diferenca}</td> : <><td className="direita">{antes}</td><td className="direita">{depois}</td><td className="direita">{diferenca}</td></>}
               </tr>
             ))}</tbody>
@@ -200,7 +188,7 @@ function DepoisDasAcoes({ a }: { a: Dados }) {
           <ul className="divide-y divide-linha min-[900px]:hidden">{linhas.map(({ x, antes, depois, diferenca }) => (
             <li key={x.id} className="px-3.5 py-2.5">
               <Link to={`/app/tratativas/${x.incidentId}`} className={cn(LINK, 'font-semibold')}>{x.descricao}</Link>
-              <span className="block text-texto-secundario">{x.zona?.name ?? 'Todas as zonas'}, {diaCurto(x.dia)}, fechou em {fechou(x).replace('no mesmo dia', 'menos de 1 dia')}</span>
+              <span className="block text-texto-secundario">{x.zona?.name ?? 'Todas as zonas'}, {diaCurto(x.dia)}, fechou em {fechouEm(x).replace('no mesmo dia', 'menos de 1 dia')}</span>
               {x.semComparacao ? <span className="block text-texto-secundario">{diferenca}</span> : <span className="block">antes {antes}, depois {depois} {diferenca}</span>}
             </li>
           ))}</ul>

@@ -31,6 +31,11 @@ async function cenaPronta(page: Page) {
 
 test.describe.serial('site', () => {
   test('narrativa: uma única cena 3D, chamadas e conteúdo honesto', async ({ page }) => {
+    // Só este teste passa do limite geral de 60 s: rola as 15 paradas da narrativa com a cena 3D ligada, desenhada pelo processador (D-101).
+    test.setTimeout(120_000);
+    const t0 = Date.now();
+    const tempos: string[] = [];
+    const marcar = (nome: string, desde: number) => { tempos.push(`${nome} ${((Date.now() - desde) / 1000).toFixed(1)} s`); };
     const erros: string[] = [];
     page.on('pageerror', (e) => erros.push(String(e)));
     page.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
@@ -38,6 +43,8 @@ test.describe.serial('site', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Do pixel ao piso.' })).toBeVisible();
     await cenaPronta(page);
 
+    marcar('abrir a página e a cena', t0);
+    const t1 = Date.now();
     // A capa estática do index.html precisa dizer o mesmo que o React renderiza.
     const html = (await (await page.request.get('/')).text()).replace(/\s+/g, ' ');
     const paragrafo = (await page.locator('#inicio p').first().innerText()).replace(/\s+/g, ' ');
@@ -62,7 +69,16 @@ test.describe.serial('site', () => {
     for (const proibido of ['evita acidentes', 'reconhecimento facial ativo', 'precisão de 9']) expect(texto).not.toContain(proibido);
 
     // A narrativa inteira rola sem erro e sem criar uma segunda cena.
-    for (const [id, p] of PARADAS) await rolarAte(page, id, p);
+    marcar('conferir textos e links', t1);
+    const t2 = Date.now();
+    for (const [id, p] of PARADAS) {
+      const t = Date.now();
+      await rolarAte(page, id, p);
+      marcar(`  ${id} ${p}`, t);
+    }
+    marcar('rolar as 15 paradas', t2);
+    test.info().annotations.push({ type: 'tempo', description: tempos.join('; ') });
+    console.log(`narrativa: ${((Date.now() - t0) / 1000).toFixed(1)} s. ${tempos.join('; ')}`);
     await expect(page.locator('canvas')).toHaveCount(1);
     expect(erros).toEqual([]);
   });

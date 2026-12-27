@@ -1,14 +1,10 @@
+import { passoDoEixo } from '@sst/contracts';
 import { useId } from 'react';
 import { numero } from '@/lib/formato.ts';
 import { useLargura } from './base.tsx';
 
 /** "2026-12-23" vira "23/12". A data já é local: passar por Date mudaria o dia. */
 export const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
-
-/** Passo do eixo: até três linhas acima do zero. */
-export function passoDoEixo(maximo: number) {
-  for (let b = 1; ; b *= 10) for (const m of [1, 2, 5]) if (b * m * 3 >= maximo) return b * m;
-}
 
 export type Coluna = { dia: string; valor: number | null; completo: boolean; destaque?: number };
 export type MarcaDia = { n: number; dia: string; texto: string };

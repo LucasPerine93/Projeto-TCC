@@ -16,55 +16,50 @@ async function entrar(page: Page, papel: 'ADMIN' | 'TECNICO' | 'OPERADOR') {
   await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
 }
 
-async function escolher(page: Page, campo: string, opcao: string | RegExp) {
-  await page.locator(`#${campo}`).click();
-  await page.getByRole('option', { name: opcao }).click();
-}
-
 test.describe.serial('portal', () => {
-  test('técnico trata um evento de ponta a ponta', async ({ page }) => {
+  test('técnico trata um registro de ponta a ponta', async ({ page }) => {
     await entrar(page, 'TECNICO');
     await page.goto('/app/ocorrencias?incidente=sem&tipo=PPE_MISSING');
-    const marcaveis = page.getByRole('checkbox', { name: /Selecionar evento/ });
+    const marcaveis = page.getByRole('checkbox', { name: /Selecionar registro/ });
     await marcaveis.nth(0).check();
     await marcaveis.nth(1).check();
-    await expect(page.getByText('2 eventos selecionados')).toBeVisible();
-    await page.getByRole('region', { name: 'Eventos selecionados' }).getByRole('button', { name: 'Abrir incidente' }).click();
+    await expect(page.getByText('2 registros selecionados')).toBeVisible();
+    await page.getByRole('region', { name: 'Registros selecionados' }).getByRole('button', { name: 'Abrir tratativa' }).click();
 
-    const painel = page.getByRole('dialog', { name: 'Abrir incidente' });
-    await expect(painel.getByLabel('Título')).toHaveValue(/EPI exigido não detectado/);
-    await painel.getByLabel('Título').fill('Capacete não detectado na bancada, teste de ponta a ponta');
-    await escolher(page, 'inc-resp', /Técnico de segurança do trabalho \(demo\)/);
-    await painel.getByRole('button', { name: 'Abrir incidente' }).click();
+    const painel = page.getByRole('dialog', { name: 'Abrir tratativa' });
+    await expect(painel.getByLabel('Título')).toHaveValue(/EPI faltando/);
+    await painel.getByLabel('Título').fill('Sem capacete na bancada, teste de ponta a ponta');
+    await painel.getByLabel('Responsável').selectOption({ label: 'Técnico de segurança do trabalho (demo)' });
+    await painel.getByRole('button', { name: 'Abrir tratativa' }).click();
 
     await expect(page).toHaveURL(/\/app\/tratativas\/[0-9a-f-]{36}$/);
     await expect(page.getByRole('heading', { level: 1, name: /teste de ponta a ponta/ })).toBeVisible();
-    await expect(page.locator('header').getByText('Em tratativa')).toBeVisible();
+    const situacaoDela = page.getByRole('region', { name: 'Situação' });
+    await expect(situacaoDela.getByLabel('Situação')).toHaveValue('IN_PROGRESS');
 
-    await page.getByLabel('Descrição').fill('Orientar a equipe sobre o capacete na bancada de montagem.');
-    await escolher(page, 'acao-dono', 'Técnico de segurança do trabalho (demo)');
+    await page.getByLabel('Nova ação').fill('Orientar a equipe sobre o capacete na bancada de montagem.');
+    await page.getByLabel('Quem faz').selectOption({ label: 'Técnico de segurança do trabalho (demo)' });
     await page.getByRole('button', { name: 'Registrar ação' }).click();
     await expect(page.getByText('Orientar a equipe sobre o capacete na bancada de montagem.')).toBeVisible();
 
-    // Com ação pendente, "Encerrado" fica indisponível e a interface diz por quê.
+    // Com ação pendente, "Encerrada" fica indisponível e a interface diz por quê.
     await expect(page.getByText('Para encerrar, conclua ou cancele a ação pendente.')).toBeVisible();
     await page.getByRole('button', { name: 'Concluir' }).click();
     await expect(page.getByText(/Concluída em/)).toBeVisible();
-    await escolher(page, 'inc-status', 'Encerrado');
-    await expect(page.locator('header').getByText('Encerrado', { exact: true })).toBeVisible();
-    await expect(page.getByText(/Incidente encerrado\. Mude a situação/)).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Histórico' }).getByText('Abriu incidente')).toBeVisible();
+    await situacaoDela.getByLabel('Situação').selectOption({ label: 'Encerrada' });
+    await expect(page.getByText(/^Tratativa encerrada\. Para registrar outra ação/)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Histórico' }).getByText('Abriu tratativa')).toBeVisible();
 
     // Evidência: sob demanda, com aviso de auditoria.
-    await page.getByRole('region', { name: /Eventos vinculados/ }).getByRole('link', { name: /Abrir evento/ }).first().click();
+    await page.getByRole('region', { name: '2 registros' }).getByRole('link', { name: /Abrir registro/ }).first().click();
     await expect(page.getByRole('region', { name: 'Resolução' }).getByText('Com tratativa')).toBeVisible();
     await page.getByRole('link', { name: 'Dados deste registro' }).click();
-    await expect(page.getByText('Ver o incidente vinculado')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ver tratativa' })).toBeVisible();
     await page.getByRole('button', { name: 'Ver evidência' }).click();
     await expect(page.getByText(/^[0-9a-f]{64}$/)).toBeVisible();
   });
 
-  test('operador acompanha, mas não vê evidências nem trata incidentes', async ({ page }) => {
+  test('operador acompanha, mas não vê evidências nem abre tratativas', async ({ page }) => {
     await entrar(page, 'OPERADOR');
     const nav = page.getByRole('navigation', { name: 'Portal' }).first();
     await expect(nav.getByRole('link', { name: 'Ocorrências' })).toBeVisible();
@@ -77,16 +72,16 @@ test.describe.serial('portal', () => {
 
     await page.goto('/app/ocorrencias?tipo=PPE_MISSING');
     await expect(page.getByRole('checkbox')).toHaveCount(0);
-    await page.getByRole('link', { name: /Abrir evento/ }).first().click();
+    await page.getByRole('link', { name: /Abrir registro/ }).first().click();
     await page.getByRole('link', { name: 'Dados deste registro' }).click();
-    await expect(page.getByText('Evidências são restritas a técnicos de segurança do trabalho e à administração.')).toBeVisible();
+    await expect(page.getByText('Só o técnico de segurança do trabalho e a administração veem evidências.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver evidência' })).toHaveCount(0);
 
     // A interface esconde, mas quem recusa é o servidor.
     const id = page.url().split('/').at(-2)!;
     expect((await page.request.get(`/api/v1/portal/eventos/${id}/evidencia`)).status()).toBe(403);
     await page.goto('/app/tratativas');
-    await expect(page.getByText('Seu papel não tem acesso a esta informação.')).toBeVisible();
+    await expect(page.getByText('Só o técnico de segurança do trabalho e a administração veem as tratativas.')).toBeVisible();
   });
 
   test('administração lê a auditoria, inclusive o acesso negado', async ({ page }) => {
@@ -95,7 +90,7 @@ test.describe.serial('portal', () => {
     const tabela = page.getByRole('table', { name: 'Registros de auditoria' });
     await expect(tabela.getByText('Consultou evidência').first()).toBeVisible();
     await expect(tabela.getByText('Tentou consultar evidência sem permissão').first()).toBeVisible();
-    await expect(tabela.getByText('Abriu incidente').first()).toBeVisible();
+    await expect(tabela.getByText('Abriu tratativa').first()).toBeVisible();
   });
 
   test('a placa simulada aparece recebendo, com o selo de dados simulados', async ({ page }) => {
@@ -393,6 +388,8 @@ test.describe.serial('portal', () => {
     ['calculos', '/app/ajustes/calculos', 'ADMIN'],
     ['placa', '/app/ajustes/placa', 'ADMIN'],
     ['auditoria', '/app/ajustes/auditoria', 'ADMIN'],
+    ['casos', '/app/ocorrencias/casos', 'ADMIN'],
+    ['interessados', '/app/ajustes/interessados', 'ADMIN'],
   ];
 
   for (const tema of ['claro', 'escuro'] as const) {

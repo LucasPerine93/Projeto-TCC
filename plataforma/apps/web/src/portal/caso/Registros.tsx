@@ -1,6 +1,7 @@
 import type { CasoDetalhe, CodigoEpi, EpiNoCaso, Planta, RegistroCaso } from '@sst/contracts';
 import { cn } from 'cn';
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { diaMes, hora, horaMin, numero, tempo } from '@/lib/formato.ts';
 import { QuadroReconstituido } from '@/ui/QuadroReconstituido.tsx';
@@ -28,8 +29,14 @@ function tempoSomado(c: CasoDetalhe) {
   return `${tempo(c.tempoSomadoS)} ${onde}${c.semFim ? `, sem contar ${quantosRegistros(c.semFim)} sem fim` : ''}`;
 }
 
-/** Trecho do piso em volta da zona, com os registros numerados. Mesma vista do Painel: o comprimento na horizontal. */
-function PlantaDosRegistros({ c, sel, planta }: { c: CasoDetalhe; sel: number; planta: Planta | undefined }) {
+/** A partir daqui os números se cobririam: ficam pontos, e só o registro aberto leva número. */
+const MAX_NUMERADOS = 12;
+
+/**
+ * Trecho do piso em volta da zona, com a posição de cada registro. Mesma vista do Painel: o comprimento na horizontal.
+ * Clicar abre o registro mais perto. No teclado, a fita de horários faz o mesmo.
+ */
+function PlantaDosRegistros({ c, sel, planta, aoMudar }: { c: CasoDetalhe; sel: number; planta: Planta | undefined; aoMudar: (i: number) => void }) {
   if (!planta) return null;
   const { widthM: X, lengthM: Z } = planta.piso;
   const zona = c.registrosLista[sel]!.zona;
@@ -44,19 +51,30 @@ function PlantaDosRegistros({ c, sel, planta }: { c: CasoDetalhe; sel: number; p
   const A = (xMax - xMin) * m;
   const px = (z: number) => (z - zMin) * m;
   const py = (x: number) => (xMax - x) * m;
-  const raio = c.registros > 12 ? 8 : 10;
+  const numerados = c.registros <= MAX_NUMERADOS;
+  const abrir = (e: MouseEvent<SVGSVGElement>) => {
+    const matriz = e.currentTarget.getScreenCTM();
+    if (!matriz) return;
+    const toque = new DOMPoint(e.clientX, e.clientY).matrixTransform(matriz.inverse());
+    const perto = pontos.map((p) => ({ i: p.i, d: Math.hypot(px(p.z) - toque.x, py(p.x) - toque.y) })).sort((a, b) => a.d - b.d);
+    if (perto[0]!.d > 22) return;
+    // Pontos no mesmo lugar: cada clique passa para o seguinte.
+    const juntos = perto.filter((p) => p.d <= perto[0]!.d + 2).map((p) => p.i).sort((a, b) => a - b);
+    aoMudar(juntos.find((i) => i > sel) ?? juntos[0]!);
+  };
   return (
     <>
       {/* A folga do viewBox deixa inteiro o círculo de quem estava na beira do piso. */}
-      <svg viewBox={`-14 -14 ${L + 28} ${A + 28}`} role="img" className="num block h-auto w-full" aria-label={`Posição de ${pontos.length === 1 ? 'um registro' : `${numero(pontos.length)} registros`} no piso. Em destaque, o registro ${sel + 1}.`}>
+      <svg viewBox={`-14 -14 ${L + 28} ${A + 28}`} role="img" onClick={abrir} className="num block h-auto w-full cursor-pointer" aria-label={`Posição de ${pontos.length === 1 ? 'um registro' : `${numero(pontos.length)} registros`} no piso. Em destaque, o registro ${sel + 1}.`}>
         <rect x={0} y={0} width={L} height={A} fill="var(--color-grafite)" stroke="var(--color-linha)" />
         {zona && <polygon points={zona.polygonXZ.map((v) => `${px(v.z)},${py(v.x)}`).join(' ')} fill="none" stroke="var(--color-texto)" strokeWidth="1.3" strokeDasharray={zona.restricted ? undefined : '5 4'} />}
         {[...pontos].sort((a, b) => Number(a.i === sel) - Number(b.i === sel)).map((p) => {
           const atual = p.i === sel;
           return (
-            <g key={p.i}>
-              <circle cx={px(p.z)} cy={py(p.x)} r={atual ? 12 : raio} fill={atual ? 'var(--color-risco)' : 'var(--color-superficie)'} stroke="var(--color-risco)" strokeWidth="1.5" />
-              <text x={px(p.z)} y={py(p.x) + 3.8} textAnchor="middle" fontSize={atual ? 11 : raio + 1} fontWeight="600" fill={atual ? '#ffffff' : 'var(--color-texto)'}>{p.i + 1}</text>
+            <g key={p.i} data-registro={p.i + 1}>
+              <title>{`Registro ${p.i + 1}, ${horaMin(c.registrosLista[p.i]!.capturedAt)}`}</title>
+              <circle cx={px(p.z)} cy={py(p.x)} r={atual ? 12 : numerados ? 10 : 4} fill={atual || !numerados ? 'var(--color-risco)' : 'var(--color-superficie)'} stroke={numerados ? 'var(--color-risco)' : 'var(--color-grafite)'} strokeWidth="1.5" />
+              {(atual || numerados) && <text x={px(p.z)} y={py(p.x) + 3.8} textAnchor="middle" fontSize="11" fontWeight="600" fill={atual ? '#ffffff' : 'var(--color-texto)'}>{p.i + 1}</text>}
             </g>
           );
         })}
@@ -75,15 +93,33 @@ function Linha({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   );
 }
 
-export function Registros({ c, planta, sel, aoMudar, filtros }: { c: CasoDetalhe; planta: Planta | undefined; sel: number; aoMudar: (i: number) => void; filtros: string }) {
+const PASSO = 'flex w-11 shrink-0 cursor-pointer items-center justify-center border-linha -outline-offset-2 hover:bg-elevada aria-disabled:cursor-default aria-disabled:text-borda-controle aria-disabled:hover:bg-transparent';
+
+/** Horários dos registros. O que ficou fora da vista aparece contado em cada ponta, e os botões andam um registro por vez. */
+function Fita({ c, sel, aoMudar }: { c: CasoDetalhe; sel: number; aoMudar: (i: number) => void }) {
   const abas = useRef<HTMLDivElement>(null);
-  const r = c.registrosLista[sel]!;
+  const [fora, setFora] = useState({ antes: 0, depois: 0 });
   const n = c.registros;
+  const medir = () => {
+    const caixa = abas.current;
+    if (!caixa) return;
+    const itens = [...caixa.children] as HTMLElement[];
+    const [ini, fim] = [caixa.scrollLeft, caixa.scrollLeft + caixa.clientWidth];
+    const antes = itens.filter((e) => e.offsetLeft + e.offsetWidth / 2 < ini).length;
+    const depois = itens.filter((e) => e.offsetLeft + e.offsetWidth / 2 > fim).length;
+    setFora((v) => (v.antes === antes && v.depois === depois ? v : { antes, depois }));
+  };
   useEffect(() => {
-    // Só a fita de abas rola; a página fica onde está.
+    // Só a fita rola; a página fica onde está.
     const [caixa, aba] = [abas.current, abas.current?.children[sel] as HTMLElement | undefined];
     if (caixa && aba) caixa.scrollLeft = aba.offsetLeft - (caixa.clientWidth - aba.offsetWidth) / 2;
-  }, [sel]);
+    medir();
+  }, [sel, n]);
+  useEffect(() => {
+    const obs = new ResizeObserver(medir);
+    obs.observe(abas.current!);
+    return () => obs.disconnect();
+  }, []);
   const teclar = (e: KeyboardEvent) => {
     const novo = { ArrowRight: (sel + 1) % n, ArrowLeft: (sel - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
     if (novo === undefined) return;
@@ -91,6 +127,41 @@ export function Registros({ c, planta, sel, aoMudar, filtros }: { c: CasoDetalhe
     aoMudar(novo);
     (abas.current?.children[novo] as HTMLElement | undefined)?.focus({ preventScroll: true });
   };
+  const passo = (p: 1 | -1) => {
+    const fim = p > 0 ? sel === n - 1 : sel === 0;
+    const Icone = p > 0 ? ChevronRight : ChevronLeft;
+    return (
+      <button type="button" aria-label={p > 0 ? 'Próximo registro' : 'Registro anterior'} aria-disabled={fim || undefined} onClick={() => !fim && aoMudar(sel + p)} className={cn(PASSO, p > 0 ? 'border-l' : 'border-r')}>
+        <Icone aria-hidden className="size-5" strokeWidth={1.5} />
+      </button>
+    );
+  };
+  const resto = (q: number, lado: 'antes' | 'depois') => q > 0 && (
+    <span aria-hidden data-fora={lado} className={cn('num pointer-events-none absolute inset-y-0 flex items-center text-[13px] font-semibold', lado === 'depois' ? 'right-0 bg-linear-to-l pr-2 pl-9' : 'left-0 bg-linear-to-r pr-9 pl-2', 'from-superficie from-55% to-transparent')}>+{q}</span>
+  );
+  return (
+    <div className="flex border-b border-linha">
+      {n > 1 && passo(-1)}
+      <div className="relative min-w-0 flex-1">
+        <div ref={abas} role="tablist" aria-label="Registros do caso" onKeyDown={teclar} onScroll={medir} className="relative flex overflow-x-auto [scrollbar-width:none]">
+          {c.registrosLista.map((x, i) => (
+            <button key={x.eventId} type="button" role="tab" aria-selected={i === sel} aria-controls="quadro" tabIndex={i === sel ? 0 : -1} aria-label={`Registro ${i + 1}, ${horaMin(x.capturedAt)}`} onClick={() => aoMudar(i)}
+              className={cn('num min-h-[46px] min-w-[52px] flex-1 cursor-pointer border-t-[3px] border-r border-r-linha text-[13px] -outline-offset-2 last:border-r-0 hover:bg-elevada', i === sel ? 'border-t-risco bg-elevada' : 'border-t-transparent')}>
+              {horaMin(x.capturedAt)}
+            </button>
+          ))}
+        </div>
+        {resto(fora.antes, 'antes')}
+        {resto(fora.depois, 'depois')}
+      </div>
+      {n > 1 && passo(1)}
+    </div>
+  );
+}
+
+export function Registros({ c, planta, sel, aoMudar, filtros }: { c: CasoDetalhe; planta: Planta | undefined; sel: number; aoMudar: (i: number) => void; filtros: string }) {
+  const r = c.registrosLista[sel]!;
+  const n = c.registros;
   const duracaoS = r.fim ? (Date.parse(r.fim) - Date.parse(r.capturedAt)) / 1000 : null;
   const deQual = n > 1 ? `registro ${sel + 1} de ${n}` : 'registro único';
   return (
@@ -103,14 +174,7 @@ export function Registros({ c, planta, sel, aoMudar, filtros }: { c: CasoDetalhe
           <span>reconstituição, {deQual}</span>
         </span>
       </div>
-      <div ref={abas} role="tablist" aria-label="Registros do caso" onKeyDown={teclar} className="relative flex overflow-x-auto border-b border-linha">
-        {c.registrosLista.map((x, i) => (
-          <button key={x.eventId} type="button" role="tab" aria-selected={i === sel} aria-controls="quadro" tabIndex={i === sel ? 0 : -1} aria-label={`Registro ${i + 1}, ${horaMin(x.capturedAt)}`} onClick={() => aoMudar(i)}
-            className={cn('num min-h-[46px] min-w-[52px] flex-1 cursor-pointer border-t-[3px] border-r border-r-linha text-[13px] -outline-offset-2 last:border-r-0 hover:bg-elevada', i === sel ? 'border-t-risco bg-elevada' : 'border-t-transparent')}>
-            {horaMin(x.capturedAt)}
-          </button>
-        ))}
-      </div>
+      <Fita c={c} sel={sel} aoMudar={aoMudar} />
       <div className="flex flex-wrap">
         <table className="w-auto flex-[1_1_300px] self-start border-collapse">
           <tbody>
@@ -124,7 +188,7 @@ export function Registros({ c, planta, sel, aoMudar, filtros }: { c: CasoDetalhe
             <tr><td colSpan={2} className="px-3.5 py-2 text-[13px]"><Link to={`/app/ocorrencias/${r.eventId}/registro${filtros}`} className={LINK}>Dados deste registro</Link></td></tr>
           </tbody>
         </table>
-        <div className="max-w-[320px] flex-[1_1_220px] px-3.5 py-2.5"><PlantaDosRegistros c={c} sel={sel} planta={planta} /></div>
+        <div className="max-w-[320px] flex-[1_1_220px] px-3.5 py-2.5"><PlantaDosRegistros c={c} sel={sel} planta={planta} aoMudar={aoMudar} /></div>
       </div>
     </>
   );

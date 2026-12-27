@@ -3,9 +3,8 @@ import { cn } from 'cn';
 import { useState, type FormEvent } from 'react';
 import { useAjustes, useUsuarios } from '@/api/consultas.ts';
 import { prazoDoDia } from '@/lib/formato.ts';
-import { CONTROLE } from '../painel/Filtros.tsx';
+import { CAMPO, CONTROLE } from '../painel/Filtros.tsx';
 
-const CAMPO = cn(CONTROLE, 'mt-1 block w-full cursor-auto px-2.5 min-[900px]:min-h-[38px]');
 const BOTAO = cn(CONTROLE, 'flex-1 bg-transparent px-3 min-[900px]:min-h-[38px]');
 const PRINCIPAL = 'min-h-11 cursor-pointer rounded-sm bg-texto px-3 font-semibold text-superficie disabled:cursor-default disabled:opacity-60 min-[900px]:min-h-[42px]';
 const MOTIVOS = Object.keys(ROTULO_MOTIVO) as MotivoRevisao[];

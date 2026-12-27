@@ -26,7 +26,7 @@ type Marcador = {
 
 const visivelEntre = (g: number, a: number, b: number, rampa = 0.08) => faixa(g, a, a + rampa) * (1 - faixa(g, b - rampa, b));
 const canto = (p: readonly { x: number; z: number }[]) => ({ x: Math.min(...p.map((v) => v.x)), z: Math.min(...p.map((v) => v.z)) });
-const ROTULO_ZONA = ['', 'Normal · fora da zona', 'Suspeito · capacete não detectado', 'Confirmado · zona de risco sem capacete', 'Resolvido · saiu da zona'];
+const ROTULO_ZONA = ['', 'Normal · fora da zona', 'Suspeito · sem capacete', 'Confirmado · zona de risco sem capacete', 'Resolvido · saiu da zona'];
 
 const MARCADORES: Marcador[] = [
   ...[0, 1].map<Marcador>((i) => ({
@@ -75,12 +75,8 @@ const MARCADORES: Marcador[] = [
       opacidade: (q) => visivelEntre(q.g, 4.15, 6.1),
       conteudo: (
         <>
-          <span className="text-texto-secundario">{z.id}</span>
-          <span className="max-lg:hidden">
-            {' '}
-            {z.nome}
-            {z.risco && ' · zona de risco'}
-          </span>
+          {z.nome}
+          {z.risco && <span className="max-lg:hidden"> · zona de risco</span>}
         </>
       ),
       alinhar: 'direita',
@@ -107,7 +103,7 @@ const MARCADORES: Marcador[] = [
     opacidade: (q) => visivelEntre(q.g, 5.02, 6.0),
     texto: (q) => {
       const n = contagemRede(q.pRede).pendentes;
-      return `UNO Q simulada · Outbox: ${n} ${n === 1 ? 'pendente' : 'pendentes'}`;
+      return `UNO Q simulada, esperando a rede: ${n}`;
     },
     alinhar: 'acima',
     soLargo: true,
@@ -262,9 +258,9 @@ export function Sobreposicao({ ref }: { ref: Ref<Camada> }) {
           epi.capacete === 'PRESENT' ? (
             <Caixa key={`c${i}`} estado="ok" rotulo="capacete" curto={i === 0 ? 'capacete' : ''} cor="border-conforme" refEl={(e) => void (caixas.current[i * 3 + 1] = e)} />
           ) : epi.capacete === 'UNKNOWN' ? (
-            <Caixa key={`c${i}`} estado="incerto" rotulo="capacete: não foi possível verificar" curto="não verificado" tracejada cor="border-desconhecido" refEl={(e) => void (caixas.current[i * 3 + 1] = e)} />
+            <Caixa key={`c${i}`} estado="incerto" rotulo="capacete: sem verificação" curto="sem verificação" tracejada cor="border-desconhecido" refEl={(e) => void (caixas.current[i * 3 + 1] = e)} />
           ) : (
-            <Caixa key={`c${i}`} estado="nao" rotulo="capacete: não detectado" curto="não detectado" cor="border-transparent" refEl={(e) => void (caixas.current[i * 3 + 1] = e)} />
+            <Caixa key={`c${i}`} estado="nao" rotulo="sem capacete" curto="sem capacete" cor="border-transparent" refEl={(e) => void (caixas.current[i * 3 + 1] = e)} />
           ),
           <Caixa key={`v${i}`} estado={i === 0 ? 'ok' : undefined} rotulo={i === 0 ? 'colete' : ''} lugar="lado" cor="border-conforme" refEl={(e) => void (caixas.current[i * 3 + 2] = e)} />,
         ])}

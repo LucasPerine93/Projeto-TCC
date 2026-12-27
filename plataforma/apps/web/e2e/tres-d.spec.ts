@@ -101,7 +101,7 @@ test.describe.serial('portal 3D', () => {
     expect((await r.json()).version).toBe(3);
   });
 
-  test('operador vê o gêmeo, mas não edita zonas nem abre o replay', async ({ page }) => {
+  test('operador vê o piso, mas não edita zonas nem abre o replay', async ({ page }) => {
     await entrar(page, 'OPERADOR');
     const nav = page.getByRole('navigation', { name: 'Portal' }).first();
     await expect(nav.getByRole('link', { name: 'Piso 3D' })).toBeVisible();
@@ -110,7 +110,7 @@ test.describe.serial('portal 3D', () => {
     await expect(page.getByRole('link', { name: 'Zonas' })).toHaveCount(0);
     await page.goto('/app/piso');
     await cenaPronta(page);
-    await expect(page.getByRole('navigation', { name: 'Modos do gêmeo' }).getByRole('link', { name: 'Replay' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Modos do piso' }).getByRole('link', { name: 'Replay' })).toHaveCount(0);
     await page.goto('/app/ajustes/zonas');
     await expect(page.getByText(/edição de zonas e regras fica disponível/)).toBeVisible();
     const agora = Date.now();
@@ -118,11 +118,11 @@ test.describe.serial('portal 3D', () => {
     expect(r.status()).toBe(403);
   });
 
-  test('gêmeo ao vivo recebe posições da placa simulada', async ({ page }) => {
+  test('piso ao vivo recebe posições da placa simulada', async ({ page }) => {
     await entrar(page, 'TECNICO');
     await page.goto('/app/piso');
     await cenaPronta(page);
-    await expect(page.getByRole('complementary', { name: 'Estado do piso' }).getByText(/\d+ rastros? no piso/)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('complementary', { name: 'Estado do piso' }).getByText(/\d+ pessoas? no piso/)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/Última posição: (agora|há \d+ segundos?)/)).toBeVisible();
   });
 
@@ -150,7 +150,7 @@ test.describe.serial('portal 3D', () => {
 
       await page.goto('/app/piso');
       await cenaPronta(page);
-      await expect(page.getByText(/\d+ rastros? no piso/)).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByText(/\d+ pessoas? no piso/)).toBeVisible({ timeout: 10_000 });
       await capturar(page, 'gemeo', largura, pagina);
 
       await page.goto('/app/piso/calor');
@@ -165,10 +165,9 @@ test.describe.serial('portal 3D', () => {
       await page.goto('/app/piso/replay');
       await cenaPronta(page);
       await page.getByLabel('Início').fill(await campoLocal(page, 3 * 60_000));
-      await page.getByRole('button', { name: 'Carregar trajetórias' }).click();
+      await page.getByRole('button', { name: 'Carregar trajetos' }).click();
       await expect(page.getByRole('heading', { name: 'Reprodução' })).toBeVisible();
-      await page.locator('#r-vel').click();
-      await page.getByRole('option', { name: '8×' }).click();
+      await page.getByLabel('Velocidade').selectOption('8');
       await page.getByRole('button', { name: 'Reproduzir' }).click();
       await page.waitForTimeout(2500);
       await page.getByRole('button', { name: 'Pausar' }).click();
