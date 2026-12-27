@@ -256,14 +256,14 @@ describe('indicadores', () => {
     expect(ind.conformidade).toMatchObject({ amostras: 150, conformes: 110, indeterminadas: 20 });
     expect(ind.conformidade.tc).toBeCloseTo(110 / 130);
     expect(ind.conformidade.taxaIndeterminacao).toBeCloseTo(20 / 150);
-    expect(ind.conformidade.porZona.find((z) => z.zoneId === 'Z02')).toMatchObject({ ocorrencias: 3 });
+    expect(ind.conformidade.porZona.find((z) => z.zoneId === 'Z02')).toMatchObject({ ocorrencias: 2 });
     expect(ind.conformidade.porZona.find((z) => z.zoneId === 'Z02')!.tc).toBeCloseTo(70 / 80);
     expect(ind.conformidade.porZona.find((z) => z.zoneId === 'Z03')!.tc).toBeNull();
-    // EVENT_RESOLVED não é ocorrência.
-    expect(ind.ocorrencias).toBe(3);
+    // Nem EVENT_RESOLVED nem INDETERMINATE são ocorrência (D-77).
+    expect(ind.ocorrencias).toBe(2);
     expect(ind.distribuicao.find((d) => d.tipo === 'PPE_MISSING')).toMatchObject({ n: 2 });
     expect(ind.horasObservadas).toBeCloseTo(60 / 3600);
-    expect(ind.ocorrenciasPorHora).toBeCloseTo(3 / (60 / 3600));
+    expect(ind.ocorrenciasPorHora).toBeCloseTo(2 / (60 / 3600));
     expect(ind.simulado).toBe(true);
     expect(ind.granularidade).toBe('hora');
   });

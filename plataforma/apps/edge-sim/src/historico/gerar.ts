@@ -1,13 +1,12 @@
 import { createHash } from 'node:crypto';
-import { horaLocal, type ConfigBorda, type EventoBorda, type Observacao } from '@sst/contracts';
+import { diaDeOperacao, inicioDoDia, somarDias, type AmostraRastro, type ConfigBorda, type EventoBorda, type Observacao } from '@sst/contracts';
 import { criarAleatorio, type Aleatorio } from '../aleatorio.ts';
 import { BordaSimulada } from '../borda.ts';
-import { diaDeOperacao, ritmoDeTurno } from '../mundo/ritmo.ts';
+import { ritmoDeTurno } from '../mundo/ritmo.ts';
 import { Outbox } from '../outbox/outbox.ts';
 import { RedeSimulada } from '../sync/rede.ts';
 
 const MIN = 60_000;
-const DIA = 24 * 60 * MIN;
 export const SEMENTE_HISTORICO = 20261226;
 export const VERSAO_MODELO_HISTORICO = 'simulador-historico-1';
 /** Em cada dia de operação, a chance de a placa ficar um período fora do ar, e por quanto tempo. */
@@ -21,18 +20,12 @@ export type DiaSimulado = {
   falha: { de: Date; ate: Date } | null;
   eventos: EventoBorda[];
   observacoes: Observacao[];
+  /** Só quando pedidos: posição de cada pessoa, segundo a segundo. */
+  rastros: AmostraRastro[];
 };
 
-/** Meia-noite local de um dia. O fuso do site tem diferença de horas cheias para UTC. */
-export function inicioDoDia(dia: string): number {
-  const utc = Date.parse(`${dia}T00:00:00Z`);
-  for (let h = -14; h <= 14; h++) {
-    const l = horaLocal(utc + h * 60 * MIN);
-    if (l.dia === dia && l.hora === 0) return utc + h * 60 * MIN;
-  }
-  throw new Error(`sem meia-noite local em ${dia}`);
-}
-export const somarDias = (dia: string, n: number) => new Date(Date.parse(`${dia}T00:00:00Z`) + n * DIA).toISOString().slice(0, 10);
+/** O que o cenário de demonstração muda no dia comum. Vazio no histórico normal. */
+export type VariacaoDoDia = { idaAMaquina?: (instante: number) => number; ate?: Date; comRastros?: boolean };
 
 const uuidDe = (rnd: Aleatorio) => () => {
   const b = Buffer.from(Array.from({ length: 16 }, () => Math.floor(rnd() * 256)));
@@ -46,12 +39,12 @@ const uuidDe = (rnd: Aleatorio) => () => {
  * amostragem e Outbox), com um relógio que anda um segundo por quadro. Nenhum total é escolhido: tudo sai das regras.
  * A semente do dia vem da semente geral mais a data, então o mesmo dia sai sempre igual.
  */
-export function simularDia(dia: string, config: ConfigBorda, semente = SEMENTE_HISTORICO): DiaSimulado {
+export function simularDia(dia: string, config: ConfigBorda, semente = SEMENTE_HISTORICO, variacao: VariacaoDoDia = {}): DiaSimulado {
   const rnd = criarAleatorio(createHash('sha256').update(`${semente}|${dia}`).digest().readUInt32LE());
   const inicio = inicioDoDia(dia);
-  const fim = inicioDoDia(somarDias(dia, 1));
+  const fim = Math.min(inicioDoDia(somarDias(dia, 1)), variacao.ate?.getTime() ?? Infinity);
   const operacao = diaDeOperacao(dia);
-  const ritmo = ritmoDeTurno(rnd);
+  const ritmo = ritmoDeTurno(rnd, variacao.idaAMaquina);
   const novoId = uuidDe(rnd);
 
   let falha: DiaSimulado['falha'] = null;
@@ -62,6 +55,7 @@ export function simularDia(dia: string, config: ConfigBorda, semente = SEMENTE_H
 
   const eventos: EventoBorda[] = [];
   const observacoes: Observacao[] = [];
+  const rastros: AmostraRastro[] = [];
   // Depois da falha a placa reinicia: quem estava com ocorrência aberta fica sem registro de fim, como na vida real.
   const trechos = falha ? [[inicio, falha.de.getTime()], [falha.ate.getTime(), fim]] as const : [[inicio, fim]] as const;
   for (const [de, ate] of trechos) {
@@ -74,10 +68,11 @@ export function simularDia(dia: string, config: ConfigBorda, semente = SEMENTE_H
     // O quadro em `ate` só fecha o último minuto. Sem ninguém no piso, um quadro por minuto basta.
     for (let t = de; t <= ate; ) {
       eventos.push(...borda.quadro(t, 1000));
+      if (variacao.comRastros && t < fim) rastros.push(...borda.rastros());
       t += borda.ultimas.length === 0 && t % MIN === 0 ? MIN : 1000;
     }
     observacoes.push(...outbox.observacoesPendentes(1_000_000, Infinity).map((o) => o.observacao));
     outbox.fechar();
   }
-  return { dia, operacao, falha, eventos: eventos.filter((e) => Date.parse(e.capturedAt) < fim), observacoes };
+  return { dia, operacao, falha, eventos: eventos.filter((e) => Date.parse(e.capturedAt) < fim), observacoes, rastros };
 }

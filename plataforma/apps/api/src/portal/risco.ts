@@ -24,8 +24,10 @@ function medir(linhas: Linha[], observado: Observado[]): MedidaRisco {
  * Tempo em risco (D-72). Cada amostra vale uma pessoa por um segundo, já classificada pela placa com a versão da zona que
  * valia na hora: editar a zona depois não muda o passado. Janelas anteriores à D-72 têm contador nulo e contam como "sem dado".
  */
-export async function calcularTempoEmRisco(banco: Banco, de: Date, ate: Date, filtro: { zona?: string | undefined; turno?: Turno | undefined } = {}): Promise<TempoEmRisco> {
-  const onde = Prisma.sql`"periodStart" >= ${de} AND "periodStart" < ${ate} AND "riskSamples" IS NOT NULL ${filtro.zona ? Prisma.sql`AND "zoneId" = ${filtro.zona}` : Prisma.empty}`;
+export async function calcularTempoEmRisco(banco: Banco, de: Date, ate: Date, filtro: { zona?: string | undefined; turno?: Turno | undefined; corteMs?: number | null } = {}): Promise<TempoEmRisco> {
+  // `corteMs`: de cada dia, só o que vem antes desse tanto depois da meia-noite. É o que deixa a média comparável com um dia em andamento.
+  const corte = filtro.corteMs != null ? Prisma.sql`AND ("periodStart" AT TIME ZONE ${FUSO_SITE})::time < (${filtro.corteMs / 1000} * interval '1 second')::time` : Prisma.empty;
+  const onde = Prisma.sql`"periodStart" >= ${de} AND "periodStart" < ${ate} AND "riskSamples" IS NOT NULL ${filtro.zona ? Prisma.sql`AND "zoneId" = ${filtro.zona}` : Prisma.empty} ${corte}`;
   const dia = Prisma.sql`to_char("periodStart" AT TIME ZONE ${FUSO_SITE}, 'YYYY-MM-DD')`;
   const hora = Prisma.sql`extract(hour FROM "periodStart" AT TIME ZONE ${FUSO_SITE})::int`;
   const [linhasTodas, observadoTodo, observadoZonaTodo, zonas, simulados] = await Promise.all([

@@ -14,6 +14,25 @@ export const ROTULO_TURNO = { ...Object.fromEntries(TURNOS.map((t) => [t.id, t.r
 /** Turno de uma hora local de 0 a 23. O fim não pertence ao turno: 12h já é tarde. */
 export const turnoDaHora = (hora: number): Turno => TURNOS.find((t) => hora >= t.inicioH && hora < t.fimH)?.id ?? 'fora';
 
+/** Feriados nacionais de data fixa. Os móveis (Carnaval, Sexta-feira Santa, Corpus Christi) ficam de fora. */
+const FERIADOS = new Set(['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25']);
+/** Dia útil (AAAA-MM-DD): segunda a sexta, fora de feriado nacional de data fixa. */
+export function diaDeOperacao(dia: string): boolean {
+  const semana = new Date(`${dia}T12:00:00Z`).getUTCDay();
+  return semana !== 0 && semana !== 6 && !FERIADOS.has(dia.slice(5));
+}
+
+export const somarDias = (dia: string, n: number) => new Date(Date.parse(`${dia}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+/** Meia-noite local de um dia, em ms. O fuso do site tem diferença de horas cheias para UTC. */
+export function inicioDoDia(dia: string): number {
+  const utc = Date.parse(`${dia}T00:00:00Z`);
+  for (let h = -14; h <= 14; h++) {
+    const l = horaLocal(utc + h * 3_600_000);
+    if (l.dia === dia && l.hora === 0) return utc + h * 3_600_000;
+  }
+  throw new Error(`sem meia-noite local em ${dia}`);
+}
+
 const partes = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO_SITE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 /** Dia (AAAA-MM-DD), hora e minuto no fuso do site. */
 export function horaLocal(instante: number | Date): { dia: string; hora: number; minuto: number } {

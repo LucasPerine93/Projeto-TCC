@@ -1,16 +1,16 @@
 import os from 'node:os';
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
-import { urlBancoE2e } from './e2e/banco-e2e.ts';
+import { GRUPO, PORTAS, urlBancoE2e } from './e2e/banco-e2e.ts';
 
 // Portas e banco próprios, para não colidir com "npm run dev" nem com os testes da API.
-const API = 4010;
-const WEB = 5180;
+const { api: API, web: WEB, sim: SIM, torre: TORRE } = PORTAS;
 const origem = `http://localhost:${WEB}`;
 const banco = urlBancoE2e();
 
 export default defineConfig({
   testDir: './e2e',
+  outputDir: `./test-results/${GRUPO}`,
   globalSetup: './e2e/preparar.ts',
   fullyParallel: false,
   workers: 1,
@@ -39,16 +39,16 @@ export default defineConfig({
     {
       // A placa simulada ao vivo, contra a mesma API: o portal recebe eventos pelo canal SSE durante os testes.
       command: 'node --import tsx ../edge-sim/src/principal.ts',
-      url: 'http://127.0.0.1:4110/estado',
-      env: { SIM_API: `http://127.0.0.1:${API}`, SIM_CONTROL_PORT: '4110', SIM_DATA_DIR: path.join(os.tmpdir(), `sst-e2e-sim-${Date.now()}`) },
+      url: `http://127.0.0.1:${SIM}/estado`,
+      env: { SIM_API: `http://127.0.0.1:${API}`, SIM_CONTROL_PORT: String(SIM), SIM_DATA_DIR: path.join(os.tmpdir(), `sst-e2e-sim-${GRUPO}-${Date.now()}`) },
       reuseExistingServer: false,
       timeout: 60_000,
     },
     {
       // Torre de sinalização simulada, assinando o canal local da placa simulada acima.
       command: 'node --import tsx ../signal-sim/src/servidor.ts',
-      url: 'http://127.0.0.1:4210/',
-      env: { SIGNAL_PORT: '4210', SIM_CONTROL_URL: 'http://127.0.0.1:4110' },
+      url: `http://127.0.0.1:${TORRE}/`,
+      env: { SIGNAL_PORT: String(TORRE), SIM_CONTROL_URL: `http://127.0.0.1:${SIM}` },
       reuseExistingServer: false,
       timeout: 60_000,
     },

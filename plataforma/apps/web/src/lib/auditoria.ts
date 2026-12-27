@@ -9,6 +9,9 @@ export const ROTULO_ACAO_AUDITORIA: Record<string, string> = {
   EVIDENCE_DENIED: 'Tentou consultar evidência sem permissão',
   EVENT_REVIEW: 'Marcou detecção incorreta',
   EVENT_REVIEW_REMOVE: 'Desfez marcação de detecção incorreta',
+  CASE_RESOLVE: 'Resolveu caso',
+  CASE_UNDO: 'Desfez a resolução de um caso',
+  SETTING_UPDATE: 'Mudou um ajuste',
   INCIDENT_CREATE: 'Abriu incidente',
   INCIDENT_UPDATE: 'Alterou incidente',
   INCIDENT_LINK_EVENTS: 'Vinculou eventos ao incidente',
@@ -24,6 +27,10 @@ export const ROTULO_ACAO_AUDITORIA: Record<string, string> = {
   INTEREST_VIEW: 'Abriu um contato de interessado',
   INTEREST_UPDATE: 'Alterou a situação de um contato',
   INTEREST_DELETE: 'Apagou um contato de interessado',
+};
+
+const DESFECHO: Record<string, string> = {
+  TRATATIVA: 'tratativa', REGISTRO: 'só registrado', DETECCAO_ERRADA: 'detecção errada', TREATED: 'tratativa', LOGGED: 'só registrado', FALSE_DETECTION: 'detecção errada',
 };
 
 /** Resumo legível dos detalhes gravados na auditoria. Nunca mostra dado pessoal: só o que a ação registrou. */
@@ -42,6 +49,11 @@ export function resumoMetadados(acao: string, m: unknown): string {
   if (acao === 'INTEREST_UPDATE' && o.status) partes.push(o.status === 'RESPONDIDO' ? 'marcado como respondido' : 'voltou para novo');
   if (acao === 'INTEREST_LIST' && typeof o.quantidade === 'number') partes.push(`${o.quantidade} ${o.quantidade === 1 ? 'contato' : 'contatos'}`);
   if (acao === 'EVENT_REVIEW' && o.reason) partes.push(ROTULO_MOTIVO[o.reason as MotivoRevisao]);
+  if (acao === 'CASE_RESOLVE' || acao === 'CASE_UNDO') {
+    const n = Array.isArray(o.eventos) ? o.eventos.length : 0;
+    return `${DESFECHO[String(o.desfecho)] ?? ''} · ${n} ${n === 1 ? 'registro' : 'registros'}`;
+  }
+  if (acao === 'SETTING_UPDATE') return `${o.de ?? 'sem valor'} → ${o.para ?? 'sem valor'}${o.voltouAoPadrao ? ' (padrão)' : ''}`;
   if (typeof o.eventos === 'number') partes.push(`${o.eventos} ${o.eventos === 1 ? 'evento' : 'eventos'}`);
   if (typeof o.linhas === 'number') partes.push(`${o.linhas} linhas`);
   if (acao === 'ZONE_UPDATE' && typeof o.de === 'number') return `versão ${o.de} → ${o.para}`;

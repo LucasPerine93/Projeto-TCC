@@ -2,10 +2,11 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import '@sst/api/ambiente';
+import { PORTAS } from './banco-e2e.ts';
 
 // Fase E: formulário de interesse do site e painel "Interessados" do portal.
 const CAPTURAS = path.resolve(import.meta.dirname, '../../../docs/screenshots/faseE');
-const ORIGEM = 'http://localhost:5180';
+const ORIGEM = `http://localhost:${PORTAS.web}`;
 const credencial = (papel: 'ADMIN' | 'TECNICO' | 'OPERADOR') => ({ email: process.env[`SEED_${papel}_EMAIL`]!, senha: process.env[`SEED_${papel}_PASSWORD`]! });
 
 // Contatos fictícios, só para os testes e as capturas.

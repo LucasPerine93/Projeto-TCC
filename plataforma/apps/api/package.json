@@ -39,6 +39,7 @@
     "./ambiente": "./src/ambiente.ts",
     "./seed": "./prisma/seed.ts",
     "./linhas": "./src/edge/linhas.ts",
-    "./risco": "./src/portal/risco.ts"
+    "./risco": "./src/portal/risco.ts",
+    "./casos": "./src/portal/casos.ts"
   }
 }

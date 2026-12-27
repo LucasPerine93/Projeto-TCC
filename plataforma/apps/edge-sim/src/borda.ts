@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ConfigBorda, pontoEmPoligono, type ConfigBorda as TConfig, type ZonaVigente } from '@sst/contracts';
+import { avaliarPresenca, ConfigBorda, pontoEmPoligono, type AmostraRastro, type ConfigBorda as TConfig, type ZonaVigente } from '@sst/contracts';
 import { Mundo } from './mundo/mundo.ts';
 import type { Ritmo } from './mundo/ritmo.ts';
 import type { Outbox } from './outbox/outbox.ts';
@@ -78,13 +78,22 @@ export class BordaSimulada {
     return eventos;
   }
 
+  /** Posições do último quadro. A zona e a marca de risco são as mesmas da contagem do tempo em risco (D-72). */
+  rastros(): AmostraRastro[] {
+    return this.ultimas.map((ob) => {
+      const zonas = this.zonasEm(ob.posicao);
+      const presenca = avaliarPresenca(ob.ppe, zonas);
+      return {
+        trackRef: ob.trackRef, capturedAt: new Date(ob.instante).toISOString(),
+        position: { x: Math.round(ob.posicao.x * 100) / 100, z: Math.round(ob.posicao.z * 100) / 100 },
+        ppe: ob.ppe, zoneId: (presenca?.zona ?? zonas[0])?.zoneId ?? null, risk: presenca?.parcela != null,
+      };
+    });
+  }
+
   async enviarRastros() {
     if (this.ultimas.length === 0) return;
-    const samples = this.ultimas.map((ob) => ({
-      trackRef: ob.trackRef, capturedAt: new Date(ob.instante).toISOString(),
-      position: { x: Math.round(ob.posicao.x * 100) / 100, z: Math.round(ob.posicao.z * 100) / 100 },
-      ppe: ob.ppe, zoneId: this.zonasEm(ob.posicao)[0]?.zoneId ?? null,
-    }));
+    const samples = this.rastros();
     // Posição é efêmera: sem rede, simplesmente não é enviada (não entra na Outbox).
     await this.chamar('/tracks', { method: 'POST', body: JSON.stringify({ deviceId: this.o.deviceId, samples }) }).catch(() => undefined);
   }

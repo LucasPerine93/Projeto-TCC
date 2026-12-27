@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { InstanteUtc, type EpiAssessment } from './comum.ts';
+import { InstanteUtc, ZoneId, type EpiAssessment } from './comum.ts';
 import type { EventoResumo } from './portal.ts';
 import type { EstadoPresenca } from './risco.ts';
+import { IDS_TURNO, type Turno } from './turnos.ts';
 import { CodigoEpi, PoligonoXZ, Severidade } from './zona.ts';
 
 // Gêmeo digital, editor de zonas, mapa de calor e replay (Fase 5).
@@ -65,9 +66,13 @@ export type Gemeo = {
   simulado: boolean;
 };
 
-export const BaseCalor = z.enum(['eventos', 'permanencia']);
+/** `risco`: segundos em que a placa contava a pessoa como tempo em risco, com a regra da zona que valia na hora. */
+export const BaseCalor = z.enum(['eventos', 'permanencia', 'risco']);
 export type BaseCalor = z.infer<typeof BaseCalor>;
-export const FiltroCalor = z.object({ de: InstanteUtc.optional(), ate: InstanteUtc.optional(), base: BaseCalor.default('eventos') });
+export const FiltroCalor = z.object({
+  de: InstanteUtc.optional(), ate: InstanteUtc.optional(), base: BaseCalor.default('eventos'),
+  zona: ZoneId.optional(), turno: z.enum(IDS_TURNO as [Turno, ...Turno[]]).optional(),
+});
 export const TAMANHO_CELULA_M = 0.5;
 export type CelulaCalor = { i: number; k: number; valor: number };
 export type MapaCalor = {
@@ -80,7 +85,7 @@ export type MapaCalor = {
   total: number;
   maximo: number;
   simulado: boolean;
-  /** Permanência só existe dentro da retenção das posições (24 h); antes disso o mapa fica incompleto. */
+  /** Permanência e risco usam as posições, que só existem dentro da retenção das posições (24 h); antes disso o mapa fica incompleto. */
   alemDaRetencao: boolean;
 };
 

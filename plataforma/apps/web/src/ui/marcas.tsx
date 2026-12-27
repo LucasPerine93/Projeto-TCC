@@ -165,7 +165,8 @@ export function Vazio({ titulo, children }: { titulo: string; children?: ReactNo
 
 export function LinhasCarregando({ linhas = 6 }: { linhas?: number }) {
   return (
-    <div aria-busy="true" aria-label="Carregando" className="divide-y divide-linha">
+    <div aria-busy="true" className="divide-y divide-linha">
+      <span className="sr-only">Carregando</span>
       {Array.from({ length: linhas }, (_, i) => (
         <div key={i} className="flex h-9 items-center gap-6 px-4">
           <span className="h-2.5 w-20 rounded-sm bg-elevada" />

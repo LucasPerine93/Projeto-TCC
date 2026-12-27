@@ -26,6 +26,8 @@ npm run e2e -w @sst/web   # site e portal no navegador (Playwright)
 
 Os testes da API precisam do Docker no ar e usam um banco separado. A comparação da homografia com o código da borda precisa de Python com numpy; sem ele, esse teste é pulado.
 
+Para o `e2e` acabar antes, rode os arquivos em grupos, cada um com portas e banco próprios: `E2E_GRUPO=1 npx playwright test portal` junto com `E2E_GRUPO=2 npx playwright test interesse`, em `apps/web`. Depois rode `tres-d` e `site`, um de cada vez: os dois desenham 3D por software e, juntos, disputam a CPU até estourar o tempo.
+
 O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-4/`, `fase-5/`, `fase-6/` (site, com e sem 3D) e `faseE/` (formulário de interesse e painel Interessados). As portas de desenvolvimento ficam livres.
 
 ## Estado
@@ -137,9 +139,15 @@ Pare o `npm run dev` antes: o roteiro usa as portas 4000, 5173, 4100 e 4200 e o 
 ```bash
 npm run sim                     # só o simulador (a API precisa estar no ar)
 npm run sim:cenario -- todos    # ensaios F1 a F6
+npm run sim:cenario -- F4 --m 500
 npm run historico               # 60 dias de histórico simulado, até ontem (cerca de 1 min)
 npm run historico -- --banco=sst_edge_historico   # o mesmo, em um banco separado
-npm run sim:cenario -- F4 --m 500
+npm run historico -- --demonstracao               # CENÁRIO MONTADO, em sst_edge_demonstracao (DECISOES, D-83)
+
+npm run portal:historico                    # abre o portal no histórico normal
+npm run portal:demonstracao                 # abre o portal no cenário montado
+npm run portal:demonstracao -- --antes      # a versão antiga (tag portal-antes), com os mesmos dados
+npm run portal:demonstracao -- --zerar      # começa a cópia de novo, entre um participante e outro
 ```
 
 Com o simulador ligado, `http://127.0.0.1:4100/estado` mostra a rede, a fila da Outbox e o sinal. `POST /rede/cair` e `POST /rede/voltar` simulam a queda do Wi-Fi. Com `SIM_RITMO=turno` o piso segue o ritmo do histórico, sem ninguém fora do turno; o padrão é movimento sem parar. Com `SIM_ROTEIRO=1` não há trabalhadores aleatórios: `POST /roteiro/pessoa` (`{x, z, helmet, vest, velocidade?, teleporte?}`) põe ou move uma pessoa e `DELETE /roteiro/pessoa` a retira. `POST /rede/perder-respostas` (`{n}`) descarta as próximas n respostas de lote de eventos depois de o servidor gravar, e `GET /outbox/ids` lista os IDs e o estado de cada evento na Outbox. A Outbox fica em `%LOCALAPPDATA%\sst-edge-sim` (ou em `SIM_DATA_DIR`).

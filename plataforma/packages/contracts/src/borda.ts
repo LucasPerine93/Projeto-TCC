@@ -83,6 +83,8 @@ export const AmostraRastro = z.object({
   position: PosicaoMetros,
   ppe: EstadosEpi,
   zoneId: ZoneId.nullable(),
+  /** A placa está contando esta pessoa como tempo em risco agora. Vem dela porque só ela sabe a versão da zona em uso. */
+  risk: z.boolean().optional(),
 });
 export type AmostraRastro = z.infer<typeof AmostraRastro>;
 export const LoteRastros = z.object({ deviceId: DeviceId, samples: z.array(AmostraRastro).min(1).max(500) });

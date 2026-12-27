@@ -10,6 +10,7 @@ import type { Prisma } from '../gerado/prisma/client.ts';
 import type { Barramento } from '../tempo-real/barramento.ts';
 import { validar } from '../validar.ts';
 import { auditar } from './auditoria.ts';
+import { travarRegistros } from './casos.ts';
 import { idValido } from './eventos.ts';
 import { INCLUIR_RESUMO, iso, resumoEvento } from './projecao.ts';
 import { exigirPapel } from './sessao.ts';
@@ -43,18 +44,19 @@ function resumoIncidente(i: IncidenteComResumo, agora = new Date()): IncidenteRe
   };
 }
 
-async function exigirUsuarioAtivo(banco: Banco, id: string | null | undefined) {
+export async function exigirUsuarioAtivo(banco: Banco, id: string | null | undefined) {
   if (!id) return;
   if (!(await banco.user.count({ where: { id, active: true } }))) throw new ErroHttp(422, 'USER_UNKNOWN');
 }
 
-/** Vincula eventos livres a um incidente. Se algum já tiver outro incidente, nada é alterado. */
+/** Vincula eventos livres a um incidente. Se algum já tiver outro incidente ou for de um caso resolvido, nada é alterado. */
 async function vincular(tx: Prisma.TransactionClient, incidentId: string, eventIds: string[]) {
   const ids = [...new Set(eventIds.map((e) => e.toLowerCase()))];
-  const encontrados = await tx.detectionEvent.findMany({ where: { eventId: { in: ids } }, select: { eventId: true, incidentId: true } });
+  // Travados antes de ler: duas pessoas ao mesmo tempo não conseguem prender o mesmo registro a duas tratativas.
+  const encontrados = await travarRegistros(tx, ids);
   const faltando = ids.filter((id) => !encontrados.some((e) => e.eventId === id));
   if (faltando.length) throw new ErroHttp(422, 'EVENT_UNKNOWN', faltando);
-  const ocupados = encontrados.filter((e) => e.incidentId && e.incidentId !== incidentId).map((e) => e.eventId);
+  const ocupados = encontrados.filter((e) => (e.incidentId ? e.incidentId !== incidentId : e.resolutionId !== null)).map((e) => e.eventId);
   if (ocupados.length) throw new ErroHttp(409, 'EVENT_ALREADY_LINKED', ocupados);
   await tx.detectionEvent.updateMany({ where: { eventId: { in: ids }, incidentId: null }, data: { incidentId } });
   return ids;

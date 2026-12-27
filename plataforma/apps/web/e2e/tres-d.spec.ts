@@ -2,11 +2,12 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import '@sst/api/ambiente';
+import { PORTAS } from './banco-e2e.ts';
 
 // Fase 5. Roda depois de portal.spec.ts (ordem alfabética, um worker): a zona editada aqui não altera as capturas da Fase 4.
 const CAPTURAS = path.resolve(import.meta.dirname, '../../../docs/screenshots/fase-5');
-const SIM = 'http://127.0.0.1:4110';
-const TORRE = 'http://127.0.0.1:4210';
+const SIM = `http://127.0.0.1:${PORTAS.sim}`;
+const TORRE = `http://127.0.0.1:${PORTAS.torre}`;
 const credencial = (papel: 'ADMIN' | 'TECNICO' | 'OPERADOR') => ({ email: process.env[`SEED_${papel}_EMAIL`]!, senha: process.env[`SEED_${papel}_PASSWORD`]! });
 
 async function entrar(page: Page, papel: 'ADMIN' | 'TECNICO' | 'OPERADOR') {
@@ -47,8 +48,9 @@ test.describe.serial('portal 3D', () => {
     test.setTimeout(120_000);
     await entrar(page, 'TECNICO');
     // A Z03 original pode ou não estar sinalizando agora (os trabalhadores são aleatórios); o que importa é a versão.
-    const antes = await (await request.get(`${SIM}/estado`)).json();
-    expect(antes.configVersion).toBeTruthy();
+    const estado = async () => (await request.get(`${SIM}/estado`)).json();
+    await expect.poll(async () => (await estado()).configVersion, { timeout: 15_000 }).toBeTruthy(); // o simulador pode estar acabando de subir
+    const antes = await estado();
 
     await page.goto('/app/zonas');
     await page.getByRole('button', { name: /Z03 Entorno da máquina/ }).click();

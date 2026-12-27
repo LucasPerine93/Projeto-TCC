@@ -5,6 +5,7 @@ import { calcularTempoEmRisco } from '@sst/api/risco';
 import { horaLocal, turnoDaHora, type ConfigBorda } from '@sst/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { subirServidorDeEnsaio, type ServidorDeEnsaio } from '../src/ensaio/servidor.ts';
+import { idaAMaquina } from '../src/historico/demonstracao.ts';
 import { simularDia } from '../src/historico/gerar.ts';
 import { gravarHistorico } from '../src/historico/gravar.ts';
 
@@ -74,4 +75,24 @@ it('recusa placa que não é simulada e não se mistura com outros dados do per�
   await banco.device.update({ where: { id: s.deviceId }, data: { simulated: true } });
   await banco.detectionEvent.create({ data: { eventId: crypto.randomUUID(), deviceId: s.deviceId, eventType: 'PPE_MISSING', capturedAt: new Date('2026-12-25T12:00:00Z') } });
   await expect(gravarHistorico(banco, s.deviceId, { dias: 1, agora })).rejects.toThrow('Nada foi gravado');
+});
+
+describe('cenário montado de demonstração', () => {
+  const as = (dia: string, hora: string) => Date.parse(`${dia}T${hora}:00-03:00`);
+  it('só mexe na ida à máquina: pico das 14h às 16h e efeito da fita, que passa', () => {
+    expect([13, 14, 15, 16].map((h) => idaAMaquina(as('2026-12-02', `${h}:30`)))).toEqual([1, 4, 4, 1]);
+    expect([idaAMaquina(as('2026-12-10', '11:00')), idaAMaquina(as('2026-12-10', '11:30'))]).toEqual([1, 0.3]);
+    expect(['2026-12-15', '2026-12-18', '2026-12-21', '2026-12-22', '2026-12-23'].map((d) => idaAMaquina(as(d, '10:00')))).toEqual([0.3, 0.4, 0.7, 0.9, 1]);
+  });
+  it('sem o cenário, o dia sai exatamente como antes', () => {
+    const dia = '2026-12-22';
+    expect(simularDia(dia, config, undefined, { idaAMaquina: () => 1 })).toEqual(simularDia(dia, config));
+  });
+  it('o dia de hoje para na hora marcada, e as posições em risco somam o mesmo que o agregado', () => {
+    const ate = new Date('2026-12-23T09:00:00-03:00');
+    const d = simularDia('2026-12-23', config, undefined, { ate, comRastros: true });
+    expect(d.observacoes).toHaveLength(9 * 60 * 3);
+    expect(Math.max(...d.rastros.map((r) => Date.parse(r.capturedAt)))).toBeLessThan(+ate);
+    expect(d.rastros.filter((r) => r.risk)).toHaveLength(risco(d));
+  });
 });

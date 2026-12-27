@@ -172,7 +172,7 @@ Pare no fim de cada uma e espere minha aprovação.
 |---|---|---|
 | **F0** | Conferir este plano com o código. Tag local `portal-antes`. Nada muda ainda | Lista do que não bate, do que falta na API e das migrações |
 | **F1a** | Contadores do tempo em risco, minutos vazios, `GET /portal/tempo-em-risco` e histórico simulado de 60 dias | Parcelas somam o total, zonas sobrepostas, versão da zona, zero e sem dado, fuso, turnos, histórico repetível |
-| **F1b** | API: casos, resolver e desfazer, comparação, ajustes com histórico, mapa do tempo em risco | Testes de agrupamento, evento atrasado, dia incompleto, meta antiga, permissão dos três papéis e auditoria |
+| **F1b** (pronta) | API: casos, resolver e desfazer, comparação, ajustes com histórico, mapa do tempo em risco | Testes de agrupamento, evento atrasado, dia incompleto, meta antiga, permissão dos três papéis e auditoria |
 | **F2** | Quadro reconstituído, menu novo, os dois temas e Painel | Capturas claro e escuro em 1440 e 390 px |
 | **F3** | Caso aberto | e2e: resolver um caso, desfazer e conferir na auditoria |
 | **F4** | Análise e Ajustes | Soma de cada gráfico igual ao total. Mudar meta não altera dia passado |

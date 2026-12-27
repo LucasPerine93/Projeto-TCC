@@ -24,8 +24,11 @@ export type MotivoRevisao = z.infer<typeof MotivoRevisao>;
 /** Papéis que podem ver evidências, tratar incidentes e exportar relatórios. */
 export const PAPEIS_TRATATIVA: readonly Papel[] = ['TECNICO_SST', 'ADMIN'];
 
-/** Tipos que contam como ocorrência registrada. EVENT_RESOLVED só fecha uma ocorrência anterior. */
-export const TIPOS_OCORRENCIA = ['PPE_MISSING', 'ZONE_INTRUSION', 'INDETERMINATE'] as const satisfies readonly EventType[];
+/**
+ * Tipos que contam como ocorrência: EPI faltando ou presença em zona de risco. "Sem verificação" (INDETERMINATE) é um número
+ * próprio, não uma ocorrência (D-77). EVENT_RESOLVED só fecha uma ocorrência anterior.
+ */
+export const TIPOS_OCORRENCIA = ['PPE_MISSING', 'ZONE_INTRUSION'] as const satisfies readonly EventType[];
 
 // ---------- Pedidos ----------
 
@@ -218,6 +221,7 @@ export type MensagemTempoReal =
   | { tipo: 'evento'; dados: EventoResumo }
   | { tipo: 'dispositivo'; dados: DispositivoSaude }
   | { tipo: 'incidente'; dados: { id: string } }
+  | { tipo: 'caso'; dados: { eventId: string } }
   | { tipo: 'rastro'; dados: LoteRastroPortal }
   | { tipo: 'zona'; dados: ZonaPlanta };
 

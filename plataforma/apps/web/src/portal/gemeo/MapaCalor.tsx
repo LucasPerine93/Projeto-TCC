@@ -1,4 +1,4 @@
-import { pontoEmPoligono, type BaseCalor, type CelulaCalor, type MapaCalor as TMapaCalor } from '@sst/contracts';
+import { BaseCalor, pontoEmPoligono, type CelulaCalor, type MapaCalor as TMapaCalor } from '@sst/contracts';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { mensagemErro } from '@/api/cliente.ts';
@@ -16,17 +16,21 @@ import { AbasGemeo, FerramentasVista, QuadroGemeo, SecaoPainel } from './Estrutu
 const HORA = 3_600_000;
 const PERIODOS = { '1h': ['Última hora', 1], '24h': ['Últimas 24 horas', 24], '7d': ['Últimos 7 dias', 168], '30d': ['Últimos 30 dias', 720] } as const;
 type Periodo = keyof typeof PERIODOS;
-/** Permanência vem das posições, guardadas por 24 h: períodos maiores ficariam incompletos. */
-const PERIODOS_BASE: Record<BaseCalor, Periodo[]> = { eventos: ['1h', '24h', '7d', '30d'], permanencia: ['1h', '24h'] };
+/** Permanência e tempo em risco vêm das posições, guardadas por 24 h: períodos maiores ficariam incompletos. */
+const PERIODOS_BASE: Record<BaseCalor, Periodo[]> = { eventos: ['1h', '24h', '7d', '30d'], permanencia: ['1h', '24h'], risco: ['1h', '24h'] };
 
 const BASES: Record<BaseCalor, { rotulo: string; explica: string }> = {
   eventos: {
     rotulo: 'Ocorrências',
-    explica: 'Conta, em cada célula, os eventos de EPI exigido não detectado, entrada em zona de risco e "não foi possível verificar", pela posição em que foram observados. Encerramentos não contam. Eventos marcados como detecção incorreta continuam contados, como nos indicadores.',
+    explica: 'Conta, em cada célula, os eventos de EPI exigido não detectado e de entrada em zona de risco, pela posição em que foram observados. Encerramentos e "não foi possível verificar" não contam. Eventos marcados como detecção incorreta continuam contados, como nos indicadores.',
   },
   permanencia: {
     rotulo: 'Permanência',
     explica: 'Conta, em cada célula, os segundos em que algum rastro esteve ali. Mostra onde as pessoas passam tempo, sem dizer quem: as posições não têm identidade e são apagadas depois de 24 horas.',
+  },
+  risco: {
+    rotulo: 'Tempo em risco',
+    explica: 'Conta, em cada célula, os segundos em que alguém estava em zona de risco ou sem um EPI que a zona exige. Usa as posições, apagadas depois de 24 horas.',
   },
 };
 
@@ -35,13 +39,13 @@ const intervaloCelula = (c: CelulaCalor, m: number) =>
 
 function rotuloValor(base: BaseCalor, v: number) {
   if (base === 'eventos') return `${numero(v)} ${v === 1 ? 'ocorrência' : 'ocorrências'}`;
-  if (v < 120) return `${numero(v)} s de permanência`;
-  return `${numero(v / 60, 1)} min de permanência`;
+  const oQue = base === 'risco' ? 'em risco' : 'de permanência';
+  return v < 120 ? `${numero(v)} s ${oQue}` : `${numero(v / 60, 1)} min ${oQue}`;
 }
 
 export function MapaCalor() {
   const [busca, setBusca] = useSearchParams();
-  const base: BaseCalor = busca.get('base') === 'permanencia' ? 'permanencia' : 'eventos';
+  const base: BaseCalor = BaseCalor.safeParse(busca.get('base')).data ?? 'eventos';
   const pedido = busca.get('periodo') as Periodo | null;
   const periodo: Periodo = pedido && PERIODOS_BASE[base].includes(pedido) ? pedido : '24h';
   const [vista, setVista] = useState<Vista>('perspectiva');

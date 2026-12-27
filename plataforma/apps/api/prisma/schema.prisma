@@ -189,52 +189,109 @@ model EpiType {
   deliveries  EpiDelivery[]
 }
 
-/// Registro imutável do que foi observado. Depois de criado, só muda o vínculo com o incidente.
+/// Registro imutável do que foi observado. Depois de criado, só muda o vínculo com o incidente e com a resolução do caso.
 model DetectionEvent {
   /// UUID gerado uma única vez na borda: a chave primária é a garantia final de idempotência.
-  eventId           String        @id @db.Uuid
+  eventId           String          @id @db.Uuid
   deviceId          String
   eventType         EventType
-  capturedAt        DateTime      @db.Timestamptz(3)
-  receivedAt        DateTime      @default(now()) @db.Timestamptz(3)
+  capturedAt        DateTime        @db.Timestamptz(3)
+  receivedAt        DateTime        @default(now()) @db.Timestamptz(3)
   zoneId            String?
   zoneVersion       Int?
   homographyVersion Int?
   modelVersion      String?
   xMeters           Float?
   zMeters           Float?
-  helmet            EpiAssessment @default(UNKNOWN)
-  vest              EpiAssessment @default(UNKNOWN)
+  helmet            EpiAssessment   @default(UNKNOWN)
+  vest              EpiAssessment   @default(UNKNOWN)
   personConfidence  Float?
   helmetConfidence  Float?
   vestConfidence    Float?
   /// Sem chave estrangeira: o evento de origem pode chegar em um lote posterior.
-  relatedEventId    String?       @db.Uuid
+  relatedEventId    String?         @db.Uuid
   trackRef          String?
   /// Só o hash sai da borda; a imagem não é enviada (mini-RIPD, item 6).
   evidenceSha256    String?
-  incidentId        String?       @db.Uuid
-  device            Device        @relation(fields: [deviceId], references: [id])
-  zone              Zone?         @relation(fields: [zoneId], references: [id])
-  incident          Incident?     @relation("EventosDoIncidente", fields: [incidentId], references: [id])
-  opensIncident     Incident?     @relation("PrimeiroEvento")
+  incidentId        String?         @db.Uuid
+  /// Preso ao caso resolvido (D-79). Só é gravado com este campo nulo: é o que impede duas resoluções do mesmo registro.
+  resolutionId      String?         @db.Uuid
+  resolution        CaseResolution? @relation(fields: [resolutionId], references: [id])
+  device            Device          @relation(fields: [deviceId], references: [id])
+  zone              Zone?           @relation(fields: [zoneId], references: [id])
+  incident          Incident?       @relation("EventosDoIncidente", fields: [incidentId], references: [id])
+  opensIncident     Incident?       @relation("PrimeiroEvento")
   review            EventReview?
 
   @@index([deviceId, capturedAt])
   @@index([zoneId, capturedAt])
   @@index([relatedEventId])
   @@index([incidentId])
+  @@index([resolutionId])
 }
 
 /// Marcação humana de "detecção incorreta". Alimenta revisão, nunca retreinamento automático.
 model EventReview {
-  eventId    String         @id @db.Uuid
-  reason     ReviewReason
-  note       String?
-  reviewedBy String         @db.Uuid
-  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
-  event      DetectionEvent @relation(fields: [eventId], references: [eventId])
-  user       User           @relation(fields: [reviewedBy], references: [id])
+  eventId      String          @id @db.Uuid
+  reason       ReviewReason
+  note         String?
+  reviewedBy   String          @db.Uuid
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  /// Preenchido quando a marcação nasceu da resolução de um caso: desfazer remove só essas.
+  resolutionId String?         @db.Uuid
+  resolution   CaseResolution? @relation(fields: [resolutionId], references: [id])
+  event        DetectionEvent  @relation(fields: [eventId], references: [eventId])
+  user         User            @relation(fields: [reviewedBy], references: [id])
+}
+
+enum CaseOutcome {
+  TREATED
+  LOGGED
+  FALSE_DETECTION
+}
+
+/// Decisão de uma pessoa sobre um caso. O caso em si é calculado na leitura; o que fica gravado é a decisão e, em cada
+/// registro, a qual decisão ele está preso. Desfazer solta os registros e guarda a linha, com quem desfez e quando.
+model CaseResolution {
+  id           String           @id @default(uuid()) @db.Uuid
+  outcome      CaseOutcome
+  incidentId   String?          @db.Uuid
+  eventCount   Int
+  note         String?          @db.VarChar(500)
+  resolvedById String           @db.Uuid
+  resolvedAt   DateTime         @default(now()) @db.Timestamptz(3)
+  undoneById   String?          @db.Uuid
+  undoneAt     DateTime?        @db.Timestamptz(3)
+  incident     Incident?        @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  resolvedBy   User             @relation("ResolvidoPor", fields: [resolvedById], references: [id])
+  undoneBy     User?            @relation("DesfeitoPor", fields: [undoneById], references: [id])
+  events       DetectionEvent[]
+  reviews      EventReview[]
+
+  @@index([incidentId])
+}
+
+/// Histórico dos ajustes gerais. Nenhuma linha é alterada: o valor de um dia é o da última mudança feita até o fim dele.
+model SettingChange {
+  id          BigInt   @id @default(autoincrement())
+  key         String   @db.VarChar(40)
+  /// Nulo = de volta ao padrão. Para a meta, o padrão é não ter meta.
+  value       Int?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  changedById String   @db.Uuid
+  changedBy   User     @relation(fields: [changedById], references: [id])
+
+  @@index([key, createdAt])
+}
+
+/// Preferências que só mudam a tela da própria pessoa.
+model UserPreference {
+  userId    String   @id @db.Uuid
+  theme     String   @default("claro") @db.VarChar(10)
+  /// Blocos visíveis do Painel, na ordem escolhida.
+  blocks    Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Incident {
@@ -251,6 +308,7 @@ model Incident {
   events       DetectionEvent[]   @relation("EventosDoIncidente")
   assignedTo   User?              @relation(fields: [assignedToId], references: [id])
   actions      CorrectiveAction[]
+  resolutions  CaseResolution[]
 
   @@index([status, openedAt])
 }
@@ -312,6 +370,8 @@ model TrackSample {
   helmet     EpiAssessment
   vest       EpiAssessment
   zoneId     String?
+  /// A placa estava contando esta pessoa como tempo em risco. Nulo = placa que ainda não manda o campo.
+  risk       Boolean?
   device     Device        @relation(fields: [deviceId], references: [id])
 
   @@id([deviceId, trackRef, capturedAt])
@@ -346,6 +406,10 @@ model User {
   reviews      EventReview[]
   zoneVersions ZoneVersion[]
   audit        AuditLog[]
+  resolved     CaseResolution[]   @relation("ResolvidoPor")
+  undone       CaseResolution[]   @relation("DesfeitoPor")
+  settings     SettingChange[]
+  preference   UserPreference?
 }
 
 model Session {

@@ -17,10 +17,12 @@
     "db:migrar": "npm run migrar -w @sst/api",
     "db:seed": "npm run seed -w @sst/api",
     "test": "npm run test -w @sst/contracts && npm run test -w @sst/api && npm run test -w @sst/edge-sim",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts/demo",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts/demo && tsc -p scripts/portal",
     "sim": "npm run dev -w @sst/edge-sim",
     "torre": "npm run dev -w @sst/signal-sim",
     "historico": "npm run historico -w @sst/edge-sim --",
+    "portal:historico": "node --import tsx scripts/portal/abrir.ts",
+    "portal:demonstracao": "node --import tsx scripts/portal/abrir.ts --demonstracao",
     "sim:cenario": "npm run cenario -w @sst/edge-sim --",
     "demo": "node --import tsx scripts/demo/demo.ts"
   },

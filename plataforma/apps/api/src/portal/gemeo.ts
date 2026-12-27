@@ -1,10 +1,11 @@
 import {
-  CODIGO_ESTADO, DURACAO_MAX_REPLAY_MIN, FiltroCalor, FiltroReplay, PAPEIS_TRATATIVA, TAMANHO_CELULA_M, TIPOS_OCORRENCIA,
-  type AmostraRastroPortal, type Gemeo, type LoteRastroPortal, type MapaCalor, type Replay, type TrilhaReplay,
+  CODIGO_ESTADO, DURACAO_MAX_REPLAY_MIN, FiltroCalor, FiltroReplay, FUSO_SITE, PAPEIS_TRATATIVA, TAMANHO_CELULA_M, TIPOS_OCORRENCIA, turnoDaHora,
+  type AmostraRastroPortal, type BaseCalor, type Gemeo, type LoteRastroPortal, type MapaCalor, type Replay, type TrilhaReplay, type Turno,
 } from '@sst/contracts';
 import { Router } from 'express';
 import type { Banco } from '../banco.ts';
 import { ErroHttp } from '../erros.ts';
+import { Prisma } from '../gerado/prisma/client.ts';
 import { validar } from '../validar.ts';
 import { auditar } from './auditoria.ts';
 import { lerPeriodo } from './indicadores.ts';
@@ -20,6 +21,54 @@ const JANELA_ABERTOS_MS = 120 * MIN;
 const amostra = (t: { trackRef: string; capturedAt: Date; xMeters: number; zMeters: number; helmet: AmostraRastroPortal['helmet']; vest: AmostraRastroPortal['vest']; zoneId: string | null }): AmostraRastroPortal => ({
   trackRef: t.trackRef, capturedAt: t.capturedAt.toISOString(), x: t.xMeters, z: t.zMeters, helmet: t.helmet, vest: t.vest, zoneId: t.zoneId,
 });
+
+/** A hora local de `coluna` cai no turno pedido. */
+function noTurno(coluna: Prisma.Sql, turno?: Turno) {
+  if (!turno) return Prisma.empty;
+  const hora = Prisma.sql`extract(hour FROM ${coluna} AT TIME ZONE ${FUSO_SITE})::int`;
+  const horas = Array.from({ length: 24 }, (_, h) => h).filter((h) => turnoDaHora(h) === turno);
+  return Prisma.sql`AND ${hora} = ANY(${horas})`;
+}
+
+export async function calcularCalor(banco: Banco, { base, de, ate, zona, turno }: { base: BaseCalor; de: Date; ate: Date; zona?: string | undefined; turno?: Turno | undefined }): Promise<MapaCalor> {
+  const area = await areaPrincipal(banco);
+  const c = TAMANHO_CELULA_M;
+  type Linha = { i: number; k: number; valor: number; simulado: boolean };
+  // Eventos: ocorrências com posição. Permanência: segundos distintos com algum rastro na célula. Risco: só os segundos em que
+  // a placa contava a pessoa como tempo em risco; posição de placa que não manda essa marca fica de fora.
+  const linhas = base === 'eventos'
+    ? await banco.$queryRaw<Linha[]>`
+        SELECT floor(e."xMeters" / ${c})::int AS i, floor(e."zMeters" / ${c})::int AS k, count(*)::int AS valor, bool_or(d.simulated) AS simulado
+        FROM "DetectionEvent" e JOIN "Device" d ON d.id = e."deviceId"
+        WHERE e."capturedAt" >= ${de} AND e."capturedAt" < ${ate} AND e."xMeters" IS NOT NULL AND e."zMeters" IS NOT NULL
+          AND e."eventType"::text = ANY(${[...TIPOS_OCORRENCIA]}) ${zona ? Prisma.sql`AND e."zoneId" = ${zona}` : Prisma.empty} ${noTurno(Prisma.sql`e."capturedAt"`, turno)}
+        GROUP BY 1, 2`
+    : await banco.$queryRaw<Linha[]>`
+        SELECT floor(t."xMeters" / ${c})::int AS i, floor(t."zMeters" / ${c})::int AS k,
+               count(DISTINCT (t."deviceId", t."trackRef", date_trunc('second', t."capturedAt")))::int AS valor, bool_or(d.simulated) AS simulado
+        FROM "TrackSample" t JOIN "Device" d ON d.id = t."deviceId"
+        WHERE t."capturedAt" >= ${de} AND t."capturedAt" < ${ate} ${base === 'risco' ? Prisma.sql`AND t.risk` : Prisma.empty}
+          ${zona ? Prisma.sql`AND t."zoneId" = ${zona}` : Prisma.empty} ${noTurno(Prisma.sql`t."capturedAt"`, turno)}
+        GROUP BY 1, 2`;
+  const colunas = Math.ceil(area.widthM / c);
+  const fileiras = Math.ceil(area.lengthM / c);
+  // Ponto exatamente na borda externa (x = largura) cai na última célula, não fora do piso.
+  const celulas = new Map<string, { i: number; k: number; valor: number }>();
+  for (const l of linhas) {
+    const i = Math.min(Math.max(l.i, 0), colunas - 1);
+    const k = Math.min(Math.max(l.k, 0), fileiras - 1);
+    const atual = celulas.get(`${i},${k}`);
+    if (atual) atual.valor += l.valor;
+    else celulas.set(`${i},${k}`, { i, k, valor: l.valor });
+  }
+  const lista = [...celulas.values()].sort((a, b) => a.k - b.k || a.i - b.i);
+  return {
+    base, celulaM: c, de: de.toISOString(), ate: ate.toISOString(), piso: { widthM: area.widthM, lengthM: area.lengthM },
+    celulas: lista, total: lista.reduce((s, l) => s + l.valor, 0), maximo: Math.max(0, ...lista.map((l) => l.valor)),
+    simulado: linhas.some((l) => l.simulado),
+    alemDaRetencao: base !== 'eventos' && de.getTime() < Date.now() - RETENCAO_RASTROS_MS,
+  };
+}
 
 export function rotasGemeo(banco: Banco) {
   const r = Router();
@@ -51,44 +100,8 @@ export function rotasGemeo(banco: Banco) {
   });
 
   r.get('/calor', async (req, res) => {
-    const { base } = validar(FiltroCalor, req.query);
-    const { de, ate } = lerPeriodo(req.query, 24);
-    const area = await areaPrincipal(banco);
-    const c = TAMANHO_CELULA_M;
-    type Linha = { i: number; k: number; valor: number; simulado: boolean };
-    // Eventos: ocorrências com posição. Permanência: segundos distintos com algum rastro na célula.
-    const linhas = base === 'eventos'
-      ? await banco.$queryRaw<Linha[]>`
-          SELECT floor(e."xMeters" / ${c})::int AS i, floor(e."zMeters" / ${c})::int AS k, count(*)::int AS valor, bool_or(d.simulated) AS simulado
-          FROM "DetectionEvent" e JOIN "Device" d ON d.id = e."deviceId"
-          WHERE e."capturedAt" >= ${de} AND e."capturedAt" < ${ate} AND e."xMeters" IS NOT NULL AND e."zMeters" IS NOT NULL
-            AND e."eventType"::text = ANY(${[...TIPOS_OCORRENCIA]})
-          GROUP BY 1, 2`
-      : await banco.$queryRaw<Linha[]>`
-          SELECT floor(t."xMeters" / ${c})::int AS i, floor(t."zMeters" / ${c})::int AS k,
-                 count(DISTINCT (t."deviceId", t."trackRef", date_trunc('second', t."capturedAt")))::int AS valor, bool_or(d.simulated) AS simulado
-          FROM "TrackSample" t JOIN "Device" d ON d.id = t."deviceId"
-          WHERE t."capturedAt" >= ${de} AND t."capturedAt" < ${ate}
-          GROUP BY 1, 2`;
-    const colunas = Math.ceil(area.widthM / c);
-    const fileiras = Math.ceil(area.lengthM / c);
-    // Ponto exatamente na borda externa (x = largura) cai na última célula, não fora do piso.
-    const celulas = new Map<string, { i: number; k: number; valor: number }>();
-    for (const l of linhas) {
-      const i = Math.min(Math.max(l.i, 0), colunas - 1);
-      const k = Math.min(Math.max(l.k, 0), fileiras - 1);
-      const atual = celulas.get(`${i},${k}`);
-      if (atual) atual.valor += l.valor;
-      else celulas.set(`${i},${k}`, { i, k, valor: l.valor });
-    }
-    const lista = [...celulas.values()].sort((a, b) => a.k - b.k || a.i - b.i);
-    const mapa: MapaCalor = {
-      base, celulaM: c, de: de.toISOString(), ate: ate.toISOString(), piso: { widthM: area.widthM, lengthM: area.lengthM },
-      celulas: lista, total: lista.reduce((s, l) => s + l.valor, 0), maximo: Math.max(0, ...lista.map((l) => l.valor)),
-      simulado: linhas.some((l) => l.simulado),
-      alemDaRetencao: base === 'permanencia' && de.getTime() < Date.now() - RETENCAO_RASTROS_MS,
-    };
-    res.json(mapa);
+    const f = validar(FiltroCalor, req.query);
+    res.json(await calcularCalor(banco, { ...f, ...lerPeriodo(req.query, 24) }));
   });
 
   // Replay reconstrói trajetórias: mesmo sem identidade, fica com quem trata ocorrências, e cada abertura é auditada.

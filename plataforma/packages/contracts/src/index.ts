@@ -8,5 +8,8 @@ export * from './portal.ts';
 export * from './gemeo.ts';
 export * from './risco.ts';
 export * from './turnos.ts';
+export * from './casos.ts';
+export * from './ajustes.ts';
+export * from './painel.ts';
 export * from './rotulos.ts';
 export * from './interesse.ts';

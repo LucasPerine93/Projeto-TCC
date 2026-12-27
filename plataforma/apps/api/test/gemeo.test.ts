@@ -157,8 +157,8 @@ describe('mapa de calor', () => {
       ],
     });
     const m = (await (await entrar('OPERADOR')).get('/api/v1/portal/calor').query({ base: 'eventos' }).expect(200)).body as MapaCalor;
-    expect(m.celulas).toEqual([{ i: 0, k: 0, valor: 2 }, { i: 11, k: 15, valor: 1 }]);
-    expect(m).toMatchObject({ total: 3, maximo: 2, celulaM: 0.5, simulado: true, alemDaRetencao: false });
+    expect(m.celulas).toEqual([{ i: 0, k: 0, valor: 1 }, { i: 11, k: 15, valor: 1 }]);
+    expect(m).toMatchObject({ total: 2, maximo: 1, celulaM: 0.5, simulado: true, alemDaRetencao: false });
   });
 
   it('permanência conta segundos distintos de presença; período além da retenção é avisado', async () => {

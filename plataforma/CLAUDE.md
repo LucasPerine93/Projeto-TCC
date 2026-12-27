@@ -42,7 +42,8 @@ Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fo
 - `npm run dev`: `.env`, PostgreSQL, migrações, seed, API (4000) e web (5173)
 - `npm test`, `npm run typecheck`
 - `npm run db:up`, `db:down`, `db:migrar`, `db:seed`
-- `npm run historico`: 60 dias de histórico simulado (`-- --banco=<nome>` usa um banco separado)
+- `npm run historico`: 60 dias de histórico simulado (`-- --banco=<nome>` usa um banco separado; `-- --demonstracao` gera o cenário montado da D-83, que nunca pode ser citado como resultado)
+- `npm run portal:historico` e `npm run portal:demonstracao`: abrem o portal em uma cópia do histórico, sem simulador e sem o banco de desenvolvimento. `-- --antes` abre a versão `portal-antes`; `-- --zerar` refaz a cópia
 
 ## Convenções
 - Contratos zod em `packages/contracts` são a única definição do que trafega. Campos em inglês, como no TCC; código, telas e commits em português.

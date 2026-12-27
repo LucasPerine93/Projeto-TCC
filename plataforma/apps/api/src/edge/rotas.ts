@@ -102,7 +102,7 @@ export function rotasBorda(banco: Banco, barramento: Barramento, { limitePorMinu
     const { count } = await banco.trackSample.createMany({
       data: lote.samples.map((s) => ({
         deviceId: d.id, trackRef: s.trackRef, capturedAt: new Date(s.capturedAt), xMeters: s.position.x, zMeters: s.position.z,
-        helmet: s.ppe.helmet, vest: s.ppe.vest, zoneId: s.zoneId,
+        helmet: s.ppe.helmet, vest: s.ppe.vest, zoneId: s.zoneId, risk: s.risk ?? null,
       })),
       skipDuplicates: true,
     });

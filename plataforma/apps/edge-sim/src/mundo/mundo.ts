@@ -42,11 +42,12 @@ export class Mundo {
   }
 
   /** Próximo destino e quanto tempo a pessoa fica parada lá. */
-  private destino(): { destino: PosicaoMetros; pausaMs: readonly [number, number] } {
+  private destino(agora: number): { destino: PosicaoMetros; pausaMs: readonly [number, number] } {
     const { postos, pausaMs } = this.ritmo;
     if (!postos) return { destino: this.ponto(), pausaMs };
-    let sorteio = this.rnd() * postos.reduce((s, p) => s + p.peso, 0);
-    const posto: Posto = postos.find((p) => (sorteio -= p.peso) < 0) ?? postos[0]!;
+    const peso = (p: Posto) => (typeof p.peso === 'number' ? p.peso : p.peso(agora));
+    let sorteio = this.rnd() * postos.reduce((s, p) => s + peso(p), 0);
+    const posto: Posto = postos.find((p) => (sorteio -= peso(p)) < 0) ?? postos[0]!;
     const em = (centro: number, folga: number, lado: number) => limitar((centro + this.rnd.entre(-folga, folga)) * lado, 0.3, lado - 0.3);
     return { destino: { x: em(posto.x, posto.folgaX, this.piso.widthM), z: em(posto.z, posto.folgaZ, this.piso.lengthM) }, pausaMs: posto.pausaMs };
   }
@@ -59,7 +60,7 @@ export class Mundo {
 
   private novo(agora: number): Trabalhador {
     return {
-      trackRef: `t-${this.sessao}-${++this.contador}`, posicao: this.ritmo.postos ? this.destino().destino : this.ponto(), ...this.destino(),
+      trackRef: `t-${this.sessao}-${++this.contador}`, posicao: this.ritmo.postos ? this.destino(agora).destino : this.ponto(), ...this.destino(agora),
       velocidade: this.rnd.entre(0.6, 1.3), ppe: { helmet: this.estadoEpi(), vest: this.estadoEpi() },
       pausaAte: 0, saiEm: agora + this.rnd.entre(...this.ritmo.permanenciaMs),
     };
@@ -102,7 +103,7 @@ export class Mundo {
         if (d <= passo) {
           t.posicao = t.destino;
           const chegou = t.pausaMs;
-          Object.assign(t, this.destino());
+          Object.assign(t, this.destino(agora));
           t.pausaAte = agora + this.rnd.entre(...chegou);
         } else {
           t.posicao = { x: t.posicao.x + (dx / d) * passo, z: t.posicao.z + (dz / d) * passo };

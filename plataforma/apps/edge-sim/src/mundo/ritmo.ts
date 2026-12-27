@@ -1,8 +1,8 @@
-import { horaLocal, TURNOS } from '@sst/contracts';
+import { diaDeOperacao, horaLocal, TURNOS } from '@sst/contracts';
 import type { Aleatorio } from '../aleatorio.ts';
 
 /** Lugar aonde as pessoas vão, em fração do piso (0 a 1), com folga em volta, peso na escolha e tempo parado. */
-export type Posto = { x: number; z: number; folgaX: number; folgaZ: number; peso: number; pausaMs: readonly [number, number] };
+export type Posto = { x: number; z: number; folgaX: number; folgaZ: number; peso: number | ((instante: number) => number); pausaMs: readonly [number, number] };
 
 /** Como o piso simulado é ocupado. São parâmetros inventados do simulador, não medidas de uma fábrica. */
 export type Ritmo = {
@@ -23,14 +23,6 @@ export const RITMO_CONTINUO: Ritmo = {
   permanenciaMs: [60_000, 180_000], epi: { presente: 0.7, ausente: 0.2 }, trocaMs: { helmet: 15_000, vest: 20_000 }, pausaMs: [1000, 6000],
 };
 
-/** Feriados nacionais de data fixa. Os móveis (Carnaval, Sexta-feira Santa, Corpus Christi) ficam de fora. */
-const FERIADOS = new Set(['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25']);
-/** Dia (AAAA-MM-DD) com gente no piso: segunda a sexta, fora de feriado. */
-export function diaDeOperacao(dia: string): boolean {
-  const semana = new Date(`${dia}T12:00:00Z`).getUTCDay();
-  return semana !== 0 && semana !== 6 && !FERIADOS.has(dia.slice(5));
-}
-
 const EQUIPE = 4;
 const [ABRE, FECHA] = [Math.min(...TURNOS.map((t) => t.inicioH)), Math.max(...TURNOS.map((t) => t.fimH))];
 /** Equipe por hora local: chegada e saída aos poucos, almoço às 12h, ninguém fora do turno. */
@@ -40,8 +32,12 @@ export function pessoasNaHora(hora: number): number {
   return hora === ABRE || hora === FECHA - 1 ? EQUIPE / 2 : EQUIPE;
 }
 
-/** Um dia de trabalho comum. O sorteio do dia muda só o quanto a equipe esquece o EPI, para os dias não saírem iguais. */
-export function ritmoDeTurno(rnd: Aleatorio): Ritmo {
+const PESO_MAQUINA = 5;
+/**
+ * Um dia de trabalho comum. O sorteio do dia muda só o quanto a equipe esquece o EPI, para os dias não saírem iguais.
+ * `idaAMaquina` multiplica o peso do entorno da máquina; só o cenário montado de demonstração usa (D-83).
+ */
+export function ritmoDeTurno(rnd: Aleatorio, idaAMaquina: (instante: number) => number = () => 1): Ritmo {
   const ausente = 0.02 * rnd.entre(0.5, 2);
   let horaEmCache = -1;
   let pessoas = 0;
@@ -62,7 +58,7 @@ export function ritmoDeTurno(rnd: Aleatorio): Ritmo {
       { x: 0.25, z: 0.66, folgaX: 0.17, folgaZ: 0.25, peso: 60, pausaMs: [60_000, 300_000] }, // bancada
       { x: 0.5, z: 0.15, folgaX: 0.42, folgaZ: 0.1, peso: 25, pausaMs: [5_000, 30_000] }, // circulação
       { x: 0.5, z: 0.33, folgaX: 0.4, folgaZ: 0.03, peso: 10, pausaMs: [5_000, 60_000] }, // entre a circulação e as zonas
-      { x: 0.78, z: 0.65, folgaX: 0.12, folgaZ: 0.18, peso: 5, pausaMs: [10_000, 60_000] }, // entorno da máquina
+      { x: 0.78, z: 0.65, folgaX: 0.12, folgaZ: 0.18, peso: (instante) => PESO_MAQUINA * idaAMaquina(instante), pausaMs: [10_000, 60_000] }, // entorno da máquina
     ],
     pausaMs: [0, 0],
   };
