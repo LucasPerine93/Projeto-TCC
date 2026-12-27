@@ -99,7 +99,7 @@ As sugestões vêm de uma tabela fixa por tipo e zona, não de IA. "Detecção e
 - **Minutos em risco por dia útil**, com a meta e as ações encerradas marcadas.
 - **Dia da semana e hora.**
 - **EPI faltando.**
-- **O que mudou depois de cada ação:** média diária na zona, nos 7 dias úteis antes e depois. Com menos de 3 dias depois, mostre "aguardando dias".
+- **O que mudou depois de cada ação:** média diária na zona, nos 7 dias úteis antes e depois. Com menos de 3 dias depois, ou com a placa parada, escreva que não dá para comparar e o motivo.
 
 Dia com menos de 70% do tempo normal observado aparece listrado e fica fora das médias. A tela diz "depois de", nunca "por causa de".
 
@@ -175,7 +175,7 @@ Pare no fim de cada uma e espere minha aprovação.
 | **F1b** (pronta) | API: casos, resolver e desfazer, comparação, ajustes com histórico, mapa do tempo em risco | Testes de agrupamento, evento atrasado, dia incompleto, meta antiga, permissão dos três papéis e auditoria |
 | **F2** (pronta) | Quadro reconstituído, menu novo, os dois temas e Painel | Capturas claro e escuro em 1440 e 390 px |
 | **F3** (pronta) | Caso aberto | e2e: resolver um caso, desfazer e conferir na auditoria |
-| **F4** | Análise e Ajustes | Soma de cada gráfico igual ao total. Mudar meta não altera dia passado |
+| **F4** (pronta) | Análise e Ajustes | Soma de cada gráfico igual ao total. Mudar meta não altera dia passado |
 | **F5** | Demais telas, estados, PDF, `DESIGN.md` e `DECISOES.md` | axe sem violação nos dois temas e nenhuma palavra proibida da seção 5 |
 
 Em todas: `npm test`, typecheck, e2e, commit local e backup novo. Nenhum push. Nada muda em `python/`, `assets/` e `app.yaml`. A monografia não muda nesta fase.
@@ -183,12 +183,32 @@ Em todas: `npm test`, typecheck, e2e, commit local e backup novo. Nenhum push. N
 ## 9. Teste com pessoas
 
 - **Quem:** 5 a 8 pessoas que não conhecem o portal.
-- **Como:** metade começa pela versão antiga (`portal-antes`), metade pela nova, com os mesmos dados simulados.
-- **Tarefas:**
-  1. Qual zona teve mais tempo em risco hoje?
-  2. Em que horário?
-  3. Qual EPI mais falta no mês?
-  4. O que aconteceu depois da fita no piso?
-  5. Resolva o caso mais grave, com responsável e prazo.
+- **Como:** metade começa pela versão antiga (`portal-antes`), metade pela nova, com o mesmo cenário: `npm run portal:demonstracao -- --zerar` e `npm run portal:demonstracao -- --antes --zerar`. Entrar como técnico. Zerar as cópias antes de cada pessoa, porque a tarefa 4 grava.
 - **Anotar:** acerto, tempo e onde travou. Sem nome nem gravação.
+- **Pedir para apontar na tela.** A resposta é a mesma nas duas versões, então a segunda já é conhecida. Só vale como acerto se a pessoa mostrar onde leu.
 - **No TCC:** amostra pequena, serve para melhorar a tela, não para generalizar.
+
+### 9.1 Perguntas de comparação
+
+Conferidas nas duas versões em 27/12/2026, no cenário de demonstração, com o relógio em 23/12/2026, 17h40. O cenário não foi alterado para as respostas baterem.
+
+| # | Pergunta | Resposta na antiga | Onde, na antiga | Resposta na nova | Onde, na nova |
+|---|---|---|---|---|---|
+| 1 | Qual providência está com o prazo vencido e quem é o responsável? | "Aviso na entrada da máquina", Bruno (demo) | Incidentes: primeira linha, marca "Atrasado" | "Aviso na entrada da máquina", Bruno (demo) | Painel, bloco Tratativas: "venceu 22/12" |
+| 2 | A que horas foi a última entrada em zona de risco de hoje, e a pessoa estava com capacete e colete? | 17h32, com os dois | Visão geral, Ocorrências recentes: "17:32:21, Entrada em zona de risco" | 17h32, com os dois | Painel, Casos para revisar: linha das 17:32 |
+| 3 | Nos últimos 30 dias, em qual zona o sistema mais ficou sem conseguir verificar o EPI? | Bancada de montagem | Indicadores, período "Últimos 30 dias", tabela Por zona, coluna Indeterminadas: 208.387, contra 4.868 e 4.062 | Bancada de montagem | Análise (abre em 30 dias), número Sem verificação: "Bancada de montagem: 7%" |
+| 4 | Registre uma providência para a entrada na máquina das 17h32, com Ana (demo) como responsável e prazo em 30/12/2026. | Tratativa aberta, com 1 registro, Ana (demo), 30/12 | Linha do tempo: marcar o evento e "Abrir incidente" | Tratativa aberta, com 1 registro, Ana (demo), 30/12 | Painel: abrir o caso das 17:32 e "Abrir tratativa" |
+
+Cuidados:
+
+- **Pergunta 3, manter "nos últimos 30 dias".** A versão antiga mostra quantidade, e a nova mostra a parte do tempo. Em 30 dias as duas dão a Bancada, também pela proporção (7,3%, contra 7,0% e 3,7%). Em 24 horas e em 7 dias não: a quantidade aponta a Bancada, e a proporção aponta o Entorno da máquina.
+- **Pergunta 1, dizer "providência".** A versão antiga chama de incidente, e a nova, de tratativa. Uma palavra neutra não favorece nenhuma.
+- **Fora da comparação:** tempo em risco, porque a antiga não mostra; total de ocorrências, porque a antiga soma "não foi possível verificar"; EPI que mais falta, porque a antiga só mostra o tipo de ocorrência.
+
+### 9.2 Pergunta só da versão nova
+
+| Pergunta | Resposta | Onde |
+|---|---|---|
+| O que aconteceu na zona da máquina depois da fita no piso? | O tempo em risco por dia caiu de 58 para 24 minutos. A tela não diz que foi por causa da fita, e avisa que os dados foram montados | Análise, "O que mudou depois de cada ação", e a linha de 10/12 no gráfico |
+
+Não entra na comparação de acerto nem de tempo. Anotar também se a pessoa concluiu que a fita **causou** a queda: se concluir, o aviso da tela não está funcionando.
