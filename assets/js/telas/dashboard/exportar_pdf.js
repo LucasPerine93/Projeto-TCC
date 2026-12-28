@@ -1,14 +1,21 @@
 import { formatarDataHora } from "../../utils/formatarDataHora.js";
-import { CORES } from "../../utils/cores.js";
-const mensagemDashboard = document.getElementById("mensagem-dashboard");
+import { CORES, CORES_INFRACAO } from "../../utils/cores.js";
 
-export function exportarDadosPDF(dados, grafico) {
+export function exportarDadosPDF(dados, mensagemErro) {
     if (!dados || dados.total_observacoes === 0) {
-      mensagemDashboard.innerText = "Sem dados no banco";
+      mensagemErro.innerText = "Sem dados no banco";
       setTimeout(() => {
-          mensagemDashboard.innerText = "";
+          mensagemErro.innerText = "";
       }, 2000);
       return;
+    }
+
+    const grafico = renderizarGraficos(dados);
+    if (!grafico) {
+        mensagemErro.innerText = "O gráfico não foi gerado";
+        setTimeout(() => {
+            mensagemErro.innerText = "";
+        }, 2000);
     }
 
     const { jsPDF } = window.jspdf;
@@ -36,11 +43,8 @@ export function exportarDadosPDF(dados, grafico) {
     const yGrafico = doc.lastAutoTable.finalY + 10;
 
     if (grafico) {
-      grafico.options.plugins.legend.labels.color = CORES.fundo;
-      grafico.update("none");
       const imagemGrafico = grafico.toBase64Image();
-      grafico.options.plugins.legend.labels.color = CORES.texto;
-      grafico.update("none");
+      grafico.destroy();
     
       doc.addImage(imagemGrafico, "PNG", 65, yGrafico, 80, 80);
     }
@@ -61,4 +65,43 @@ export function exportarDadosPDF(dados, grafico) {
 
     doc.autoTable({startY: yTabela, head:[["Data", "Infração", "Pos. X", "Pos. Y", "Conf. Pessoa"]], body: linhas, headStyles: { fillColor: CORES.fundo }});
     doc.save("relatorio_dashboard.pdf");
+}
+
+function renderizarGraficos(dados) {
+  const rotulos = Object.keys(dados.resumo_conformidade);
+  const valores = Object.values(dados.resumo_conformidade);
+  const canvasTemp = document.createElement("canvas");
+  canvasTemp.width = 500;
+  canvasTemp.height = 500;
+
+  const grafico = new Chart(
+    canvasTemp,
+    {
+      type: "doughnut",
+      data: {
+        labels: rotulos,
+        datasets: [
+          {
+            data: valores,
+            backgroundColor: rotulos.map((rotulo) => CORES_INFRACAO[rotulo] ?? CORES.texto),
+            borderColor: CORES.superficie,
+            borderWidth: 2,
+          },
+        ],
+      },
+      options: {
+        responsive: false,
+        animation: false,
+        devicePixelRatio: 1,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { color: CORES.fundo },
+          },
+        },
+      },
+    },
+  );
+
+  return grafico
 }

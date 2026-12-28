@@ -138,7 +138,7 @@ botaoExportarPDF.addEventListener("click", () => {
       mensagemDashboard.innerText = "";
   }, 2000);
 
-  exportarDadosPDF(dados, graficoConformidade);
+  exportarDadosPDF(dados, mensagemDashboard);
 });
 
 botaoCancelarExportar.addEventListener("click", () => {

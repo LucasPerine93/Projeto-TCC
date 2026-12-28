@@ -5,6 +5,6 @@ bricks:
 - arduino:web_ui
 - arduino:llm:
     variables:
-      LLAMA_ARG_CTX_SIZE: "2048"
+      LLAMA_ARG_CTX_SIZE: "1280"
       LLAMA_ARG_THREADS: "4"
 icon: 🛡️

@@ -133,6 +133,12 @@ class Servidor:
     def enviar_estado_inferencia(self, estado):
         self._ui.send_message("estado_inferencia", estado)
 
+    def baixar_pdf(self):
+        self._ui.send_message("baixar_pdf", {})
+
+    def baixar_csv(self):
+        self._ui.send_message("baixar_csv", {})
+
     def conectar_rotas(self, telemetria, homografia, seguranca, detector, camera, banco, chat_llm):
         self._telemetria = telemetria
         self._homografia = homografia

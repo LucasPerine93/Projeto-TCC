@@ -6,7 +6,7 @@ const botaoEnviar = document.getElementById('botao-enviar-llm');
 const limparChat = document.getElementById('limpar-chat-llm');
 const pararResposta = document.getElementById('parar-resposta-llm');
 const galeriaChat = document.getElementById('galeria-chat-llm');
-const mensagemErro = document.getElementById('mensagem-erro-llm');
+export const mensagemErro = document.getElementById('mensagem-erro-llm');
 
 let respostaAtual = null;
 let perguntaAtual = null;

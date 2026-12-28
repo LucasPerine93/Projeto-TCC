@@ -7,6 +7,7 @@ import "./telas/galeria/tela_galeria.js";
 import "./telas/3d/tela_3d.js";
 import "./telas/3d/calibrar_3d.js";
 import "./telas/chat_llm/llm.js";
+import "./telas/chat_llm/tools_llm.js";
 
 import { ui } from "./core/conexao_ui.js";
 import { campoSenha } from "./telas/tela_bloqueio.js";

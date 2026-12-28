@@ -17,6 +17,7 @@ from web.servidor import Servidor
 from sistema.banco import Banco
 from sistema.telemetria import Telemetria
 from sistema.chat_llm import ChatLLM
+from sistema.tools_llm import ToolsLLM
 from sistema import pendrive
 import config
 
@@ -53,11 +54,11 @@ except CameraError as erro:
     print("[DETALHES]: ", erro)
     sys.exit(1)
 
-    """
-        Usar código 1 de saida em contêineres Docker deixa 
-        explicito ao orquestrador que houve uma falha de 
-        hardware, com isso o container é encerrado corretamente
-    """
+"""
+    Usar código 1 de saida em contêineres Docker deixa 
+    explicito ao orquestrador que houve uma falha de 
+    hardware, com isso o container é encerrado corretamente
+"""
 
 # ------ INSTANCIA O MOTOR DE HOMOGRAFIA ------ #
 homografia = Homografia(
@@ -88,7 +89,9 @@ try:
         num_threads=3
     )
 except RuntimeError as erro:
-    print("[ERRO]: ", erro)
+    print("[ERRO]: Não foi possivel carregar o modelo")
+    print("[DETALHES]: ", erro)
+    sys.exit(1)
 
 # ------ INSTANCIA O MOTOR DE DETECÇÃO ------ #
 deteccao = Deteccao(
@@ -108,13 +111,31 @@ deteccao = Deteccao(
     enviar_caixas=servidor.enviar_caixas
 )
 
+# ------ INSTANCIA AS TOOLS DO CHAT LLM ------ #
+tools_llm = ToolsLLM(
+    pegar_kpis=banco.calcular_dados_dashboard,
+    baixar_pdf=servidor.baixar_pdf,
+    baixar_csv=servidor.baixar_csv
+)
+lista_tools = tools_llm.criar_tools()
+
 # ------ INSTANCIA O MODELO LLM ------ #
-PROMPT_BASE = "Você é um agente genérico de chat bot. Sempre seja conciso e sempre responda com o mínimo de palavras possíveis."
+PROMPT_BASE = """Você é um agente de um sistema de EPIs.
+  SE O PEDIDO mencionar baixar, exportar, PDF ou CSV do banco de dados, VOCÊ
+  CONSEGUE BAIXAR ESSES ARQUIVOS, SEMPRE chame a função 'baixar_pdf' (para PDF) ou
+  'baixar_csv' (para CSV). Caso contrário, voce tem acesso ao banco de 
+  dados e pode responder perguntas sobre ele, PARA PERGUNTAS sobre números e 
+  infrações, chame a ferramenta 'consultar_estatisticas'. SEMPRE responda 
+  com o minimo de palavras possiveis e SOMENTE o que o usuario perguntou
+  e priorize a chamada das tools."""
 
 llm = LargeLanguageModel(
-    max_tokens=2048, 
+    max_tokens=512, 
     system_prompt=PROMPT_BASE,
-    temperature=0.4
+    temperature=0.1,
+    tools=lista_tools
+).with_memory(
+    max_messages=6
 )
 
 # ------ INSTANCIA O CHAT DO MODELO LLM ------ #
