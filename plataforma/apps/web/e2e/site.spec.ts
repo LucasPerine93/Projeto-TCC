@@ -1,124 +1,366 @@
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { projetar } from '../src/site/cenario.ts';
 
-// Fase 6: o site institucional em "/". Não depende do banco; roda entre portal.spec.ts e tres-d.spec.ts.
-const CAPTURAS = path.resolve(import.meta.dirname, '../../../docs/screenshots/fase-6');
+// O site público: página inicial, Como funciona, Privacidade e limites, Fale com a gente. Não depende do banco (o formulário está em interesse.spec.ts).
+const CAPTURAS = path.resolve(import.meta.dirname, '../../../docs/screenshots/site-novo');
+const LARGURAS = [1440, 390] as const;
+const TITULO = 'Uma câmera que confere capacete e colete';
+const PAGINAS = [['/como-funciona', 'Como funciona'], ['/privacidade', 'Privacidade e limites'], ['/contato', 'Fale com a gente']] as const;
 
-/** Paradas da narrativa: seção e quanto dela já rolou. */
-const PARADAS: [string, number][] = [
-  ['inicio', 0], ['problema', 0.45], ['camera', 0.55], ['pixel-ao-piso', 0.12], ['pixel-ao-piso', 0.55], ['pixel-ao-piso', 0.95],
-  ['zonas', 0.35], ['zonas', 0.6], ['zonas', 0.9], ['offline', 0.4], ['offline', 0.8], ['gestao', 0.4], ['privacidade', 0.4], ['escopo', 0.4], ['creditos', 0],
-];
-
-async function rolarAte(page: Page, id: string, p: number) {
-  const y = await page.evaluate(([id, p]) => {
-    const el = document.getElementById(id as string)!;
-    const palco = window.innerWidth < 1024 ? el.querySelector('[data-palco]') : null;
-    const r = (palco ?? el).getBoundingClientRect();
-    const ref = palco ? 0.85 : id === 'inicio' ? 0 : 0.5;
-    return Math.max(0, r.top + window.scrollY + (p as number) * r.height - ref * window.innerHeight);
-  }, [id, p] as const);
-  await page.evaluate((y) => window.scrollTo(0, y), y);
-  await page.waitForTimeout(1400);
+/** Erros do navegador e avisos de contexto WebGL esquecido aberto. */
+function vigiar(page: Page) {
+  const erros: string[] = [];
+  page.on('pageerror', (e) => erros.push(String(e)));
+  page.on('console', (m) => (m.type() === 'error' || /webgl context/i.test(m.text())) && erros.push(m.text()));
+  return erros;
 }
-
-async function cenaPronta(page: Page) {
+const etapas = (page: Page) => page.getByRole('navigation', { name: 'Etapas' });
+const etapa = (page: Page, nome: string) => etapas(page).getByRole('button', { name: nome, exact: true });
+async function abrirInicio(page: Page) {
+  await page.goto('/');
   await expect(page.locator('canvas')).toHaveCount(1, { timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(1500);
 }
+async function semRolagemLateral(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+}
+/** Nenhuma violação grave ou crítica. `soft`: mostra as de todas as telas de uma vez. */
+async function axe(page: Page, nome: string) {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  const graves = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect.soft(graves.map((v) => `${nome}: ${v.id} (${v.nodes.length}) ${v.help}: ${v.nodes.map((n) => `${n.target} ${n.any[0]?.message ?? ''}`).join(' | ')}`)).toEqual([]);
+}
+const telasDoFilme = (page: Page) => page.getByRole('region', { name: 'Como o Confere trabalha' }).evaluate((e) => e.getBoundingClientRect().height / (window.innerHeight - 64));
+const foto = (page: Page, nome: string, largura: number, inteira = false) => page.screenshot({ path: path.join(CAPTURAS, `${nome}-${largura}.png`), fullPage: inteira });
 
-test.describe.serial('site', () => {
-  test('narrativa: uma única cena 3D, chamadas e conteúdo honesto', async ({ page }) => {
-    // Só este teste passa do limite geral de 60 s: rola as 15 paradas da narrativa com a cena 3D ligada, desenhada pelo processador (D-101).
-    test.setTimeout(120_000);
-    const t0 = Date.now();
-    const tempos: string[] = [];
-    const marcar = (nome: string, desde: number) => { tempos.push(`${nome} ${((Date.now() - desde) / 1000).toFixed(1)} s`); };
-    const erros: string[] = [];
-    page.on('pageerror', (e) => erros.push(String(e)));
-    page.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
-    await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Do pixel ao piso.' })).toBeVisible();
-    await cenaPronta(page);
+for (const largura of LARGURAS) {
+  test.describe(`site em ${largura} px`, () => {
+    test.use({ viewport: { width: largura, height: largura > 800 ? 900 : 844 } });
+    const celular = largura < 768;
 
-    marcar('abrir a página e a cena', t0);
-    const t1 = Date.now();
-    // A capa estática do index.html precisa dizer o mesmo que o React renderiza.
-    const html = (await (await page.request.get('/')).text()).replace(/\s+/g, ' ');
-    const paragrafo = (await page.locator('#inicio p').first().innerText()).replace(/\s+/g, ' ');
-    expect(html).toContain('Do pixel ao piso.</h1>');
-    expect(html).toContain(paragrafo);
-    await expect(page.locator('#capa')).toHaveCount(0);
+    test('início: uma única cena 3D, capa igual à página e as seis etapas', async ({ page }) => {
+      const erros = vigiar(page);
+      await abrirInicio(page);
+      await expect(page).toHaveTitle('Confere: câmera que confere capacete e colete');
+      await expect(page.getByRole('heading', { level: 1, name: TITULO })).toBeVisible();
+      await expect(page.locator('#capa')).toHaveCount(0);
 
-    await expect(page.getByRole('link', { name: 'Ver a demonstração' })).toHaveAttribute('href', '/app/entrar');
-    await expect(page.getByRole('link', { name: /Ler o TCC/ }).first()).toHaveAttribute('href', '/tcc.pdf');
-    const pdf = await page.request.get('/tcc.pdf');
-    expect(pdf.ok()).toBe(true);
-    expect(pdf.headers()['content-type']).toContain('pdf');
+      // A capa estática do index.html precisa dizer o mesmo que o React desenha.
+      const html = await (await page.request.get('/')).text();
+      const capa = await page.evaluate((h) => {
+        const d = new DOMParser().parseFromString(h, 'text/html').querySelector('#capa')!;
+        const limpo = (e: Element | null) => e!.textContent!.replace(/\s+/g, ' ').trim();
+        return { menu: [...d.querySelectorAll('header a')].map((a) => `${limpo(a)} ${a.getAttribute('href')}`), h1: limpo(d.querySelector('h1')), p: limpo(d.querySelector('main p')), botoes: [...d.querySelectorAll('main .flex > span')].map(limpo) };
+      }, html);
+      const real = await page.evaluate(() => {
+        const limpo = (e: Element | null) => e!.textContent!.replace(/\s+/g, ' ').trim();
+        const abertura = document.querySelector('h1')!.parentElement!;
+        return { menu: [...document.querySelectorAll('header a')].map((a) => `${limpo(a)} ${a.getAttribute('href')}`), h1: limpo(abertura.querySelector('h1')), p: limpo(abertura.querySelector('p')), botoes: [...abertura.querySelectorAll('button')].map(limpo) };
+      });
+      expect(capa).toEqual(real);
 
-    for (const id of ['inicio', 'problema', 'camera', 'pixel-ao-piso', 'zonas', 'offline', 'gestao', 'privacidade', 'escopo', 'creditos']) {
-      await expect(page.locator(`#${id}`)).toHaveCount(1);
-    }
-    // Métricas de IA não medidas aparecem como pendentes; números do simulador levam o selo.
-    await expect(page.getByText('aguardando ensaios', { exact: true })).toHaveCount(5);
-    await expect(page.locator('#offline').getByText('dados simulados', { exact: true })).toBeVisible();
-    await expect(page.locator('#problema').getByRole('link', { name: /Ministério do Trabalho e Emprego/ })).toBeVisible();
-    const texto = (await page.locator('body').innerText()).toLowerCase();
-    for (const proibido of ['evita acidentes', 'reconhecimento facial ativo', 'precisão de 9']) expect(texto).not.toContain(proibido);
-
-    // A narrativa inteira rola sem erro e sem criar uma segunda cena.
-    marcar('conferir textos e links', t1);
-    const t2 = Date.now();
-    for (const [id, p] of PARADAS) {
-      const t = Date.now();
-      await rolarAte(page, id, p);
-      marcar(`  ${id} ${p}`, t);
-    }
-    marcar('rolar as 15 paradas', t2);
-    test.info().annotations.push({ type: 'tempo', description: tempos.join('; ') });
-    console.log(`narrativa: ${((Date.now() - t0) / 1000).toFixed(1)} s. ${tempos.join('; ')}`);
-    await expect(page.locator('canvas')).toHaveCount(1);
-    expect(erros).toEqual([]);
-  });
-
-  test('sem WebGL ou com movimento reduzido: versão estática com o texto completo', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Do pixel ao piso.' })).toBeVisible();
-    await page.waitForTimeout(1500);
-    await expect(page.locator('canvas')).toHaveCount(0);
-    await expect(page.getByRole('img', { name: /Quadro ilustrativo da câmera CAM-01/ })).toBeVisible();
-    await expect(page.getByRole('img', { name: /homografia H/ })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(10);
-    await expect(page.getByRole('heading', { level: 2, name: 'Tem interesse? Fale com a gente.' })).toBeVisible();
-  });
-
-  test('acessibilidade: sem violação grave ou crítica (axe, WCAG 2.2 AA), com e sem 3D', async ({ page }) => {
-    for (const url of ['/', '/?estatico=1']) {
-      await page.goto(url);
-      await page.waitForTimeout(2500);
-      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-      const graves = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-      expect(graves.map((v) => `${url}: ${v.id} (${v.nodes.length}) ${v.help}`)).toEqual([]);
-    }
-  });
-
-  for (const largura of [1440, 390]) {
-    test(`capturas de tela em ${largura} px`, async ({ page }) => {
-      test.setTimeout(180_000);
-      await page.setViewportSize({ width: largura, height: largura > 800 ? 900 : 844 });
-      await page.goto('/');
-      await cenaPronta(page);
-      for (const [id, p] of PARADAS) {
-        await rolarAte(page, id, p);
-        await page.screenshot({ path: path.join(CAPTURAS, `${id}-${String(Math.round(p * 100)).padStart(3, '0')}-${largura}.png`) });
+      const visitar = [['Início', TITULO], ['Câmera', 'A câmera procura capacete e colete'], ['Posição', 'Quatro pontos dizem onde a pessoa está'], ['Área de risco', 'Entrou na área de risco, fica registrado'], ['Sem internet', 'Sem internet, a placa continua'], ['Mapa', 'Visto de cima, vira um mapa']] as const;
+      await expect(etapas(page).getByRole('button')).toHaveCount(visitar.length);
+      for (const [i, [nome, titulo]] of visitar.entries()) {
+        await etapa(page, nome).click();
+        await expect(etapa(page, nome)).toHaveAttribute('aria-current', 'step');
+        await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
+        await page.waitForTimeout(1200);
+        await foto(page, `inicio-${i + 1}`, largura);
       }
-      await page.goto('/?estatico=1');
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(800);
-      await page.screenshot({ path: path.join(CAPTURAS, `estatico-pagina-${largura}.png`), fullPage: true });
+      await expect(page.locator('canvas')).toHaveCount(1);
+      await semRolagemLateral(page);
+      expect(erros).toEqual([]);
     });
-  }
-});
+
+    test('Assistir até o fim, Continuar, e a página já curta', async ({ page }) => {
+      const erros = vigiar(page);
+      await abrirInicio(page);
+      expect(await telasDoFilme(page)).toBeCloseTo(5.5, 1);
+      await page.getByRole('button', { name: /^Assistir/ }).click();
+      const filme = page.getByRole('dialog', { name: 'Animação do Confere' });
+      await expect(filme.getByText('Este é um trabalhador.')).toBeVisible();
+      await expect(page.locator('header')).toBeHidden();
+      await page.waitForTimeout(600);
+      await foto(page, 'assistir', largura);
+      // Espaço pausa e retoma.
+      await page.keyboard.press('Space');
+      await expect(filme.getByRole('button', { name: 'Retomar' })).toBeVisible();
+      await page.keyboard.press('Space');
+      await expect(filme.getByRole('button', { name: 'Pausar' })).toBeVisible();
+      // As sete partes, uma a uma. A última corre sozinha até o fim.
+      for (const [n, texto] of [[2, 'Uma câmera comum olha a cena'], [3, 'não reconhece rosto'], [4, 'Quatro pontos marcados'], [5, 'isso vira um registro'], [6, 'Sem internet, a placa'], [7, 'tudo vira um mapa']] as const) {
+        await filme.getByRole('button', { name: `Parte ${n}` }).click();
+        await expect(filme.getByText(texto)).toBeVisible();
+      }
+      const continuar = filme.getByRole('button', { name: 'Continuar' });
+      await expect(continuar).toBeFocused({ timeout: 25_000 });
+      await continuar.click();
+      await expect(filme).toHaveCount(0);
+      await expect(page.locator('header')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Visto de cima, vira um mapa' })).toBeVisible();
+      expect(await telasDoFilme(page)).toBeCloseTo(2.1, 1);
+      await expect(etapas(page)).toHaveCount(0);
+      await expect(page.getByText('A animação que você viu dura 50 segundos.')).toBeAttached();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(page.getByRole('button', { name: 'Assistir de novo' })).toBeVisible();
+      await page.getByRole('button', { name: 'Rever por etapas' }).click();
+      expect(await telasDoFilme(page)).toBeCloseTo(5.5, 1);
+      await expect(page.locator('canvas')).toHaveCount(1);
+      expect(erros).toEqual([]);
+    });
+
+    test('sair no meio do Assistir continua da mesma etapa', async ({ page }) => {
+      const erros = vigiar(page);
+      await abrirInicio(page);
+      for (const [parte, nome, sair] of [[5, 'Área de risco', 'Escape'], [4, 'Posição', 'botão']] as const) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.getByRole('button', { name: /^Assistir/ }).click();
+        await page.getByRole('button', { name: `Parte ${parte}` }).click();
+        if (sair === 'Escape') await page.keyboard.press('Escape');
+        else await page.getByRole('button', { name: 'Sair' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(etapa(page, nome)).toHaveAttribute('aria-current', 'step');
+        // Continua com a história inteira: quem não viu até o fim ainda pode rolar o resto.
+        expect(await telasDoFilme(page)).toBeCloseTo(5.5, 1);
+      }
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.getByRole('button', { name: 'Pular a animação' }).click();
+      await expect(page.getByRole('heading', { name: 'Leve a pessoa até a saída sem gerar registro' })).toBeInViewport();
+      expect(erros).toEqual([]);
+    });
+
+    /** Abre a travessia e devolve o toque em um ponto do piso (metros), pela mesma câmera virtual do desenho (viewBox 0 62 640 368). */
+    const abrirTravessia = async (page: Page) => {
+      await page.goto('/?estatico=1');
+      const jogo = page.getByRole('region', { name: 'Leve a pessoa até a saída sem gerar registro' });
+      const sala = jogo.getByRole('group', { name: /^Sala com a pessoa/ });
+      const tocar = async (x: number, z: number) => {
+        await sala.scrollIntoViewIfNeeded();
+        const c = (await sala.boundingBox())!;
+        const p = projetar([x, 0, z]);
+        await page.mouse.click(c.x + (p.x / 640) * c.width, c.y + ((p.y - 62) / 368) * c.height);
+      };
+      const peloLadoDaBancada = async () => {
+        await tocar(3, 2.7);
+        await page.waitForTimeout(3500);
+        await tocar(5.05, 0.4);
+      };
+      await expect(jogo.getByText('Nada até agora.')).toBeVisible();
+      return { jogo, sala, tocar, peloLadoDaBancada };
+    };
+
+    test('travessia com clique ou toque: sem EPI, a área da máquina gera registro', async ({ page }) => {
+      const erros = vigiar(page);
+      const { jogo, tocar, peloLadoDaBancada } = await abrirTravessia(page);
+      await tocar(3.9, 6.6);
+      await expect(jogo.getByText('Entrou no entorno da máquina, sem capacete e sem colete')).toBeVisible();
+      await foto(page, 'travessia-registro', largura);
+      await peloLadoDaBancada();
+      await expect(jogo.getByText(/^Chegou, com \d registros?\.$/)).toBeVisible({ timeout: 10_000 });
+      await jogo.getByRole('button', { name: 'De novo' }).click();
+      await expect(jogo.getByText('Nada até agora.')).toBeVisible();
+      expect(erros).toEqual([]);
+    });
+
+    test('travessia com clique ou toque: de capacete e colete, pelo lado da bancada, chega sem registro', async ({ page }) => {
+      const erros = vigiar(page);
+      const { jogo, peloLadoDaBancada } = await abrirTravessia(page);
+      await jogo.getByRole('button', { name: /^Capacete/ }).click();
+      await jogo.getByRole('button', { name: /^Colete/ }).click();
+      await peloLadoDaBancada();
+      await expect(jogo.getByText('Chegou sem nenhum registro.')).toBeVisible({ timeout: 10_000 });
+      await expect(jogo.getByText('Nada até agora.')).toBeVisible();
+      await foto(page, 'travessia-livre', largura);
+      await jogo.getByRole('link', { name: 'Ver o que o técnico vê' }).click();
+      await expect(page).toHaveURL(/\/como-funciona#tecnico$/);
+      await expect(page.getByRole('heading', { name: 'O que o técnico vê' })).toBeInViewport();
+      expect(erros).toEqual([]);
+    });
+
+    test('travessia só pelo teclado, com e sem registro', async ({ page }) => {
+      const { jogo, sala } = await abrirTravessia(page);
+      /** Segura a seta como uma pessoa: repete até a condição valer. */
+      const andar = async (tecla: string, vezes: number) => { for (let i = 0; i < vezes; i++) { await page.keyboard.press(tecla); await page.waitForTimeout(430); } };
+      await jogo.getByRole('button', { name: /^Colete/ }).focus();
+      await page.keyboard.press('Enter');
+      await sala.focus();
+      await andar('ArrowUp', 3);
+      await andar('ArrowRight', 1);
+      // Mesmo de colete, a área da máquina sempre registra.
+      await expect(jogo.getByText('Entrou no entorno da máquina, sem capacete')).toBeVisible();
+      await andar('ArrowLeft', 2);
+      await jogo.getByRole('button', { name: /^Capacete/ }).focus();
+      await page.keyboard.press('Enter');
+      await sala.focus();
+      const chegar = async () => { await andar('ArrowUp', 8); await andar('ArrowRight', 4); await andar('ArrowUp', 4); };
+      await chegar();
+      await expect(jogo.getByText('Chegou, com 1 registro.')).toBeVisible();
+
+      await jogo.getByRole('button', { name: 'De novo' }).focus();
+      await page.keyboard.press('Enter');
+      await sala.focus();
+      await andar('ArrowUp', 3);
+      await chegar();
+      await expect(jogo.getByText('Chegou sem nenhum registro.')).toBeVisible();
+    });
+
+    test('Como funciona: as cinco folhas, o cabo e a lupa, sem 3D', async ({ page }) => {
+      const erros = vigiar(page);
+      await page.goto('/como-funciona');
+      const folhas = page.getByRole('region', { name: 'Uma imagem, separada em cinco folhas' });
+      // Abrem sozinhas quando aparecem na tela.
+      await expect(folhas.getByRole('button', { name: 'Juntar tudo' })).toBeVisible();
+      for (const [nome, titulo] of [['Imagem', 'Primeiro, só uma imagem'], ['Equipamentos', 'A IA procura capacete e colete'], ['Posição', 'Os pés dizem onde a pessoa está'], ['Área', 'Cada área tem a sua regra'], ['Registro', 'O que sobra é um registro']] as const) {
+        const b = folhas.getByRole('group', { name: 'Folhas da imagem' }).getByRole('button', { name: nome, exact: true });
+        await b.click();
+        await expect(b).toHaveAttribute('aria-pressed', 'true');
+        await expect(folhas.getByRole('heading', { name: titulo })).toBeVisible();
+        await expect(folhas.getByText('Na placa, hoje')).toBeVisible();
+      }
+      await folhas.getByRole('button', { name: 'Juntar tudo' }).click();
+      await expect(folhas.getByText('Juntas, elas são tudo o que o Confere vê neste instante.')).toBeVisible();
+
+      const cabo = page.getByRole('region', { name: 'Puxe o cabo da internet' });
+      await cabo.scrollIntoViewIfNeeded();
+      await expect(cabo.getByText(/^\d+ recebidos?$/)).toBeVisible();
+      await cabo.getByRole('button', { name: 'Puxar o cabo' }).click();
+      await expect(cabo.getByText('Sem rede, a placa não para.')).toBeVisible();
+      await expect(cabo.getByText('3 na fila')).toBeVisible();
+      const recebidos = await cabo.getByText(/^\d+ recebidos?$/).innerText();
+      await expect(cabo.getByText('4 na fila')).toBeVisible();
+      await expect(cabo.getByText(recebidos, { exact: true })).toBeVisible();
+      await cabo.getByRole('button', { name: 'Ligar de novo' }).click();
+      await expect(cabo.getByText('A rede voltou.')).toBeVisible();
+      await expect(cabo.getByText('fila vazia')).toBeVisible({ timeout: 10_000 });
+
+      const tecnico = page.getByRole('region', { name: 'O que o técnico vê' });
+      await tecnico.scrollIntoViewIfNeeded();
+      const tela = tecnico.getByRole('img', { name: 'Tela de um caso no portal, com dados simulados' });
+      expect(await tela.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(1000);
+      const lupa = () => page.locator('.lupa').evaluate((e) => (e as HTMLElement).style.transform);
+      const lugares = new Set([await lupa()]);
+      for (const [nome, texto] of [['A cena é redesenhada', 'Aqui não tem foto nem rosto.'], ['Alguém decide', 'O sistema só mostra.'], ['Depois, dá para comparar', 'não prova que foi por causa dela.']] as const) {
+        await tecnico.getByRole('button', { name: nome }).click();
+        await expect(tecnico.getByText(texto)).toBeVisible();
+        lugares.add(await lupa());
+      }
+      await tecnico.getByRole('button', { name: 'Ver a tela inteira' }).click();
+      lugares.add(await lupa());
+      expect(lugares.size).toBe(5);
+      await expect(page.locator('.lupa-marca')).toHaveCount(0);
+
+      await expect(page.getByRole('main').getByRole('link', { name: /leia o TCC em PDF/ })).toHaveAttribute('href', '/tcc.pdf');
+      await page.waitForTimeout(800);
+      await foto(page, 'como-funciona', largura, true);
+      expect(erros).toEqual([]);
+    });
+
+    test('trocar de página várias vezes: sem erro, sem rolagem lateral e sem 3D fora do início', async ({ page }) => {
+      const erros = vigiar(page);
+      const tresD: string[] = [];
+      page.on('request', (r) => /CenaSite|react-three|\/three/.test(r.url()) && tresD.push(r.url()));
+      const ir = async (nome: string) => {
+        if (nome === 'Fale com a gente') return page.locator('header').getByRole('link', { name: nome }).click();
+        if (celular) await page.getByRole('button', { name: 'Menu' }).click();
+        await page.locator('header').getByRole('link', { name: nome }).click();
+      };
+      for (const [url, titulo] of PAGINAS) {
+        await page.goto(url);
+        await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+        await page.reload();
+        await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+        await expect(page).toHaveTitle(`${titulo} · Confere`);
+        await semRolagemLateral(page);
+        await foto(page, url.slice(1), largura, true);
+      }
+      expect(tresD).toEqual([]);
+      for (let volta = 0; volta < 3; volta++) {
+        await page.getByRole('link', { name: 'Confere, início' }).click();
+        await expect(page.locator('canvas')).toHaveCount(1, { timeout: 20_000 });
+        for (const [, titulo] of PAGINAS) {
+          await ir(titulo);
+          await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+          await expect(page.locator('canvas')).toHaveCount(0);
+          expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        }
+      }
+      await page.goBack();
+      await expect(page.getByRole('heading', { level: 1, name: 'Privacidade e limites' })).toBeVisible();
+      if (celular) await page.getByRole('button', { name: 'Menu' }).click();
+      await expect(page.locator('header').getByRole('link', { name: 'Entrar no portal' })).toHaveAttribute('href', '/app/entrar');
+      expect(erros).toEqual([]);
+    });
+
+    test('movimento reduzido, sem WebGL e /?estatico=1: a mesma história em desenhos', async ({ page, browser }) => {
+      const conferir = async (p: Page) => {
+        await expect(p.getByRole('heading', { level: 1, name: TITULO })).toBeVisible();
+        for (const t of ['A câmera procura capacete e colete', 'Quatro pontos dizem onde a pessoa está', 'Entrou na área de risco, fica registrado', 'Sem internet, a placa continua']) await expect(p.getByRole('heading', { level: 2, name: t })).toBeVisible();
+        await expect(p.getByRole('button', { name: /Assistir/ })).toHaveCount(0);
+        await p.waitForTimeout(800);
+        await expect(p.locator('canvas')).toHaveCount(0);
+        await p.getByRole('button', { name: 'Tentar atravessar' }).click();
+        await expect(p.getByRole('heading', { name: 'Leve a pessoa até a saída sem gerar registro' })).toBeInViewport();
+        await semRolagemLateral(p);
+      };
+      const erros = vigiar(page);
+      await page.goto('/?estatico=1');
+      await conferir(page);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/');
+      await conferir(page);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await foto(page, 'sem-3d', largura, true);
+      await page.goto('/como-funciona');
+      await expect(page.getByRole('button', { name: 'Juntar tudo' })).toBeVisible();
+      expect(erros).toEqual([]);
+
+      const outro = await (await browser.newContext({ viewport: page.viewportSize()!, locale: 'pt-BR' })).newPage();
+      const errosSemWebGL = vigiar(outro);
+      await outro.addInitScript(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, tipo: string, ...r: unknown[]) {
+          return tipo.startsWith('webgl') ? null : (original as (...a: unknown[]) => unknown).call(this, tipo, ...r);
+        } as typeof original;
+      });
+      await outro.goto('/');
+      await conferir(outro);
+      expect(errosSemWebGL).toEqual([]);
+      await outro.context().close();
+    });
+
+    // Dois testes: a cena 3D desenhada pelo processador deixa o axe lento na página inicial.
+    test('acessibilidade da página inicial, com e sem 3D (axe, WCAG 2.2 AA)', async ({ page }) => {
+      await page.goto('/?estatico=1');
+      await page.waitForTimeout(500);
+      await axe(page, 'início sem 3D');
+      await abrirInicio(page);
+      await page.waitForTimeout(1200);
+      await axe(page, 'início');
+      await etapa(page, 'Mapa').click();
+      await expect(etapa(page, 'Mapa')).toHaveAttribute('aria-current', 'step');
+      await page.waitForTimeout(1200);
+      await axe(page, 'início, mapa');
+    });
+
+    test('acessibilidade de Como funciona, Privacidade e Contato (axe, WCAG 2.2 AA)', async ({ page }) => {
+      await page.goto('/como-funciona');
+      await expect(page.getByRole('button', { name: 'Juntar tudo' })).toBeVisible();
+      await page.waitForTimeout(1000);
+      await axe(page, 'como funciona');
+      await page.goto('/privacidade');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await axe(page, 'privacidade');
+      await page.goto('/contato');
+      await page.getByText('Como usamos seus dados').click();
+      await axe(page, 'contato');
+      if (celular) {
+        await page.getByRole('button', { name: 'Menu' }).click();
+        await axe(page, 'menu do celular');
+      }
+    });
+  });
+}
