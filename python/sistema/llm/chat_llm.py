@@ -17,6 +17,7 @@ class ChatLLM:
         self._estado_camera = estado_pausa_camera
         self._enviar_estado_inferencia = enviar_estado_inferencia
         self._erro_llm = erro_llm
+        self._cliente_atual = None
 
         self.__inferencia_rodando = False
 
@@ -29,6 +30,7 @@ class ChatLLM:
 
         if not self.__inferencia_rodando:
             try:
+                self._cliente_atual = cliente
                 self.__inferencia_rodando = True
                 self._enviar_estado_inferencia(self.__inferencia_rodando)
 
@@ -54,6 +56,7 @@ class ChatLLM:
                 self._erro_llm(mensagem, cliente)
 
             finally:
+                self._cliente_atual = None
                 self.__inferencia_rodando = False
                 self._enviar_estado_inferencia(self.__inferencia_rodando)
 
@@ -80,3 +83,6 @@ class ChatLLM:
 
     def interromper_inferencia(self):
         self._llm.stop_stream()
+
+    def cliente_atual(self):
+        return self._cliente_atual

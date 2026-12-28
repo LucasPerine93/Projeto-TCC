@@ -134,10 +134,12 @@ class Servidor:
         self._ui.send_message("estado_inferencia", estado)
 
     def baixar_pdf(self):
-        self._ui.send_message("baixar_pdf", {})
+        cliente_atual = self._chat_llm.cliente_atual()
+        self._ui.send_message("baixar_pdf", {}, room=cliente_atual)
 
     def baixar_csv(self):
-        self._ui.send_message("baixar_csv", {})
+        cliente_atual = self._chat_llm.cliente_atual()
+        self._ui.send_message("baixar_csv", {}, room=cliente_atual)
 
     def conectar_rotas(self, telemetria, homografia, seguranca, detector, camera, banco, chat_llm):
         self._telemetria = telemetria
