@@ -2,7 +2,7 @@
 //
 //   npm run demo                 apresentação: sobe tudo e espera Enter entre os passos
 //   npm run demo -- --auto       roda sozinho, confere cada passo e grava docs/ensaios/demo-roteiro.md
-//   npm run demo -- --auto --capturas   também grava as telas em docs/screenshots/fase-7/
+//   npm run demo -- --auto --capturas   também grava as telas em docs/screenshots/fase-f/demo/
 //
 // Usa as portas de desenvolvimento (API 4000, web 5173, placa simulada 4100, torre 4200): pare o "npm run dev" antes.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -11,7 +11,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline/promises';
-import { pontoEmPoligono, type EventoDetalhe, type EventoResumo, type Gemeo, type IncidenteDetalhe, type PaginaEventos, type Planta, type ZonaPlanta } from '@sst/contracts';
+import { pontoEmPoligono, ROTULO_EPI, ROTULO_STATUS_ACAO, ROTULO_TIPO, type EventoDetalhe, type EventoResumo, type Gemeo, type IncidenteDetalhe, type PaginaEventos, type Planta, type ZonaPlanta } from '@sst/contracts';
 
 const RAIZ = path.resolve(import.meta.dirname, '../..');
 const args = new Set(process.argv.slice(2));
@@ -172,7 +172,7 @@ function interior(zona: ZonaPlanta, outras: ZonaPlanta[]) {
 type Navegador = { capturar: (nome: string, url: string, espera?: number) => Promise<void>; fechar: () => Promise<void> };
 async function abrirNavegador(): Promise<Navegador> {
   const { chromium } = await import('@playwright/test');
-  const pasta = path.join(RAIZ, 'docs/screenshots/fase-7');
+  const pasta = path.join(RAIZ, 'docs/screenshots/fase-f/demo');
   mkdirSync(pasta, { recursive: true });
   const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
   const contextos = await Promise.all(
@@ -215,7 +215,8 @@ async function principal() {
   process.loadEnvFile(path.join(RAIZ, '.env'));
 
   const dados = mkdtempSync(path.join(os.tmpdir(), 'sst-demo-placa-'));
-  subir('api', 'npm run dev -w @sst/api');
+  // Sem o --watch do "npm run dev": uma mudança em node_modules reiniciava a API no meio do roteiro.
+  subir('api', 'npm exec -w @sst/api -- node --import tsx src/servidor.ts');
   subir('web', 'npm run dev -w @sst/web');
   subir('placa', 'npm run dev -w @sst/edge-sim', { SIM_ROTEIRO: '1', SIM_DATA_DIR: dados });
   subir('torre', 'npm run dev -w @sst/signal-sim');
@@ -230,7 +231,7 @@ async function principal() {
   const ativas = planta.zonas.filter((z) => z.active);
   const zonaB = ativas.find((z) => z.restricted && z.requiredEpi.includes('HELMET'));
   const zonaA = ativas.find((z) => z !== zonaB && !z.restricted && z.requiredEpi.includes('VEST') && z.requiredEpi.join() !== zonaB?.requiredEpi.join());
-  if (!zonaA || !zonaB) throw new Error('O roteiro precisa de uma zona restrita que exija capacete e de outra, não restrita, que exija colete com requisitos diferentes. Restaure as zonas do seed.');
+  if (!zonaA || !zonaB) throw new Error('O roteiro precisa de duas zonas ativas com EPIs diferentes: uma de risco que exija capacete e outra, comum, que exija colete. Veja em Ajustes, Zonas, se alguma está desativada.');
   const pA = interior(zonaA, ativas);
   const pB = interior(zonaB, ativas);
   const portaA = pA && pontoLivre(planta, pA);
@@ -246,7 +247,7 @@ async function principal() {
 
   // 1
   cabecalho(1, 'Câmera, modelo e calibração');
-  dizer('  Na placa, a SPA local mostra a câmera, o modelo e a tela de calibração. Esta plataforma recebe o resultado:');
+  dizer('  Na placa, a tela local mostra a câmera, o modelo e a tela de calibração. Esta plataforma recebe o resultado:');
   dizer(`  piso de ${metros(planta.piso.widthM)} × ${metros(planta.piso.lengthM)} m, com os quatro pontos de referência nos cantos (0; 0), (${metros(planta.piso.widthM)}; 0), (${metros(planta.piso.widthM)}; ${metros(planta.piso.lengthM)}) e (0; ${metros(planta.piso.lengthM)}).`);
   dizer(`  Configuração vigente na placa: ${configurada.configVersion}. A seção "Do pixel ao piso" do site mostra a homografia H.`);
   conferir('a placa simulada tem a configuração do servidor', !!configurada.configVersion, configurada.configVersion!);
@@ -257,7 +258,7 @@ async function principal() {
   // Atravessa o piso com os EPIs presentes: nenhuma zona tem o que sinalizar.
   await mover(portaB, 'PRESENT', 'PRESENT', { teleporte: true });
   await mover(portaA, 'PRESENT', 'PRESENT', { velocidade: 0.8 });
-  dizer('  O ponto de referência é a base dos pés no plano do chão. A cápsula no gêmeo segue estas posições:');
+  dizer('  O ponto de referência é a base dos pés no plano do chão. A cápsula no Piso 3D segue estas posições:');
   for (let i = 0; i < 5; i++) {
     const e = await placa();
     dizer(`    ${hora()}  ${e.pessoa!.trackRef}  ${xz(e.pessoa!.posicao)}`);
@@ -265,8 +266,8 @@ async function principal() {
   }
   await chegar();
   const visto = await ate(() => portal<Gemeo>('/portal/gemeo'), (g) => g.rastros.some((r) => r.amostras.some((a) => a.trackRef.startsWith('demo-'))), 10_000, 500);
-  conferir('o gêmeo do portal recebe a posição do rastro do roteiro', !!visto);
-  await nav?.capturar('02-gemeo-pessoa', `${WEB}/app/piso`, 2500);
+  conferir('o Piso 3D do portal recebe a posição da pessoa do roteiro', !!visto);
+  await nav?.capturar('02-piso-pessoa', `${WEB}/app/piso`, 2500);
   await pausa();
 
   // 3
@@ -281,7 +282,7 @@ async function principal() {
   await pausa();
 
   // 4
-  cabecalho(4, `Variando o colete dentro de ${zonaA.id}: filtro temporal e estado indeterminado`);
+  cabecalho(4, `Variando o colete dentro de ${zonaA.id}: filtro de tempo e "sem verificação"`);
   await mover(pA, 'PRESENT', 'PRESENT');
   await chegar();
   const antes4 = (await placa()).outbox;
@@ -293,12 +294,12 @@ async function principal() {
   await mover(pA, 'PRESENT', 'PRESENT');
   await esperar(2200);
   const depoisFalha = (await placa()).outbox;
-  conferir('a falha curta passou por SUSPEITO e voltou a NORMAL sem gerar evento', !!suspeito && total(depoisFalha) === total(antes4), `eventos na Outbox: ${total(antes4)} → ${total(depoisFalha)}`);
+  conferir('a falha curta passou por SUSPEITO e voltou a NORMAL sem gerar registro', !!suspeito && total(depoisFalha) === total(antes4), `registros na fila da placa: ${total(antes4)} → ${total(depoisFalha)}`);
   dizer('  Agora o detector não consegue verificar o colete (oclusão, baixa confiança) por 3 s:');
   await mover(pA, 'PRESENT', 'UNKNOWN');
   const indet = await ate(placa, (e) => e.pessoa?.zonas.some((z) => z.zoneId === zonaA.id && z.estado === 'INDETERMINADO') ?? false, 5000, 50);
   const e4 = await placa();
-  conferir('incerteza sustentada virou INDETERMINATE ("não foi possível verificar"), nunca "sem colete"', !!indet && total(e4.outbox) === total(depoisFalha) + 1);
+  conferir('incerteza sustentada virou "sem verificação", nunca "sem colete"', !!indet && total(e4.outbox) === total(depoisFalha) + 1);
   conferir('a torre continua verde: incerteza não aciona a sinalização', e4.sinal === 'VERDE', `torre ${e4.sinal}`);
   await esperar(1000);
   await mover(pA, 'PRESENT', 'PRESENT');
@@ -312,7 +313,7 @@ async function principal() {
   await mover(pB, 'NOT_DETECTED', 'PRESENT');
   const tSuspeito = await ate(placa, (e) => e.pessoa?.zonas.some((z) => z.zoneId === zonaB.id && z.estado === 'SUSPEITO') ?? false, 15_000, 50);
   const t0 = Date.now();
-  if (tSuspeito) dizer(`    ${hora(t0)}  SUSPEITO   dentro de ${zonaB.id}, capacete não detectado`);
+  if (tSuspeito) dizer(`    ${hora(t0)}  SUSPEITO   dentro de ${zonaB.id}, sem capacete`);
   const confirmado = await ate(placa, (e) => e.sinal === 'VERMELHO', 6000, 50);
   const t1 = Date.now();
   if (confirmado) dizer(`    ${hora(t1)}  CONFIRMADO ${((t1 - t0) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s depois; torre e LED da zona em vermelho`);
@@ -322,33 +323,33 @@ async function principal() {
   await pausa();
 
   // 6
-  cabecalho(6, 'O evento criado');
+  cabecalho(6, 'O registro da ocorrência');
   const achado = await ate(() => eventosDesde(inicio), (l) => l.some((e) => e.eventType === 'ZONE_INTRUSION' && e.zone?.id === zonaB.id), 15_000, 500);
   const resumo = achado?.find((e) => e.eventType === 'ZONE_INTRUSION' && e.zone?.id === zonaB.id);
-  if (!resumo) throw new Error('O evento da zona de risco não chegou ao servidor.');
+  if (!resumo) throw new Error('O registro da zona de risco não chegou ao servidor.');
   const ev = await portal<EventoDetalhe>(`/portal/eventos/${resumo.eventId}`);
   dizer(`  UUID           ${ev.eventId}`);
-  dizer(`  Tipo           ${ev.eventType} · capturado ${ev.capturedAt} · recebido ${ev.receivedAt}`);
+  dizer(`  Tipo           ${ROTULO_TIPO[ev.eventType]} · capturado ${ev.capturedAt} · recebido ${ev.receivedAt}`);
   dizer(`  Posição        ${xz(ev.position!)}`);
-  dizer(`  Zona           ${ev.zone!.id} ${ev.zone!.name}, versão ${ev.zone!.version} · homografia v${ev.homographyVersion} · modelo ${ev.modelVersion}`);
-  dizer(`  EPIs           capacete ${ev.ppe.helmet} · colete ${ev.ppe.vest}`);
+  dizer(`  Zona           ${ev.zone!.id} ${ev.zone!.name}, versão ${ev.zone!.version} · calibração v${ev.homographyVersion} · modelo ${ev.modelVersion}`);
+  dizer(`  EPIs           capacete: ${ROTULO_EPI[ev.ppe.helmet].toLowerCase()} · colete: ${ROTULO_EPI[ev.ppe.vest].toLowerCase()}`);
   dizer(`  Rastro         ${ev.trackRef} (temporário, sem identidade)`);
   dizer(c.d(`  ${WEB}/app/ocorrencias/${ev.eventId}`));
-  conferir('o evento tem UUID, posição dentro da zona, zona e versão', !!ev.position && dentroDe(ev.position, zonaB) && ev.zone!.version === zonaB.version);
-  await nav?.capturar('06-evento', `${WEB}/app/ocorrencias/${ev.eventId}`);
+  conferir('o registro tem UUID, posição dentro da zona, zona e versão', !!ev.position && dentroDe(ev.position, zonaB) && ev.zone!.version === zonaB.version);
+  await nav?.capturar('06-caso', `${WEB}/app/ocorrencias/${ev.eventId}`);
   await pausa();
 
   // 7
-  cabecalho(7, 'Incidente e ação corretiva');
+  cabecalho(7, 'Tratativa e ação');
   const prazo = new Date(Date.now() + 24 * 3_600_000).toISOString();
   const inc = await portal<{ id: string }>('/portal/incidentes', 'POST', { title: `Entrada em ${zonaB.name.toLowerCase()} sem capacete`, eventIds: [ev.eventId], assignedToId: tecnico.id, dueAt: prazo });
   await portal('/portal/incidentes/' + inc.id + '/acoes', 'POST', { kind: 'INSPECTION', description: `Conferir a sinalização de uso de capacete no acesso a ${zonaB.id}`, ownerId: tecnico.id, dueAt: prazo });
   const detalheInc = await portal<IncidenteDetalhe>(`/portal/incidentes/${inc.id}`);
   const painel = await portal<{ tratativas: { abertas: number } }>('/portal/painel');
-  dizer(`  Incidente aberto, responsável ${tecnico.name}, prazo de 24 h. Ação: inspeção, situação ${detalheInc.acoesLista[0]?.status}.`);
+  dizer(`  Tratativa aberta, responsável ${tecnico.name}, prazo de 24 h. Ação: inspeção, situação ${detalheInc.acoesLista[0] ? ROTULO_STATUS_ACAO[detalheInc.acoesLista[0].status].toLowerCase() : '?'}.`);
   dizer(`  Painel: ${painel.tratativas.abertas} tratativa(s) em aberto.  ${c.d(`${WEB}/app/tratativas/${inc.id}`)}`);
-  conferir('o incidente está em tratativa com uma ação pendente', detalheInc.status === 'IN_PROGRESS' && detalheInc.acoesLista.length === 1 && detalheInc.acoesLista[0]!.status === 'PENDING');
-  await nav?.capturar('07-incidente', `${WEB}/app/tratativas/${inc.id}`);
+  conferir('a tratativa está em andamento, com uma ação pendente', detalheInc.status === 'IN_PROGRESS' && detalheInc.acoesLista.length === 1 && detalheInc.acoesLista[0]!.status === 'PENDING');
+  await nav?.capturar('07-tratativa', `${WEB}/app/tratativas/${inc.id}`);
   await pausa();
 
   // 8
@@ -359,15 +360,15 @@ async function principal() {
   await mover(portaB, 'NOT_DETECTED', 'PRESENT');
   await chegar();
   const verde = await ate(placa, (e) => e.sinal === 'VERDE', 5000);
-  dizer(`    ${hora()}  saiu de ${zonaB.id}: torre ${verde?.sinal ?? '?'} (encerramento gravado na Outbox)`);
+  dizer(`    ${hora()}  saiu de ${zonaB.id}: torre ${verde?.sinal ?? '?'} (fim registrado, na fila da placa)`);
   await mover(pB, 'NOT_DETECTED', 'PRESENT');
   const vermelhoOffline = await ate(placa, (e) => e.sinal === 'VERMELHO', 15_000, 50);
   await chegar();
   const off = await placa();
-  dizer(`    ${hora()}  voltou: torre ${off.sinal}, rede ${off.rede}, ${off.outbox.PENDING} evento(s) pendente(s) na Outbox`);
+  dizer(`    ${hora()}  voltou: torre ${off.sinal}, rede ${off.rede}, ${off.outbox.PENDING} registro(s) esperando a rede`);
   const noServidorOffline = (await eventosDesde(inicioOffline)).length;
   conferir('sem rede, a placa continua detectando e sinalizando', off.rede === 'OFFLINE' && !!verde && !!vermelhoOffline && off.sinal === 'VERMELHO');
-  conferir('os eventos ficam pendentes na placa e não chegam ao servidor', off.outbox.PENDING >= 2 && noServidorOffline === 0, `${off.outbox.PENDING} pendentes · ${noServidorOffline} no servidor`);
+  conferir('os registros esperam na placa e não chegam ao servidor', off.outbox.PENDING >= 2 && noServidorOffline === 0, `${off.outbox.PENDING} esperando · ${noServidorOffline} no servidor`);
   await nav?.capturar('08-torre-sem-rede', TORRE, 1200);
   await pausa();
 
@@ -380,7 +381,7 @@ async function principal() {
   const sincronizada = await ate(placa, (e) => e.outbox.PENDING === 0 && e.envio.duplicados > envioAntes.duplicados, 30_000, 250);
   const envioDepois = (await placa()).envio;
   dizer(`  Reenvio: ${envioDepois.aceitos - envioAntes.aceitos} aceito(s), ${envioDepois.duplicados - envioAntes.duplicados} reconhecido(s) como duplicata, ${envioDepois.falhas - envioAntes.falhas} resposta(s) perdida(s).`);
-  conferir('a Outbox esvaziou depois do reenvio', !!sincronizada);
+  conferir('a fila da placa esvaziou depois do reenvio', !!sincronizada);
   await mover(portaB, 'PRESENT', 'PRESENT');
   await chegar();
   await ate(placa, (e) => e.outbox.PENDING === 0 && e.sinal === 'VERDE', 15_000, 250);
@@ -389,9 +390,10 @@ async function principal() {
   const noServidor = await eventosDesde(inicio);
   const idsServidor = new Set(noServidor.map((e) => e.eventId));
   const faltando = naPlaca.filter((e) => !idsServidor.has(e.eventId));
-  conferir('todo evento gravado na placa está no servidor (perda = 0)', faltando.length === 0 && naPlaca.every((e) => e.status === 'SYNCED'), `${naPlaca.length} na placa · ${faltando.length} faltando`);
+  conferir('todo registro gravado na placa está no servidor (perda = 0)', faltando.length === 0 && naPlaca.every((e) => e.status === 'SYNCED'), `${naPlaca.length} na placa · ${faltando.length} faltando`);
   conferir('nenhuma linha repetida no servidor (duplicidade = 0)', idsServidor.size === noServidor.length && noServidor.length === naPlaca.length, `${noServidor.length} linhas · ${idsServidor.size} UUIDs distintos`);
-  await nav?.capturar('09-linha-do-tempo', `${WEB}/app/ocorrencias`);
+  await nav?.capturar('09-ocorrencias', `${WEB}/app/ocorrencias`);
+  await nav?.capturar('09-registros', `${WEB}/app/ocorrencias/registros`);
   await pausa();
 
   // 10
@@ -415,7 +417,7 @@ async function principal() {
 
 function gravarRelatorio(r: { inicio: string; eventos: EventoResumo[]; naPlaca: number; envio: { antes: EstadoPlaca['envio']; depois: EstadoPlaca['envio'] } }) {
   const tipos = Object.entries(r.eventos.reduce<Record<string, number>>((a, e) => ((a[e.eventType] = (a[e.eventType] ?? 0) + 1), a), {}))
-    .map(([t, n]) => `${t}: ${n}`).join(' · ');
+    .map(([t, n]) => `${ROTULO_TIPO[t as EventoResumo['eventType']].toLowerCase()}: ${n}`).join(' · ');
   const linhas = conferencias.map((x) => `| ${x.passo} | ${x.o} | ${x.ok ? 'OK' : '**FALHOU**'} | ${x.detalhe.replaceAll('|', '/')} |`).join('\n');
   const md = `# Roteiro de demonstração (TCC 4.1.7)
 
@@ -427,7 +429,7 @@ Gerado por \`npm run demo -- --auto\` em ${new Date().toISOString()} (UTC), iní
 |---|---|---|---|
 ${linhas}
 
-Eventos do roteiro no servidor: ${r.eventos.length} (${tipos}); gravados na placa: ${r.naPlaca}.
+Registros do roteiro no servidor: ${r.eventos.length} (${tipos}); na placa: ${r.naPlaca}.
 Envio depois da volta da rede: ${r.envio.depois.aceitos - r.envio.antes.aceitos} aceitos, ${r.envio.depois.duplicados - r.envio.antes.duplicados} reconhecidos como duplicata, ${r.envio.depois.falhas - r.envio.antes.falhas} resposta(s) perdida(s) de propósito.
 `;
   const destino = path.join(RAIZ, 'docs/ensaios/demo-roteiro.md');

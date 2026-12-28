@@ -298,6 +298,14 @@ describe('relatórios', () => {
     expect(linhas[1]).toContain(';"\'=HYPERLINK(""x"")";');
     expect(await acoes('REPORT_EXPORT')).toMatchObject([{ entityId: 'eventos.csv', metadata: { linhas: 1 } }]);
   });
+  it('registro sem posição sai escrito no CSV e nulo no detalhe, nunca como 0,00', async () => {
+    const id = await criarEvento({ eventType: 'EVENT_RESOLVED' });
+    await banco.detectionEvent.update({ where: { eventId: id }, data: { xMeters: null, zMeters: null } });
+    const tec = await entrar('TECNICO');
+    const { text } = await tec.get('/api/v1/portal/relatorios/eventos.csv').expect(200);
+    expect(text.split('\r\n')[1]).toContain(';sem posição;sem posição;');
+    expect((await tec.get(`/api/v1/portal/eventos/${id}`).expect(200)).body.position).toBeNull();
+  });
 
   it('PDF do período gerado no servidor', async () => {
     await criarEvento();

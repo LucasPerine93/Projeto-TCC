@@ -122,7 +122,7 @@ export function Evento() {
 
   // Só ocorrência tem caso; "sem verificação" e fim voltam para a lista.
   const temCaso = e?.eventType === 'PPE_MISSING' || e?.eventType === 'ZONE_INTRUSION';
-  const voltar = <Link to={temCaso ? `/app/ocorrencias/${id}${search}` : '/app/ocorrencias'} className={LINK}>{temCaso ? 'Voltar ao caso' : 'Voltar às ocorrências'}</Link>;
+  const voltar = <Link to={temCaso ? `/app/ocorrencias/${id}${search}` : '/app/ocorrencias/registros'} className={LINK}>{temCaso ? 'Voltar ao caso' : 'Voltar aos registros'}</Link>;
   if (error || isPending) {
     return (
       <div className="flex flex-col gap-3">

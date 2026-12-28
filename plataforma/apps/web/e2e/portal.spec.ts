@@ -19,7 +19,7 @@ async function entrar(page: Page, papel: 'ADMIN' | 'TECNICO' | 'OPERADOR') {
 test.describe.serial('portal', () => {
   test('técnico trata um registro de ponta a ponta', async ({ page }) => {
     await entrar(page, 'TECNICO');
-    await page.goto('/app/ocorrencias?incidente=sem&tipo=PPE_MISSING');
+    await page.goto('/app/ocorrencias/registros?incidente=sem&tipo=PPE_MISSING');
     const marcaveis = page.getByRole('checkbox', { name: /Selecionar registro/ });
     await marcaveis.nth(0).check();
     await marcaveis.nth(1).check();
@@ -70,7 +70,7 @@ test.describe.serial('portal', () => {
     await expect(page.getByRole('link', { name: 'Placa e câmera' })).toBeVisible();
     for (const proibido of ['Zonas', 'Auditoria', 'Interessados']) await expect(page.getByRole('link', { name: proibido })).toHaveCount(0);
 
-    await page.goto('/app/ocorrencias?tipo=PPE_MISSING');
+    await page.goto('/app/ocorrencias/registros?tipo=PPE_MISSING');
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('link', { name: /Abrir registro/ }).first().click();
     await page.getByRole('link', { name: 'Dados deste registro' }).click();
@@ -370,11 +370,71 @@ test.describe.serial('portal', () => {
   test('endereços do portal antigo levam às telas novas, com os filtros', async ({ page }) => {
     await entrar(page, 'ADMIN');
     for (const [antigo, novo] of [
-      ['/app/eventos?tipo=PPE_MISSING', '/app/ocorrencias?tipo=PPE_MISSING'], ['/app/incidentes', '/app/tratativas'], ['/app/indicadores', '/app/analise'],
+      ['/app/eventos', '/app/ocorrencias/registros'], ['/app/eventos?tipo=PPE_MISSING&zona=Z03', '/app/ocorrencias/registros?tipo=PPE_MISSING&zona=Z03'],
+      ['/app/ocorrencias?tipo=PPE_MISSING&periodo=7d', '/app/ocorrencias/registros?tipo=PPE_MISSING&periodo=7d'], ['/app/ocorrencias?periodo=24h', '/app/ocorrencias/registros?periodo=24h'],
+      ['/app/ocorrencias/casos', '/app/ocorrencias'], ['/app/ocorrencias/casos?periodo=7d&situacao=REVISAR&zona=Z03', '/app/ocorrencias?periodo=7d&situacao=REVISAR&zona=Z03'],
+      ['/app/incidentes', '/app/tratativas'], ['/app/indicadores', '/app/analise'],
       ['/app/zonas', '/app/ajustes/zonas'], ['/app/auditoria', '/app/ajustes/auditoria'], ['/app/interessados', '/app/ajustes/interessados'], ['/app/gemeo/calor', '/app/piso/calor'],
     ] as const) {
       await page.goto(antigo);
       await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).search).toBe(novo);
+    }
+    // Endereço antigo de um registro: abre o caso dele.
+    const [c] = await casosParados(page);
+    await page.goto(`/app/eventos/${c!.id}`);
+    await expect(page).toHaveURL(new RegExp(`/app/ocorrencias/${c!.id}$`));
+    await expect(page.getByRole('region', { name: /, / }).first()).toBeVisible();
+  });
+
+  test('Ocorrências abre nos casos de hoje, com os para revisar primeiro, e a lista de registros fica em "Ver por registro"', async ({ page }) => {
+    await entrar(page, 'TECNICO');
+    const nav = page.getByRole('navigation', { name: 'Portal' }).first();
+    const [r] = await Promise.all([page.waitForResponse((x) => x.url().includes('/portal/casos?') && !x.url().includes('situacao=')), nav.getByRole('link', { name: 'Ocorrências' }).click()]);
+    expect(new URL(r.url()).searchParams.get('periodo')).toBe('hoje');
+    await expect(page.getByRole('heading', { level: 1, name: 'Ocorrências' })).toBeVisible();
+
+    const [r7] = await Promise.all([page.waitForResponse((x) => x.url().includes('/portal/casos?') && x.url().includes('periodo=7d')), page.getByRole('combobox', { name: 'Período', exact: true }).selectOption('7d')]);
+    const l = (await r7.json()) as ListaCasos;
+    const revisar = l.itens.filter((c) => c.situacao === 'REVISAR').length;
+    expect(revisar).toBeGreaterThan(0);
+    expect(l.itens.length).toBeGreaterThan(revisar);
+    expect(l.itens.slice(0, revisar).every((c) => c.situacao === 'REVISAR')).toBe(true);
+    await expect(page.locator('main h2')).toHaveText(['Para revisar', 'Já resolvidos']);
+    await expect(page.getByRole('region', { name: 'Para revisar' }).getByRole('row')).toHaveCount(revisar + 1);
+    await expect(page.getByRole('region', { name: 'Já resolvidos' }).getByRole('columnheader', { name: 'Situação' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Ver por registro' }).click();
+    await expect(page).toHaveURL(/\/app\/ocorrencias\/registros$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Registros da placa' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Ocorrências' })).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('link', { name: 'Ver por caso' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Ocorrências' })).toBeVisible();
+  });
+
+  test('tratativas abertas em ordem de prazo, vencidas primeiro e sem prazo no fim', async ({ page }) => {
+    await entrar(page, 'TECNICO');
+    const dia = 86_400_000;
+    const T = (id: string, dias: number | null, status = 'IN_PROGRESS') => ({
+      id, title: id, status, severity: 'LOW', openedAt: new Date(Date.now() - 20 * dia).toISOString(), closedAt: status === 'CLOSED' ? new Date().toISOString() : null,
+      dueAt: dias === null ? null : new Date(Date.now() + dias * dia).toISOString(), atrasado: status !== 'CLOSED' && dias !== null && dias < 0, assignedTo: null, zona: null, eventos: 1, acoes: { total: 0, pendentes: 0 },
+    });
+    await page.route('**/portal/incidentes', (rota) => rota.fulfill({ json: [T('sem prazo', null), T('em 7 dias', 7), T('encerrada', -9, 'CLOSED'), T('venceu ontem', -1), T('amanhã', 1), T('venceu há 5 dias', -5)] }));
+    await page.goto('/app/tratativas');
+    const abertas = ['venceu há 5 dias', 'venceu ontem', 'amanhã', 'em 7 dias', 'sem prazo'];
+    await expect(page.locator('tbody td.principal')).toHaveText(abertas);
+    await page.getByRole('button', { name: 'Todas' }).click();
+    await expect(page.locator('tbody td.principal')).toHaveText([...abertas, 'encerrada']);
+  });
+
+  test('na lista ao lado do caso, a data e a hora ficam em uma linha só', async ({ page }) => {
+    await entrar(page, 'TECNICO');
+    const [c] = await casosParados(page);
+    for (const largura of [900, 1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrirCaso(page, c!);
+      const instantes = lista(page).getByText(/^\d\d\/\d\d \d\d:\d\d$/);
+      await expect(instantes.first()).toBeVisible();
+      expect(await instantes.evaluateAll((l) => l.filter((e) => new Set([...e.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size !== 1 || e.getBoundingClientRect().right > e.closest('li')!.getBoundingClientRect().right).length), `${largura} px`).toBe(0);
     }
   });
 
@@ -388,7 +448,7 @@ test.describe.serial('portal', () => {
     ['calculos', '/app/ajustes/calculos', 'ADMIN'],
     ['placa', '/app/ajustes/placa', 'ADMIN'],
     ['auditoria', '/app/ajustes/auditoria', 'ADMIN'],
-    ['casos', '/app/ocorrencias/casos', 'ADMIN'],
+    ['registros', '/app/ocorrencias/registros', 'ADMIN'],
     ['interessados', '/app/ajustes/interessados', 'ADMIN'],
   ];
 

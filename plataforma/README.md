@@ -70,7 +70,8 @@ Em `http://localhost:5173/app`. Entre com um dos usuários de `.env.example`.
 | Como calculamos (definições, TC e outras medidas) | `/app/ajustes/calculos` | sim | sim | sim |
 | Placa e câmera | `/app/ajustes/placa` | sim | sim | sim |
 | Zonas | `/app/ajustes/zonas` | não | sim | sim |
-| Ocorrências e detalhe | `/app/ocorrencias`, `/app/ocorrencias/:id` | sim, sem evidência | sim | sim |
+| Ocorrências (casos do dia) e um caso | `/app/ocorrencias`, `/app/ocorrencias/:id` | sim, sem resolver | sim | sim |
+| Registros da placa e um registro | `/app/ocorrencias/registros`, `/app/ocorrencias/:id/registro` | sim, sem evidência | sim | sim |
 | Tratativas e ações corretivas | `/app/tratativas` | não | sim | sim |
 | Análise | `/app/analise` | sim, sem as ações | sim | sim |
 | Relatórios PDF e CSV | `/app/relatorios` | não | sim | sim |
@@ -81,7 +82,7 @@ A permissão é decidida na API; o menu só esconde o que a API recusaria. A evi
 
 Os endereços antigos (`/app/eventos`, `/app/gemeo` e os outros) redirecionam. O portal abre no tema claro; a escolha do tema e dos blocos do Painel fica gravada na conta de cada pessoa.
 
-No Painel ou em Ocorrências, abra um caso e use **Abrir tratativa**, **Só registrar** ou **Detecção errada**, com motivo. Também dá para marcar registros na lista e abrir a tratativa com eles. A tratativa só encerra quando nenhuma ação está pendente. Nada é apagado.
+No Painel ou em Ocorrências, abra um caso e use **Abrir tratativa**, **Só registrar** ou **Detecção errada**, com motivo. Também dá para marcar registros em **Ver por registro** e abrir a tratativa com eles. A tratativa só encerra quando nenhuma ação está pendente. Nada é apagado.
 
 Em **Interessados**, o admin vê os contatos enviados pelo site, abre a mensagem, marca como respondido (ou volta para novo) e apaga de vez, com confirmação. Abrir, alterar e apagar vão para a auditoria só com o id do contato. Cada contato é apagado sozinho 12 meses depois de recebido.
 
@@ -119,23 +120,23 @@ Nada está publicado. Com `NODE_ENV=production`, a API e o seed recusam subir se
 `npm run demo` percorre o roteiro da seção 4.1.7 do TCC contra a API e o PostgreSQL reais, com a placa simulada:
 
 1. Configuração da câmera e do piso que a placa recebe do servidor.
-2. Uma pessoa caminhando no gêmeo, com a posição (X, Z) em metros.
+2. Uma pessoa caminhando no Piso 3D, com a posição (X, Z) em metros.
 3. Duas zonas com EPIs exigidos diferentes.
-4. Falha curta do colete, que o filtro temporal ignora, e incerteza sustentada, que vira "não foi possível verificar".
+4. Falha curta do colete, que o filtro temporal ignora, e incerteza sustentada, que vira "sem verificação".
 5. Entrada sem capacete na zona de risco e torre vermelha, decidida na placa.
-6. O evento com UUID, posição, zona e versão.
-7. Incidente com responsável e ação corretiva.
-8. Queda de rede: a placa continua detectando e sinalizando, com eventos pendentes.
+6. O registro da ocorrência, com UUID, posição, zona e versão.
+7. Tratativa com responsável e ação.
+8. Queda de rede: a placa continua detectando e sinalizando, e os registros esperam a rede.
 9. Volta da rede com uma resposta perdida de propósito: o reenvio volta como duplicata, sem linha repetida.
 10. Limitações.
 
 ```bash
 npm run demo                        # interativo: Enter entre os passos; no fim, os serviços ficam no ar até o próximo Enter
 npm run demo -- --auto              # sem pausas; grava docs/ensaios/demo-roteiro.md
-npm run demo -- --auto --capturas   # também grava docs/screenshots/fase-7/
+npm run demo -- --auto --capturas   # também grava docs/screenshots/fase-f/demo/
 ```
 
-Pare o `npm run dev` antes: o roteiro usa as portas 4000, 5173, 4100 e 4200 e o banco de desenvolvimento, onde cria eventos e um incidente de verdade. A Outbox da placa vai para uma pasta temporária nova a cada execução, e o log dos serviços fica em `%TEMP%\sst-demo-*.log`. Cada passo confere o resultado pela API; o comando só termina com código 0 se todas as conferências passarem. Último relatório: [docs/ensaios/demo-roteiro.md](docs/ensaios/demo-roteiro.md). Os passos 1 e 2 na placa real (câmera, modelo e calibração) acontecem na SPA local da UNO Q; aqui aparece o que chega à plataforma.
+Pare o `npm run dev` antes: o roteiro usa as portas 4000, 5173, 4100 e 4200 e o banco de desenvolvimento, onde cria registros e uma tratativa de verdade. A Outbox da placa vai para uma pasta temporária nova a cada execução, e o log dos serviços fica em `%TEMP%\sst-demo-*.log`. Cada passo confere o resultado pela API; o comando só termina com código 0 se todas as conferências passarem. Último relatório: [docs/ensaios/demo-roteiro.md](docs/ensaios/demo-roteiro.md). Os passos 1 e 2 na placa real (câmera, modelo e calibração) acontecem na SPA local da UNO Q; aqui aparece o que chega à plataforma.
 
 ## Simulador da borda
 

@@ -45,7 +45,7 @@ async function exportarCsv(banco: Banco, res: Response, query: unknown) {
     for (const e of linhas) {
       res.write([
         e.eventId, rotuloDoTipo(e.eventType), e.capturedAt.toISOString(), e.receivedAt.toISOString(), e.deviceId, e.device.simulated ? 'sim' : 'não',
-        e.zoneId, e.zone?.name, e.zoneVersion, e.xMeters, e.zMeters, ROTULO_EPI[e.helmet], ROTULO_EPI[e.vest], e.incidentId,
+        e.zoneId, e.zone?.name, e.zoneVersion, e.xMeters ?? 'sem posição', e.zMeters ?? 'sem posição', ROTULO_EPI[e.helmet], ROTULO_EPI[e.vest], e.incidentId,
         e.review ? ROTULO_MOTIVO[e.review.reason] : null, e.evidenceSha256,
       ].map(celula).join(';') + '\r\n');
     }

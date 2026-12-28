@@ -76,7 +76,7 @@
     <h2 id="t-torre">Torre</h2>
     <ul class="torre">
       <li data-cor="VERMELHO"><span class="lampada" data-cor="VERMELHO" aria-hidden="true"></span><span><strong>Vermelho</strong>Ocorrência confirmada em zona de risco</span></li>
-      <li data-cor="AMBAR"><span class="lampada" data-cor="AMBAR" aria-hidden="true"></span><span><strong>Âmbar</strong>EPI exigido não detectado, confirmado</span></li>
+      <li data-cor="AMBAR"><span class="lampada" data-cor="AMBAR" aria-hidden="true"></span><span><strong>Âmbar</strong>EPI faltando, confirmado</span></li>
       <li data-cor="VERDE"><span class="lampada" data-cor="VERDE" aria-hidden="true"></span><span><strong>Verde</strong>Nenhuma ocorrência confirmada agora</span></li>
     </ul>
     <div class="base" aria-hidden="true"></div>
@@ -89,7 +89,7 @@
     <p class="vazio" id="sem-zonas">A placa ainda não recebeu a configuração das zonas.</p>
     <dl class="meta">
       <dt>Rede da placa</dt><dd id="rede">—</dd>
-      <dt>Outbox</dt><dd id="outbox" class="dado">—</dd>
+      <dt>Esperando a rede</dt><dd id="outbox" class="dado">—</dd>
       <dt>Configuração</dt><dd id="config" class="dado">—</dd>
     </dl>
   </section>
@@ -101,10 +101,10 @@
   const PALAVRA = { VERMELHO: 'Vermelho', AMBAR: 'Âmbar', VERDE: 'Verde' };
   const DESCRICAO = {
     VERMELHO: 'Ocorrência confirmada em zona de risco.',
-    AMBAR: 'EPI exigido não detectado, confirmado.',
+    AMBAR: 'EPI faltando, confirmado.',
     VERDE: 'Nenhuma ocorrência confirmada agora.',
   };
-  const ZONA = { VERMELHO: 'Zona de risco', AMBAR: 'EPI não detectado', VERDE: 'Sem ocorrência' };
+  const ZONA = { VERMELHO: 'Zona de risco', AMBAR: 'EPI faltando', VERDE: 'Sem ocorrência' };
   const $ = (id) => document.getElementById(id);
   let ultimo = 0;
 
@@ -142,7 +142,7 @@
     }));
     $('sem-zonas').hidden = s.zonas.length > 0;
     $('rede').textContent = s.rede === 'ONLINE' ? 'Em linha' : 'Sem rede (simulado): a sinalização continua local';
-    $('outbox').textContent = `${s.outboxPendentes} pendente${s.outboxPendentes === 1 ? '' : 's'}`;
+    $('outbox').textContent = `${s.outboxPendentes} registro${s.outboxPendentes === 1 ? '' : 's'}`;
     $('config').textContent = s.configVersion ?? '—';
   }
 

@@ -25,8 +25,8 @@
   .onde { color: #43494f; font-size: 8.6pt; }
   .anota p { white-space: nowrap; }
   .anota p + p { margin-top: 1mm; }
-  .travou { display: block; border-bottom: 1px solid #aaa; height: 6mm; }
-  .travou + .travou { height: 6.5mm; }
+  .travou { display: block; border-bottom: 1px solid #aaa; height: 5.5mm; }
+  .travou + .travou { height: 6mm; }
 </style>
 </head>
 <body>
@@ -40,7 +40,7 @@
 
 <h2>Antes de cada pessoa</h2>
 <ol>
-  <li>Abra o Docker Desktop. Na pasta <code>C:\dev\Projeto-TCC\plataforma</code>, rode <code>npm run db:up</code> e abra as duas versões, cada uma em um terminal. Se já estavam abertas, encerre as duas com Ctrl+C e rode de novo: isso apaga o que a pessoa anterior gravou.<br>
+  <li>Abra o Docker Desktop e espere “Engine running”. Na pasta <code>C:\dev\Projeto-TCC\plataforma</code>, rode <code>npm run db:up</code> e abra as duas versões, cada uma em um terminal. Estão prontas quando aparecer “Abrir:”. Se já estavam abertas, encerre as duas com Ctrl+C e rode de novo: isso apaga o que a pessoa anterior gravou.<br>
     Nova: <code>npm run portal:demonstracao -- --zerar</code> &nbsp; Antiga: <code>npm run portal:demonstracao -- --antes --zerar</code></li>
   <li>Abra cada versão em <b>um navegador diferente</b>, por exemplo Chrome e Edge. No mesmo navegador, entrar em uma tira você da outra.<br>
     Nova: <code>http://localhost:5190/app</code> &nbsp; Antiga: <code>http://localhost:5191/app</code></li>
@@ -65,7 +65,7 @@
   <tr><td class="q"><b>3. Qual providência já foi concluída em dezembro, e em que dia?</b><p class="certa">Certa: “Fita no piso”, dia 10. Dia 8 é a abertura e dia 11 é o prazo: não valem.</p><p class="onde">Antiga: Incidentes, Encerrados, abrir “Fita no piso”. Nova: Tratativas, Encerradas, ou Análise, “O que mudou”.</p></td>
     <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td>
     <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td></tr>
-  <tr><td class="q"><b>4. Registre uma providência para a entrada na máquina das 17h32, com Ana (demo) como responsável e prazo em 30/12/2026.</b><p class="certa">Certa: a lista mostra a nova, com 1 registro, Ana (demo) e 30/12.</p><p class="onde">Antiga: Linha do tempo, marcar o evento, “Abrir incidente”. Nova: Painel, abrir o caso das 17:32, “Abrir tratativa”.</p></td>
+  <tr><td class="q"><b>4. Registre uma providência para a entrada na máquina das 17h32, com Ana (demo) como responsável e prazo em 30/12/2026.</b><p class="certa">Certa: em Incidentes ou Tratativas aparece mais uma “Entrada em zona de risco”, com Ana (demo), 30/12 e 1 evento ou registro.</p><p class="onde">Antiga: Linha do tempo, marcar o evento, “Abrir incidente”. Nova: Painel, abrir o caso das 17:32, “Abrir tratativa”; depois ela já mostra outro caso.</p></td>
     <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td>
     <td class="anota"><p>Acertou: ☐ sim &nbsp; ☐ não</p><p>Tempo: <i class="linha" style="width:22mm"></i></p><p>Onde travou:</p><i class="travou"></i><i class="travou"></i></td></tr>
   </tbody>

@@ -91,8 +91,8 @@ test.describe.serial('portal 3D', () => {
     }
     await torre.close();
 
-    // E a linha do tempo mostra as entradas com a versão 2 da zona.
-    await page.goto('/app/ocorrencias?tipo=ZONE_INTRUSION&periodo=1h');
+    // E a lista de registros mostra as entradas com a versão 2 da zona.
+    await page.goto('/app/ocorrencias/registros?tipo=ZONE_INTRUSION&periodo=1h');
     await expect(page.locator('main').getByText('Entorno da máquina').filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
 
     // Volta a Z03 ao desenho original, como nova versão (o histórico guarda as três).

@@ -8,7 +8,7 @@ import { curto, diaMes, horaMin, maiuscula, numero } from '@/lib/formato.ts';
 import { LinhasCarregando } from '@/ui/marcas.tsx';
 import { QuadroReconstituido } from '@/ui/QuadroReconstituido.tsx';
 import { Bloco, LINK } from '../painel/base.tsx';
-import { enderecoDoCaso, quantosRegistros, SITUACAO_CASO, TIPO_CASO } from '../painel/Casos.tsx';
+import { enderecoDoCaso, Inicio, quantosRegistros, SITUACAO_CASO, TIPO_CASO } from '../painel/Casos.tsx';
 import { CONTROLE } from '../painel/Filtros.tsx';
 import { podeTratar } from '../permissoes.ts';
 import { HistoricoDaZona } from './Historico.tsx';
@@ -98,7 +98,7 @@ export function Caso() {
             {x ? <Link to={enderecoDoCaso(x, filtros)} className={cn(CONTROLE, 'flex items-center px-3')}>{rotulo}</Link> : <span className={cn(CONTROLE, 'flex cursor-default items-center px-3 opacity-60')}>{rotulo}</span>}
           </span>
         ))}
-        <Link to={`/app/ocorrencias/casos?${lista}`} className="order-2 flex min-h-11 flex-1 items-center justify-center underline">{posicao >= 0 ? `Caso ${contagem}` : 'Ver a lista'}</Link>
+        <Link to={`/app/ocorrencias?${lista}`} className="order-2 flex min-h-11 flex-1 items-center justify-center underline">{posicao >= 0 ? `Caso ${contagem}` : 'Ver a lista'}</Link>
       </nav>
 
       <div className="flex flex-col gap-3 min-[900px]:flex-row min-[900px]:flex-wrap min-[900px]:items-start">
@@ -136,7 +136,7 @@ function ListaParaRevisar({ itens, carregando, posicao, contagem, filtros, comDi
               <Link to={enderecoDoCaso(x, filtros)} aria-current={i === posicao || undefined} className={cn('flex gap-2.5 px-3 py-2 -outline-offset-2 hover:bg-elevada', i === posicao && 'bg-elevada')}>
                 <QuadroReconstituido planta={planta} quadro={x.quadro} perto className="w-[71px] shrink-0 self-start" />
                 <span className="min-w-0">
-                  <span className="block font-semibold">{x.zone?.name ?? 'Fora das zonas'}, {comDia && `${diaMes(x.inicio)} `}{horaMin(x.inicio)}</span>
+                  <span className="block font-semibold">{x.zone?.name ?? 'Fora das zonas'}, <Inicio iso={x.inicio} comDia={comDia} /></span>
                   <span className="block text-[13px] text-texto-secundario">{x.eventType === 'ZONE_INTRUSION' ? 'Zona de risco' : 'EPI faltando'}, {quantosRegistros(x.registros)}</span>
                 </span>
               </Link>
@@ -180,7 +180,7 @@ function Resolvido({ c, trata, enviando, aoDesfazer }: { c: CasoDetalhe; trata: 
     <div className="flex flex-col gap-2 p-3.5">
       <p className="font-semibold">{maiuscula(SITUACAO_CASO[c.situacao])}</p>
       <p className="text-texto-secundario">
-        {c.resolucao ? `Por ${c.resolucao.por}, em ${curto(c.resolucao.em)}.` : c.incidentId ? 'A tratativa foi aberta pela lista de ocorrências.' : 'Cada registro foi marcado em separado.'}
+        {c.resolucao ? `Por ${c.resolucao.por}, em ${curto(c.resolucao.em)}.` : c.incidentId ? 'A tratativa foi aberta pela lista de registros.' : 'Cada registro foi marcado em separado.'}
         {c.situacao === 'DETECCAO_ERRADA' && ' A marcação não muda o tempo em risco.'}
       </p>
       {trata && (c.incidentId || c.resolucao) && (

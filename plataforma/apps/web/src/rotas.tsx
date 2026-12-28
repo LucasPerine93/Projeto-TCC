@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, useLocation } from 'react-router';
+import { createBrowserRouter, Navigate, useLocation, useParams } from 'react-router';
 import { ErroRota } from './portal/ErroRota.tsx';
 import { Site } from './site/Site.tsx';
 
@@ -8,13 +8,19 @@ const tela = (carregar: () => Promise<Record<string, React.ComponentType>>, nome
 
 /** Endereços do portal antigo (D-87): continuam valendo, com o resto do caminho e os filtros. */
 const ANTIGAS: Record<string, string> = {
-  eventos: 'ocorrencias', incidentes: 'tratativas', indicadores: 'analise', gemeo: 'piso', zonas: 'ajustes/zonas', auditoria: 'ajustes/auditoria', interessados: 'ajustes/interessados',
+  incidentes: 'tratativas', indicadores: 'analise', gemeo: 'piso', zonas: 'ajustes/zonas', auditoria: 'ajustes/auditoria', interessados: 'ajustes/interessados',
 };
 function Redireciona() {
   const { pathname, search } = useLocation();
   const [antiga = '', ...resto] = pathname.replace(/^\/app\//, '').split('/');
   return <Navigate to={`/app/${[ANTIGAS[antiga] ?? '', ...resto].join('/')}${search}`} replace />;
 }
+/** Um registro de `/app/eventos` abre no endereço de hoje; a lista continua sendo a de registros (D-103). */
+function RedirecionaEventos() {
+  const { '*': resto } = useParams();
+  return <Navigate to={`/app/ocorrencias/${resto || 'registros'}${useLocation().search}`} replace />;
+}
+const RedirecionaCasos = () => <Navigate to={`/app/ocorrencias${useLocation().search}`} replace />;
 
 export const roteador = createBrowserRouter([
   { path: '/', element: <Site /> },
@@ -26,8 +32,10 @@ export const roteador = createBrowserRouter([
     errorElement: <ErroRota />,
     children: [
       { index: true, lazy: tela(() => import('./portal/painel/Painel.tsx'), 'Painel') },
-      { path: 'ocorrencias', lazy: tela(() => import('./portal/Eventos.tsx'), 'Eventos') },
-      { path: 'ocorrencias/casos', lazy: tela(() => import('./portal/Casos.tsx'), 'Casos') },
+      { path: 'ocorrencias', lazy: tela(() => import('./portal/Casos.tsx'), 'Casos') },
+      { path: 'ocorrencias/registros', lazy: tela(() => import('./portal/Eventos.tsx'), 'Eventos') },
+      { path: 'ocorrencias/casos', element: <RedirecionaCasos /> },
+      { path: 'eventos/*', element: <RedirecionaEventos /> },
       { path: 'ocorrencias/:id', lazy: tela(() => import('./portal/caso/Caso.tsx'), 'Caso') },
       { path: 'ocorrencias/:id/registro', lazy: tela(() => import('./portal/Evento.tsx'), 'Evento') },
       { path: 'tratativas', lazy: tela(() => import('./portal/Incidentes.tsx'), 'Incidentes') },

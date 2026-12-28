@@ -82,6 +82,15 @@ describe('GET /portal/casos', () => {
     expect(detalhe).toMatchObject({ id: itens[0]!.id, registros: 2, rastros: 2 });
   });
 
+  it('a lista traz os casos para revisar antes dos resolvidos, mesmo quando o limite corta', async () => {
+    const resolvido = await ocorrencia('10:00'); // zona de risco: sem a regra, viria primeiro
+    const aberto = await ocorrencia('11:00', { eventType: 'PPE_MISSING', zoneId: 'Z02' });
+    const a = await entrar();
+    await enviar(a, 'post', `/casos/${resolvido}/resolver`, { desfecho: 'REGISTRO', eventIds: [resolvido] }).expect(201);
+    expect((await listar(a)).itens.map((c) => c.id)).toEqual([aberto, resolvido]);
+    expect(await listar(a, `${DIA}&limite=1`)).toMatchObject({ total: 2, paraRevisar: 1, itens: [{ id: aberto }] });
+  });
+
   it('EPI que a zona não exige aparece como não exigido', async () => {
     await ocorrencia('10:00', { eventType: 'PPE_MISSING', zoneId: 'Z01', helmet: 'NOT_DETECTED', vest: 'NOT_DETECTED' });
     expect((await listar(await entrar())).itens[0]!.epi).toMatchObject({ helmet: { estado: 'NAO_EXIGIDO', exigido: 0 }, vest: { estado: 'SEM', exigido: 1, faltou: 1 } });

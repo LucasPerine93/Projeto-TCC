@@ -44,7 +44,7 @@ export async function lerRegistros(banco: Cliente, de: Date, ate: Date, zona?: s
   const fim = new Date(inicioDoDia(somarDias(horaLocal(ate.getTime() - 1).dia, 1)));
   const daZona = zona ? Prisma.sql`AND e."zoneId" = ${zona}` : Prisma.empty;
   const linhas = await lerLinhas(banco, Prisma.sql`e."capturedAt" >= ${inicio} AND e."capturedAt" < ${fim} ${daZona}`);
-  // Uma tratativa aberta pela linha do tempo pode juntar registros de dias diferentes. O grupo dela não pode mudar com o período.
+  // Uma tratativa aberta pela lista de registros pode juntar registros de dias diferentes. O grupo dela não pode mudar com o período.
   const abertasPorFora = [...new Set(linhas.filter((l) => l.incidentId && !l.resolutionId).map((l) => l.incidentId!))];
   if (!abertasPorFora.length) return linhas;
   const deFora = await lerLinhas(banco, Prisma.sql`e."incidentId" = ANY(${abertasPorFora}::uuid[]) AND e."resolutionId" IS NULL
@@ -194,7 +194,8 @@ export function rotasCasos(banco: Banco, barramento: Barramento) {
     const lista: ListaCasos = {
       periodo: { de: de.toISOString(), ate: ate.toISOString() },
       total: casos.length, paraRevisar: casos.filter((c) => c.situacao === 'REVISAR').length,
-      itens: casos.filter((c) => !f.situacao || c.situacao === f.situacao).slice(0, f.limite),
+      // O que falta revisar vem antes: se o limite cortar, corta o que já foi resolvido.
+      itens: (f.situacao ? casos.filter((c) => c.situacao === f.situacao) : [...casos.filter((c) => c.situacao === 'REVISAR'), ...casos.filter((c) => c.situacao !== 'REVISAR')]).slice(0, f.limite),
     };
     res.json(lista);
   });

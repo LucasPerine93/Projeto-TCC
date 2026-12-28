@@ -30,9 +30,12 @@ export function MarcaTipo({ tipo }: { tipo: CasoResumo['eventType'] }) {
 }
 const Epi = ({ epi }: { epi: EpiNoCaso }) => <span className={epi.estado === 'SEM' ? 'font-semibold' : 'text-texto-secundario'}>{epiEmTexto(epi)}</span>;
 
+/** Dia e hora nunca se separam em duas linhas. */
+export const Inicio = ({ iso, comDia }: { iso: string; comDia: boolean }) => <span className="whitespace-nowrap">{comDia && `${diaMes(iso)} `}{horaMin(iso)}</span>;
+
 /** Casos em tabela no computador e em lista no celular. `comDia`: com vários dias, só a hora não diz quando foi. */
-export function ListaDeCasos({ casos, planta, comDia, filtros, situacao }: { casos: CasoResumo[]; planta: Planta | undefined; comDia: boolean; filtros: string; situacao?: (c: CasoResumo) => ReactNode }) {
-  const inicio = (c: CasoResumo) => (comDia ? `${diaMes(c.inicio)} ${horaMin(c.inicio)}` : horaMin(c.inicio));
+export function ListaDeCasos({ casos, planta, comDia, filtros, situacao, semNota }: { casos: CasoResumo[]; planta: Planta | undefined; comDia: boolean; filtros: string; situacao?: (c: CasoResumo) => ReactNode; semNota?: boolean }) {
+  const inicio = (c: CasoResumo) => <Inicio iso={c.inicio} comDia={comDia} />;
   return (
     <>
       <div className="hidden overflow-x-auto min-[900px]:block">
@@ -76,9 +79,9 @@ export function ListaDeCasos({ casos, planta, comDia, filtros, situacao }: { cas
           </li>
         ))}
       </ul>
-      <p className="border-t border-linha px-3.5 py-[9px] text-[13px] text-texto-secundario">
+      {!semNota && <p className="border-t border-linha px-3.5 py-[9px] text-[13px] text-texto-secundario">
         Quadro de um registro de cada caso, redesenhado a partir da posição e do EPI. {casos.some((c) => c.simulado) ? 'Sem foto (dados simulados).' : 'A foto original fica na placa.'}
-      </p>
+      </p>}
     </>
   );
 }
@@ -90,7 +93,7 @@ export function BlocoCasos({ p, planta, filtros, style }: { p: Painel; planta: P
   q.delete('comparar');
   const paraRevisarTodos = new URLSearchParams(q);
   paraRevisarTodos.set('situacao', 'REVISAR');
-  const lista = (b: URLSearchParams) => `/app/ocorrencias/casos${b.size ? `?${b}` : ''}`;
+  const lista = (b: URLSearchParams) => `/app/ocorrencias${b.size ? `?${b}` : ''}`;
   const links = (
     <>
       {faltam > 0 && <Link to={lista(paraRevisarTodos)} className={LINK}>Ver {faltam === 1 ? 'o que falta' : `os ${numero(faltam)} que faltam`}</Link>}

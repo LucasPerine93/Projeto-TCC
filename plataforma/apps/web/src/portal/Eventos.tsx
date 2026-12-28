@@ -31,7 +31,7 @@ function casa(e: EventoResumo, f: FiltrosEventos) {
   return f.incidente !== 'com' && !f.ate;
 }
 
-/** Tudo o que a placa registrou, um por linha. Os casos juntam os seguidos. */
+/** Tudo o que a placa registrou, um por linha. Nem todo registro é ocorrência: "sem verificação" e "fim registrado" também entram. */
 export function Eventos() {
   const [busca, setBusca] = useSearchParams();
   const { data: usuario } = useSessao();
@@ -89,7 +89,7 @@ export function Eventos() {
 
   return (
     <div className="flex flex-col gap-3">
-      <CabecalhoPagina titulo="Ocorrências"><Link to="/app/ocorrencias/casos" className={LINK}>Ver por caso</Link></CabecalhoPagina>
+      <CabecalhoPagina titulo="Registros da placa"><Link to="/app/ocorrencias" className={LINK}>Ver por caso</Link></CabecalhoPagina>
       <BarraFiltros periodo={periodo} aoMudarPeriodo={mudarPeriodo} ativos={ativos}
         periodos={[...Object.entries(PERIODOS).map(([k, [r]]) => [k, r] as [string, string]), ['personalizado', 'Escolher datas']]}>
         <Seletor id="fzon" rotulo="Zona" valor={filtros.zona ?? ''} aoMudar={(v) => definir('zona', v)} opcoes={[['', 'Todas'], ...(planta?.zonas.map((z) => [z.id, z.name] as [string, string]) ?? [])]} />

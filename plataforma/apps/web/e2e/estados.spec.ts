@@ -37,8 +37,8 @@ async function emAbas<T>(context: BrowserContext, telas: readonly T[], f: (page:
 
 /** Tela, o que ela lê da API, resposta vazia e o que ela diz quando não há nada. */
 const TELAS: [url: string, api: string, vazia: unknown, diz: string][] = [
-  ['/app/ocorrencias', '**/portal/eventos?*', { itens: [], proximoCursor: null }, 'Nenhum registro nas últimas 24 horas.'],
-  ['/app/ocorrencias/casos', '**/portal/casos?*', { itens: [], total: 0 }, 'Nenhum caso'],
+  ['/app/ocorrencias/registros', '**/portal/eventos?*', { itens: [], proximoCursor: null }, 'Nenhum registro nas últimas 24 horas.'],
+  ['/app/ocorrencias', '**/portal/casos?*', { itens: [], total: 0 }, 'Nenhum caso'],
   ['/app/tratativas', '**/portal/incidentes*', [], 'Nenhuma tratativa'],
   ['/app/ajustes/auditoria', '**/portal/auditoria?*', { itens: [], proximoCursor: null }, 'Nenhum registro desta ação.'],
   ['/app/ajustes/placa', '**/portal/dispositivos', [], 'Nenhuma placa cadastrada.'],

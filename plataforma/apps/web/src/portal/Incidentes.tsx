@@ -1,4 +1,4 @@
-import type { StatusIncidente } from '@sst/contracts';
+import type { IncidenteResumo } from '@sst/contracts';
 import { cn } from 'cn';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { mensagemErro } from '@/api/cliente.ts';
@@ -11,7 +11,12 @@ import { podeTratar } from './permissoes.ts';
 const ABAS = [['ativos', 'Abertas'], ['CLOSED', 'Encerradas'], ['todos', 'Todas']] as const;
 type Aba = (typeof ABAS)[number][0];
 const NENHUMA: Record<Aba, string> = { ativos: 'Nenhuma tratativa aberta.', CLOSED: 'Nenhuma tratativa encerrada.', todos: 'Nenhuma tratativa.' };
-const ORDEM: Record<StatusIncidente, number> = { OPEN: 0, IN_PROGRESS: 0, CLOSED: 1 };
+const encerrada = (i: IncidenteResumo) => i.status === 'CLOSED';
+/** Abertas pelo prazo, da mais atrasada para a mais folgada, e as sem prazo no fim. Encerradas depois, da mais recente para trás. */
+const porPrazo = (a: IncidenteResumo, b: IncidenteResumo) =>
+  Number(encerrada(a)) - Number(encerrada(b))
+  || (encerrada(a) ? (b.closedAt ?? '').localeCompare(a.closedAt ?? '') : Number(!a.dueAt) - Number(!b.dueAt) || (a.dueAt ?? '').localeCompare(b.dueAt ?? ''))
+  || b.openedAt.localeCompare(a.openedAt);
 
 export function Incidentes() {
   const { data: usuario } = useSessao();
@@ -26,8 +31,7 @@ function Lista() {
   const aba: Aba = ABAS.find(([v]) => v === pedida)?.[0] ?? 'ativos';
   const { data: lista, isPending, error, refetch } = useIncidentes(aba === 'CLOSED' ? 'CLOSED' : undefined);
   const visiveis = aba === 'ativos' ? lista?.filter((i) => i.status !== 'CLOSED') : lista;
-  // Vencida primeiro, depois a mais recente.
-  const ordenados = visiveis && [...visiveis].sort((a, b) => Number(b.atrasado) - Number(a.atrasado) || ORDEM[a.status] - ORDEM[b.status] || b.openedAt.localeCompare(a.openedAt));
+  const ordenados = visiveis && [...visiveis].sort(porPrazo);
 
   return (
     <div className="flex flex-col gap-3">
@@ -41,7 +45,7 @@ function Lista() {
       </div>
       <Bloco id="tratativas" titulo={ordenados ? `${numero(ordenados.length)} ${ordenados.length === 1 ? 'tratativa' : 'tratativas'}` : 'Tratativas'}>
         {error ? <Falha mensagem={mensagemErro(error)} tentar={() => void refetch()} /> : isPending ? <LinhasCarregando /> : !ordenados?.length ? (
-          <Vazio titulo={NENHUMA[aba]}>{aba !== 'CLOSED' && <>Abra uma pelos <Link to="/app/ocorrencias/casos" className={cn(LINK, 'max-[899px]:inline')}>casos</Link>.</>}</Vazio>
+          <Vazio titulo={NENHUMA[aba]}>{aba !== 'CLOSED' && <>Abra uma pelos <Link to="/app/ocorrencias" className={cn(LINK, 'max-[899px]:inline')}>casos</Link>.</>}</Vazio>
         ) : (
           <div className="min-[900px]:overflow-x-auto">
             <table className="tabela">
