@@ -1,5 +1,6 @@
 from collections import Counter
 from collections.abc import Callable
+from datetime import datetime, timezone, timedelta
 import sqlite3
 import json
 import time
@@ -23,6 +24,8 @@ class Banco:
 
         self._CAMINHO_BANCO = os.path.join(self._caminho_pendrive, "seguranca.db")
         self._PASTA_FOTOS = os.path.join(self._caminho_pendrive, "evidencias")
+
+        self._FUSO_BR = timezone(timedelta(hours=-3))
 
     def _inicializar_banco(self) -> bool:
         """ 
@@ -143,7 +146,7 @@ class Banco:
                     """
 
             px, py = (posicao_operario[0] + posicao_operario[2]) / 2, (posicao_operario[1] + posicao_operario[3]) / 2
-            cursor.execute(sql, (time.strftime("%Y-%m-%dT%H:%M:%S"), tipo_infracao, px, py, conf_pessoa, conf_capacete, conf_colete, dados_frame, caminho_salvar))
+            cursor.execute(sql, (datetime.now(self._FUSO_BR).strftime("%Y-%m-%dT%H:%M:%S"), tipo_infracao, px, py, conf_pessoa, conf_capacete, conf_colete, dados_frame, caminho_salvar))
 
             conexao.commit()
 
