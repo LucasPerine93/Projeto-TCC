@@ -102,7 +102,7 @@ botaoConfirmarSenha.addEventListener("click", () => {
   const senha = String(inputSenha.value).trim();
 
   if (senha === "") {
-    mostrarMensagemCamera("O campo da senha está vazio");
+    mostrarMensagem("O campo da senha está vazio");
     return;
   }
 
@@ -114,7 +114,7 @@ botaoCancelarSenha.addEventListener("click", () => {
   inputSenha.value = "";
   campoSenhaMonitoramento.style.display = "none";
   
-  mostrarMensagemCamera("Operação cancelada");
+  mostrarMensagem("Operação cancelada");
 });
 
 function alterarVisualPausa(estado) {
@@ -133,26 +133,26 @@ ui.on_message("estado_camera_aprovado", (dados) => {
   campoSenhaMonitoramento.style.display = "none";
   alterarVisualPausa(dados.estado);
   
-  mostrarMensagemCamera("Operação executada com sucesso");
+  mostrarMensagem("Operação executada com sucesso");
 });
 
 ui.on_message("estado_camera_negada", () => {
   campoSenhaMonitoramento.style.display = "none";
   
-  mostrarMensagemCamera("Acesso negado");
+  mostrarMensagem("Acesso negado");
 });
 
 ui.on_message("estado_camera_erro", () => {
   campoSenhaMonitoramento.style.display = "none";
   
-  mostrarMensagemCamera("Falha ao trocar estado da câmera");
+  mostrarMensagem("Falha ao trocar estado da câmera");
 });
 
 ui.on_message("estado_camera", (dados) => {
     alterarVisualPausa(dados.estado);
 });
 
-function mostrarMensagemCamera(mensagem) {
+export function mostrarMensagem(mensagem) {
     if (timerCamera) {
       clearTimeout(timerCamera);
     }

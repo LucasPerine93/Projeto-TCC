@@ -6,6 +6,7 @@ import { CORES, CORES_INFRACAO } from "../../utils/cores.js";
 // Guarda a instância do gráfico para poder destruí-la antes de recriar.
 let graficoConformidade = null;
 let dados = null;
+let timerDashboard = null;
 
 const botaoExportar = document.getElementById("exportar");
 const botaoExportarCSV = document.getElementById("exportar-csv");
@@ -115,6 +116,17 @@ function renderizarTabela(dados) {
   });
 }
 
+function mostrarMensagem(mensagem) {
+  if (timerDashboard) {
+    clearTimeout(timerDashboard);
+  }
+  
+  mensagemDashboard.innerText = mensagem;
+  timerDashboard = setTimeout(() => {
+    mensagemDashboard.innerHTML = "";
+  }, 2000);
+}
+
 botaoAtualizarPainel.addEventListener("click", carregarDashboard);
 
 botaoExportar.addEventListener("click", () => {
@@ -123,29 +135,20 @@ botaoExportar.addEventListener("click", () => {
 
 botaoExportarCSV.addEventListener("click", () => {
   document.getElementById("modos-exportacao").style.display = "none";
-  mensagemDashboard.innerText = "Exportando dados em CSV";
-  setTimeout(() => {
-      mensagemDashboard.innerText = "";
-  }, 2000);
+  mostrarMensagem("Exportando dados em CSV");
 
-  exportarDadosCSV(dados);
+  exportarDadosCSV(dados, mostrarMensagem);
 });
 
 botaoExportarPDF.addEventListener("click", () => {
   document.getElementById("modos-exportacao").style.display = "none";
-  mensagemDashboard.innerText = "Exportando dados em PDF";
-  setTimeout(() => {
-      mensagemDashboard.innerText = "";
-  }, 2000);
+  mostrarMensagem("Exportando dados em PDF");
 
-  exportarDadosPDF(dados, mensagemDashboard);
+  exportarDadosPDF(dados, mostrarMensagem);
 });
 
 botaoCancelarExportar.addEventListener("click", () => {
   document.getElementById("modos-exportacao").style.display = "none";
 
-  mensagemDashboard.innerText = "Exportação cancelada";
-  setTimeout(() => {
-      mensagemDashboard.innerText = "";
-  }, 2000);
+  mostrarMensagem("Exportação cancelada");
 });

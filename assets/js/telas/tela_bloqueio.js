@@ -5,14 +5,13 @@ export const campoSenha = document.getElementById("caixa-senha");
 const botaoSenha = document.getElementById("enviar-senha");
 const mensagemErro = document.getElementById("mensagem-erro");
 
+let timerTelaBloqueio = null;
+
 botaoSenha.addEventListener("click", () => {
   const senha = String(campoSenha.value).trim();
 
   if (senha === "") {
-    mensagemErro.innerText = "Senha incorreta, tente novamente";
-    setTimeout(() => {
-      mensagemErro.innerHTML = "";
-    }, 2000);
+    mostrarMensagem("Senha incorreta, tente novamente");
 
     return;
   }
@@ -32,8 +31,16 @@ ui.on_message("liberado", () => navegarPara("camera"));
 ui.on_message("rejeitado", () => {
   navegarPara("telaBloqueio");
 
-  mensagemErro.innerText = "Senha incorreta, tente novamente";
-  setTimeout(() => {
-    mensagemErro.innerText = "";
-  }, 2500);
+  mostrarMensagem("Senha incorreta, tente novamente");
 });
+
+function mostrarMensagem(mensagem) {
+  if (timerTelaBloqueio) {
+    clearTimeout(timerTelaBloqueio);
+  }
+  
+  mensagemErro.innerText = mensagem;
+  timerTelaBloqueio = setTimeout(() => {
+    mensagemErro.innerHTML = "";
+  }, 2000);
+}

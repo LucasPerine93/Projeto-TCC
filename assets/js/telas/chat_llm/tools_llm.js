@@ -1,7 +1,7 @@
 import { ui } from "../../core/conexao_ui.js";
 import { exportarDadosCSV } from "../dashboard/exportar_csv.js";
 import { exportarDadosPDF } from "../dashboard/exportar_pdf.js";
-import { mensagemErro } from "./llm.js";
+import { mostrarErroLLM } from "./llm.js";
 
 // Chamadas para o modelo baixar os arquivos
 
@@ -15,7 +15,7 @@ ui.on_message("baixar_pdf", async () => {
     }
 
     dados = await resposta.json();
-    exportarDadosPDF(dados, mensagemErro)
+    exportarDadosPDF(dados, mostrarErroLLM)
 });
 
 ui.on_message("baixar_csv", async () => {
@@ -28,5 +28,5 @@ ui.on_message("baixar_csv", async () => {
     }
 
     dados = await resposta.json();
-    exportarDadosCSV(dados);
+    exportarDadosCSV(dados, mostrarErroLLM);
 });

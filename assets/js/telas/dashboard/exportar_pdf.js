@@ -1,21 +1,15 @@
 import { formatarDataHora } from "../../utils/formatarDataHora.js";
 import { CORES, CORES_INFRACAO } from "../../utils/cores.js";
 
-export function exportarDadosPDF(dados, mensagemErro) {
+export function exportarDadosPDF(dados, mostrarMensagem) {
     if (!dados || dados.total_observacoes === 0) {
-      mensagemErro.innerText = "Sem dados no banco";
-      setTimeout(() => {
-          mensagemErro.innerText = "";
-      }, 2000);
+      mostrarMensagem("Sem dados no banco");
       return;
     }
 
     const grafico = renderizarGraficos(dados);
     if (!grafico) {
-        mensagemErro.innerText = "O gráfico não foi gerado";
-        setTimeout(() => {
-            mensagemErro.innerText = "";
-        }, 2000);
+        mostrarMensagem("O gráfico não foi gerado");
     }
 
     const { jsPDF } = window.jspdf;

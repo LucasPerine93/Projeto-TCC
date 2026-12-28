@@ -1,12 +1,8 @@
 import { formatarDataHora } from "../../utils/formatarDataHora.js";
-const mensagemDashboard = document.getElementById("mensagem-dashboard");
 
-export function exportarDadosCSV(dados) {
+export function exportarDadosCSV(dados, mostrarMensagem) {
     if (!dados || dados.total_observacoes === 0) {
-      mensagemDashboard.innerText = "Sem dados no banco";
-      setTimeout(() => {
-          mensagemDashboard.innerText = "";
-      }, 2000);
+      mostrarMensagem("Sem dados no banco");
       return;
     }
     const linhas = [];

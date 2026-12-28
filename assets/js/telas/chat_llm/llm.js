@@ -6,7 +6,7 @@ const botaoEnviar = document.getElementById('botao-enviar-llm');
 const limparChat = document.getElementById('limpar-chat-llm');
 const pararResposta = document.getElementById('parar-resposta-llm');
 const galeriaChat = document.getElementById('galeria-chat-llm');
-export const mensagemErro = document.getElementById('mensagem-erro-llm');
+const mensagemErro = document.getElementById('mensagem-erro-llm');
 
 let respostaAtual = null;
 let perguntaAtual = null;
@@ -122,7 +122,7 @@ function alternarEstadoChat(estado) {
 // Ja nesce bloqueada
 alternarEstadoChat(false);
 
-function mostrarErroLLM(erro) {
+export function mostrarErroLLM(erro) {
     if (timerChatLLM) {
       clearTimeout(timerChatLLM);
     }

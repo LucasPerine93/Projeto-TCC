@@ -1,5 +1,6 @@
 import { ui } from "../../core/conexao_ui.js";
 import { CORES } from "../../utils/cores.js";
+import { mostrarMensagem } from "./tela_camera.js";
 
 let desenhando = false;
 let xInicio = 0;
@@ -97,6 +98,7 @@ ui.on_message("box_risco", (data) => {
 botaoLimpar.addEventListener("click", () => {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   areaMarcada = null;
+  mostrarMensagem("Área de risco marcada foi limpa");
 
   ui.send_message("limpar_box_risco", {});
 });

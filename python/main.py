@@ -8,16 +8,16 @@ from arduino.app_utils import App
 from arduino.app_peripherals.camera import Camera
 from arduino.app_bricks.llm import LargeLanguageModel
 
-from visao.camera import CameraPausavel
-from visao.modelo_yolo import ModeloYoloNCNN
-from visao.detector import Deteccao
+from visao.camera.controle_camera import CameraPausavel
+from visao.camera.wrapper_yolo import ModeloYoloNCNN
+from visao.camera.detector import Deteccao
 from visao.homografia import Homografia
 from web.seguranca import Seguranca
 from web.servidor import Servidor
 from sistema.banco import Banco
 from sistema.telemetria import Telemetria
-from sistema.chat_llm import ChatLLM
-from sistema.tools_llm import ToolsLLM
+from sistema.llm.chat_llm import ChatLLM
+from sistema.llm.tools_llm import ToolsLLM
 from sistema import pendrive
 import config
 
@@ -75,8 +75,8 @@ banco = Banco(
 
 # ------ INSTANCIA O MODELO DE DETCÇÃO (YOLO) ------ #
 base_dir = os.path.dirname(os.path.abspath(__file__))
-caminho_bin = os.path.join(base_dir, 'modelos', 'epis_yolo11s_320.ncnn.bin')
-caminho_param = os.path.join(base_dir, 'modelos', 'epis_yolo11s_320.ncnn.param')
+caminho_bin = os.path.join(base_dir, 'modelo_yolo', 'epis_yolo11s_320.ncnn.bin')
+caminho_param = os.path.join(base_dir, 'modelo_yolo', 'epis_yolo11s_320.ncnn.param')
 
 try:
     modelo_yolo = ModeloYoloNCNN(
