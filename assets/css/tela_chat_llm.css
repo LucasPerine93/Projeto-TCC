@@ -1,0 +1,374 @@
+/* ==========================================================================
+   TELA DE CHAT COM IA LOCAL (#chat-llm)
+   Espelha: js/telas/chat_llm/llm.js
+   Paleta Confere: off-white para ação principal, superfícies opacas escuras
+   para mensagens e vermelho apenas para parada/erro.
+   ========================================================================== */
+
+#chat-llm[style*="display: block"] {
+  display: flex !important;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.chat-cabecalho {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto 14px;
+  flex-shrink: 0;
+}
+
+.chat-cabecalho h1 {
+  margin-bottom: 4px;
+}
+
+.chat-cabecalho .subtitulo {
+  margin-bottom: 0;
+}
+
+/* Palco principal: histórico rolável em cima + barra fixa na base */
+.chat-palco {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Área de mensagens (perguntas à direita, respostas à esquerda) */
+#galeria-chat-llm {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 10px 20px;
+  background-color: var(--bg-painel-escuro);
+  border: 1px solid var(--borda-padrao);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 2px 12px rgba(0, 0, 0, 0.45),
+    0 14px 36px -14px rgba(0, 0, 0, 0.7);
+}
+
+#galeria-chat-llm:empty {
+  justify-content: center;
+  align-items: center;
+}
+
+#galeria-chat-llm:empty::before {
+  content: "Envie uma mensagem para iniciar a conversa com a IA local.";
+  color: var(--cor-texto-inativo);
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-align: center;
+  padding: 0 20px;
+}
+
+/* Barra de rolagem do chat seguindo o padrão do projeto */
+#galeria-chat-llm::-webkit-scrollbar {
+  width: 8px;
+}
+
+#galeria-chat-llm::-webkit-scrollbar-track {
+  background: rgb(var(--rgb-superficie) / 0.7);
+  border-radius: 6px;
+}
+
+#galeria-chat-llm::-webkit-scrollbar-thumb {
+  background: var(--cor-aco);
+  border-radius: 6px;
+  border: 2px solid var(--bg-painel-escuro);
+}
+
+#galeria-chat-llm::-webkit-scrollbar-thumb:hover {
+  background: var(--cor-texto-suave);
+}
+
+/* Caixas de mensagem: quadrado com bordas arredondadas e fundo 100% opaco */
+@keyframes mensagemChatEntrada {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#galeria-chat-llm > span {
+  display: block;
+  max-width: min(76%, 640px);
+  padding: 14px 18px;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.65);
+  animation: mensagemChatEntrada 0.2s var(--curva-suave);
+}
+
+/* Perguntas do usuário -> direita (span ímpar criado no envio) */
+#galeria-chat-llm > span:nth-child(odd) {
+  align-self: flex-end;
+  background-color: #262b2e;
+  border: 1px solid #3a4145;
+  color: var(--cor-texto-forte);
+  border-bottom-right-radius: 6px;
+}
+
+/* Remove quebra extra no final causada por prompt + '\n' no JS */
+#galeria-chat-llm > span:nth-child(odd) br:last-child {
+  display: none;
+}
+
+/* Respostas da IA -> esquerda (span par criado em criar_novo_campo) */
+#galeria-chat-llm > span:nth-child(even) {
+  align-self: flex-start;
+  background-color: #16191b;
+  border: 1px solid var(--borda-padrao);
+  color: var(--cor-texto);
+  border-bottom-left-radius: 6px;
+}
+
+/* Indicador discreto enquanto o primeiro token da resposta ainda não chegou */
+@keyframes pulsarDigitando {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+#galeria-chat-llm > span:nth-child(even):empty::after {
+  content: "Gerando resposta...";
+  color: var(--cor-texto-inativo);
+  font-size: 0.86rem;
+  font-style: italic;
+  animation: pulsarDigitando 1.2s ease-in-out infinite;
+}
+
+/* Balão flutuante (toast) de erro padronizado com #mesagem-calibracao */
+#mensagem-erro-llm:empty {
+  display: none;
+}
+
+#mensagem-erro-llm:not(:empty) {
+  position: fixed;
+  top: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 26px;
+  border-radius: 999px;
+  font-family: var(--fonte-ui);
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  background: rgb(var(--rgb-superficie) / 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgb(var(--rgb-realce) / 0.25);
+  color: var(--cor-texto-forte);
+  box-shadow:
+    0 16px 42px -6px rgba(0, 0, 0, 0.82),
+    0 0 26px rgb(var(--rgb-realce) / 0.05);
+  animation: balaoStatusSuave 2.5s var(--curva-suave) forwards;
+}
+
+/* Barra inferior centralizada: [Limpar] [Parar] | [Caixa de texto] [Enviar] */
+.chat-barra-inferior {
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background-color: var(--bg-cartao);
+  border: 1px solid var(--borda-padrao);
+  border-radius: 16px;
+  box-shadow:
+    0 16px 36px -12px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgb(var(--rgb-realce) / 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.chat-barra-inferior:focus-within {
+  border-color: rgb(var(--rgb-realce) / 0.35);
+  box-shadow:
+    0 18px 40px -12px rgba(0, 0, 0, 0.8),
+    0 0 0 2px rgb(var(--rgb-realce) / 0.1);
+}
+
+/* Botões de Limpar e Parar lado a lado à esquerda da barra */
+.chat-acoes-esquerda {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Caixa de texto no centro + botão Enviar à direita */
+.chat-caixa-entrada {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#campo-texto-llm {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  background-color: var(--bg-poco);
+  border: 1px solid var(--borda-padrao);
+  border-radius: 12px;
+  color: var(--cor-texto-forte);
+  font-family: var(--fonte-ui);
+  font-size: 0.94rem;
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#campo-texto-llm::placeholder {
+  color: var(--cor-texto-inativo);
+}
+
+#campo-texto-llm:focus {
+  border-color: rgb(var(--rgb-realce) / 0.45);
+  background-color: #0d1011;
+}
+
+/* Base dos botões de ícone do chat */
+.chat-botao {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.12s ease,
+    box-shadow 0.2s ease;
+}
+
+.chat-botao .ic {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.1;
+}
+
+.chat-botao:hover {
+  transform: translateY(-2px);
+}
+
+.chat-botao:active {
+  transform: translateY(1px);
+}
+
+/* Botão Limpar Chat (pincel) — ação secundária neutra */
+.chat-botao-limpar {
+  background-color: var(--bg-elevado);
+  border-color: var(--borda-padrao);
+  color: var(--cor-texto-suave);
+}
+
+.chat-botao-limpar:hover {
+  background-color: var(--bg-item-hover);
+  border-color: var(--cor-aco);
+  color: var(--cor-texto-forte);
+}
+
+/* Botão Parar Stream (quadrado) — destaque vermelho de parada */
+.chat-botao-parar {
+  background-color: #231515;
+  border-color: rgb(var(--rgb-perigo) / 0.48);
+  color: var(--cor-perigo-claro);
+}
+
+.chat-botao-parar:hover {
+  background-color: var(--cor-perigo-forte);
+  border-color: var(--cor-perigo);
+  color: var(--cor-texto-forte);
+  box-shadow: 0 6px 18px -6px rgb(var(--rgb-perigo) / 0.55);
+}
+
+/* Botão Enviar (seta para cima) — ação principal off-white Confere */
+.chat-botao-enviar {
+  background-color: var(--cor-destaque);
+  border-color: var(--cor-destaque);
+  color: var(--cor-sobre-alerta);
+}
+
+.chat-botao-enviar:hover {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 6px 18px -6px rgb(var(--rgb-realce) / 0.35);
+}
+
+/* ==========================================================================
+   RESPONSIVIDADE DO CHAT
+   ========================================================================== */
+@media (max-width: 820px) {
+  #chat-llm[style*="display: block"] {
+    height: 100vh;
+  }
+
+  #galeria-chat-llm > span {
+    max-width: 88%;
+    padding: 12px 15px;
+    font-size: 0.9rem;
+  }
+
+  .chat-barra-inferior {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .chat-acoes-esquerda {
+    gap: 6px;
+  }
+
+  .chat-botao {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  #campo-texto-llm {
+    height: 40px;
+    padding: 0 12px;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 620px) {
+  #mensagem-erro-llm:not(:empty) {
+    width: 90%;
+    white-space: normal;
+    padding: 12px 18px;
+    font-size: 0.88rem;
+  }
+}

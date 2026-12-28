@@ -13,6 +13,7 @@ const botaoCancelaApagar = document.getElementById("botao-cancelar");
 const mensagemStatusApagar = document.getElementById("mensagem-status-apagar");
 
 let fotoSelecionada = null;
+let timerGaleria = null;
 
 export async function carregarFotos() {
   const resposta = await fetch("/listar_ocorrencias");
@@ -160,10 +161,8 @@ async function deletarFoto(dado) {
       <svg class="ic ic-status" aria-hidden="true"><use href="icones.svg#confere" /></svg>
       <span>Imagem apagada com sucesso</span>
     `;
-    setTimeout(() => {
-      mensagemStatusApagar.innerHTML = "";
-      mensagemStatusApagar.className = "";
-    }, 2500);
+
+    limparMensagem();
 
   }
   else {
@@ -175,11 +174,19 @@ async function deletarFoto(dado) {
     document.getElementById("permissao-apagar").style.display = "none";
     document.getElementById("mostrar-dados-imagem").style.display = "none";
 
-    setTimeout(() => {
-      mensagemStatusApagar.innerHTML = "";
-      mensagemStatusApagar.className = "";
-    }, 2500);
+    limparMensagem();
   }
+}
+
+function limparMensagem() {
+  if (timerGaleria) {
+    clearTimeout(timerGaleria);
+  }
+
+  timerGaleria = setTimeout(() => {
+    mensagemStatusApagar.innerHTML = "";
+    mensagemStatusApagar.className = "";
+  }, 2500);
 }
 
 botaoDeletar.addEventListener("click", () => {

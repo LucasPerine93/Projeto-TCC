@@ -144,4 +144,24 @@
     <polyline points="7 10 12 15 17 10" />
     <line x1="12" y1="15" x2="12" y2="3" />
   </symbol>
+
+  <symbol id="limpar-chat" viewBox="0 0 24 24">
+    <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z" />
+    <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7" />
+    <path d="M14.5 17.5 4.5 15" />
+  </symbol>
+
+  <symbol id="parar-stream" viewBox="0 0 24 24">
+    <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="currentColor" />
+  </symbol>
+
+  <symbol id="seta-cima" viewBox="0 0 24 24">
+    <line x1="12" y1="19" x2="12" y2="5" />
+    <polyline points="5 12 12 5 19 12" />
+  </symbol>
+
+  <symbol id="chat-ia" viewBox="0 0 24 24">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    <path d="M12 6.5l1.1 2.4 2.4 1.1-2.4 1.1-1.1 2.4-1.1-2.4-2.4-1.1 2.4-1.1z" />
+  </symbol>
 </svg>

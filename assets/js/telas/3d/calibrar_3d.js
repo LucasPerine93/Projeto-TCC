@@ -7,6 +7,7 @@ const imagemCalibracao = document.getElementById("foto-calibracao");
 
 let dados = [];
 let rect = 0;
+let timerCalibrar = null;
 const dadosMaximos = 4;
 
 const botaoEnviarCalibracao = document.getElementById("enviar-calibracao");
@@ -31,10 +32,7 @@ export async function iniciarCalibracao() {
     imagemCalibracao.onerror = () => {
         imagemCalibracao.style.display = "none";
 
-        mensagemCalibracao.innerText = "Ative a detecção para calibrar";
-        setTimeout(() => {
-            mensagemCalibracao.innerText = "";
-        }, 3000);
+        mostrarMensagem("Ative a detecção para calibrar");
     };
     
     imagemCalibracao.src = "/foto_calibrar?t=" + Date.now();
@@ -82,28 +80,19 @@ botaoEnviarCalibracao.addEventListener("click", () => {
     const comprimento = Number(inputComprimento.value);
 
     if (!largura || !comprimento || largura <= 0 || comprimento <= 0) {
-        mensagemCalibracao.innerText = "Preencha os campos de largura e comprimento";
-        setTimeout(() => {
-            mensagemCalibracao.innerText = "";
-        }, 2500);
+        mostrarMensagem("Preencha os campos de largura e comprimento");
 
         return;
     }
 
     if (isNaN(largura) || isNaN(comprimento)) {
-        mensagemCalibracao.innerText = "Insira apenas numeros";
-        setTimeout(() => {
-            mensagemCalibracao.innerText = "";
-        }, 2500);
+        mostrarMensagem("Insira apenas numeros");
 
         return;
     }
 
     if (dados.length !== 4) {
-        mensagemCalibracao.innerText = "Marque 4 pontos na tela";
-        setTimeout(() => {
-            mensagemCalibracao.innerText = "";
-        }, 2500);
+        mostrarMensagem("Marque 4 pontos na tela");
 
         return;
     }
@@ -122,18 +111,24 @@ function limparDados() {
 ui.on_message("dados_salvos", (dados) => {
     if (dados.sucesso) {
         limparDados();
-        mensagemCalibracao.innerText = "Sucesso, dados enviados!";
-        setTimeout(() => {
-            mensagemCalibracao.innerText = "";
-        }, 2500);
+        mostrarMensagem("Sucesso, dados enviados!");
     }
     else {
-        mensagemCalibracao.innerText = "Falha ao salvar dados!";
-        setTimeout(() => {
-            mensagemCalibracao.innerText = "";
-        }, 2500);
+        mostrarMensagem("Falha ao salvar dados!");
     }
-})
+});
+
+function mostrarMensagem(mensagem) {
+    if (timerCalibrar) {
+        clearTimeout(timerCalibrar);
+    }
+
+    mensagemCalibracao.innerText = mensagem;
+    timerCalibrar = setTimeout(() => {
+        mensagemCalibracao.innerText = "";
+    }, 2500);
+}
+
 botaoLimparCalibracao.addEventListener("click", () => limparDados());
 
 botaoVoltarCalibracao.addEventListener("click", () =>  navegarPara("tela3d"));

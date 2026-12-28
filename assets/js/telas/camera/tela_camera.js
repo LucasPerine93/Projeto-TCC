@@ -10,6 +10,8 @@ const botaoBloquear = document.getElementById("bloquear");
 const botaoDashBoard = document.getElementById("botao-dashboard");
 const botaoVerGaleria = document.getElementById("ver-galeria");
 const botaoTela3d = document.getElementById("modelo-3d");
+const botaoChatLLM = document.getElementById("botao-chat-llm");
+
 const mostrarLogs = document.getElementById("mostrar-logs");
 const botaoPausaCamera = document.getElementById("controle-camera");
 const mensagemMonitoramento = document.getElementById("mensagem-monitoramento");
@@ -18,6 +20,8 @@ const inputSenha = document.getElementById("caixa-senha-camera");
 const botaoConfirmarSenha = document.getElementById("confirmar-senha");
 const botaoCancelarSenha = document.getElementById("cancelar-senha");
 const mensagemEstadoCamera = document.getElementById("mensagem-camera");
+
+let timerCamera = null;
 
 ui.on_message("frame_camera", (dados) => {
   videoDeteccao.src = `data:image/jpeg;base64,${dados.frame}`;
@@ -98,13 +102,7 @@ botaoConfirmarSenha.addEventListener("click", () => {
   const senha = String(inputSenha.value).trim();
 
   if (senha === "") {
-    campoSenhaMonitoramento.style.display = "none";
-    
-    mensagemEstadoCamera.innerText = "Acesso negado";
-    setTimeout(() => {
-      mensagemEstadoCamera.innerHTML = "";
-    }, 2000);
-
+    mostrarMensagem("O campo da senha está vazio");
     return;
   }
 
@@ -115,11 +113,8 @@ botaoConfirmarSenha.addEventListener("click", () => {
 botaoCancelarSenha.addEventListener("click", () => {
   inputSenha.value = "";
   campoSenhaMonitoramento.style.display = "none";
-
-  mensagemEstadoCamera.innerText = "Operação cancelada";
-  setTimeout(() => {
-    mensagemEstadoCamera.innerHTML = "";
-  }, 2000);
+  
+  mostrarMensagem("Operação cancelada");
 });
 
 function alterarVisualPausa(estado) {
@@ -137,44 +132,48 @@ function alterarVisualPausa(estado) {
 ui.on_message("estado_camera_aprovado", (dados) => {
   campoSenhaMonitoramento.style.display = "none";
   alterarVisualPausa(dados.estado);
-
-  mensagemEstadoCamera.innerText = "Operação executada com sucesso";
-  setTimeout(() => {
-    mensagemEstadoCamera.innerHTML = "";
-  }, 2000);
+  
+  mostrarMensagem("Operação executada com sucesso");
 });
 
 ui.on_message("estado_camera_negada", () => {
   campoSenhaMonitoramento.style.display = "none";
-
-  mensagemEstadoCamera.innerText = "Acesso negado";
-  setTimeout(() => {
-  mensagemEstadoCamera.innerHTML = "";
-  }, 2000);
+  
+  mostrarMensagem("Acesso negado");
 });
 
 ui.on_message("estado_camera_erro", () => {
   campoSenhaMonitoramento.style.display = "none";
-
-  mensagemEstadoCamera.innerText = "Falha ao trocar estado da câmera";
-  setTimeout(() => {
-  mensagemEstadoCamera.innerHTML = "";
-  }, 2000);
+  
+  mostrarMensagem("Falha ao trocar estado da câmera");
 });
 
 ui.on_message("estado_camera", (dados) => {
     alterarVisualPausa(dados.estado);
-  });
+});
+
+export function mostrarMensagem(mensagem) {
+    if (timerCamera) {
+      clearTimeout(timerCamera);
+    }
+  
+    mensagemEstadoCamera.innerText = mensagem;
+    timerCamera = setTimeout(() => {
+        mensagemEstadoCamera.innerText = "";
+    }, 2500);
+}
 
 
 botaoLimparLogs.addEventListener("click", () => mostrarLogs.innerHTML = "");
 
 botaoNavCamera.addEventListener("click", () => navegarPara("camera"));
 
-botaoBloquear.addEventListener("click", () => navegarPara("telaBloqueio"));
-
 botaoDashBoard.addEventListener("click", () => navegarPara("painel"));
 
 botaoVerGaleria.addEventListener("click", () => navegarPara("galeria"));
 
 botaoTela3d.addEventListener("click", () => navegarPara("tela3d"));
+
+botaoChatLLM.addEventListener("click", () => navegarPara("chatllm"));
+
+botaoBloquear.addEventListener("click", () => navegarPara("telaBloqueio"));

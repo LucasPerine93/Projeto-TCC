@@ -10,6 +10,7 @@
      - tela_galeria.css     : Galeria de infrações, modais e notificações
      - tela_3d.css          : Ambiente 3D interativo e legenda
      - calibrar_3d.css      : Calibração 3D, formulário e feedback
+     - tela_chat_llm.css    : Chat com IA local
    ========================================================================== */
 
 @layer global, telas;
@@ -21,6 +22,7 @@
 @import url("./tela_galeria.css") layer(telas);
 @import url("./tela_3d.css") layer(telas);
 @import url("./calibrar_3d.css") layer(telas);
+@import url("./tela_chat_llm.css") layer(telas);
 
 /* Fonte da marca, servida pela própria placa (funciona sem internet). Licença OFL em libs/fontes/ */
 @font-face {
@@ -131,6 +133,7 @@
   #dashboard[style*="display: none"],
   #tela-3d[style*="display: none"],
   #tela-calibrar[style*="display: none"],
+  #chat-llm[style*="display: none"],
   #mostrar-dados-imagem[style*="display: none"],
   #permissao-apagar[style*="display: none"],
   #campo-senha-camera[style*="display: none"],
@@ -329,7 +332,8 @@
   #capturas-infracoes h1,
   #dashboard h1,
   #tela-3d h1,
-  #tela-calibrar h1 {
+  #tela-calibrar h1,
+  #chat-llm h1 {
     font-size: 1.75rem;
     font-weight: 700;
     color: var(--cor-texto-forte);
@@ -620,7 +624,8 @@
   body:has(#dashboard[style*="display: block"]) #botao-dashboard,
   body:has(#capturas-infracoes[style*="display: block"]) #ver-galeria,
   body:has(#tela-3d[style*="display: block"]) #modelo-3d,
-  body:has(#tela-calibrar[style*="display: block"]) #modelo-3d {
+  body:has(#tela-calibrar[style*="display: block"]) #modelo-3d,
+  body:has(#chat-llm[style*="display: block"]) #botao-chat-llm {
     color: var(--cor-destaque);
     background: rgb(var(--rgb-realce) / 0.07);
     border-color: var(--cor-destaque);
@@ -645,7 +650,8 @@
   #capturas-infracoes,
   #dashboard,
   #tela-3d,
-  #tela-calibrar {
+  #tela-calibrar,
+  #chat-llm {
     max-width: 1520px;
     margin: 0 auto;
     padding: 40px 32px 32px 114px;
@@ -662,7 +668,8 @@
   #capturas-infracoes h1,
   #dashboard h1,
   #tela-3d h1,
-  #tela-calibrar h1 {
+  #tela-calibrar h1,
+  #chat-llm h1 {
     margin-bottom: 4px;
   }
 
@@ -728,7 +735,8 @@
     #capturas-infracoes,
     #dashboard,
     #tela-3d,
-    #tela-calibrar {
+    #tela-calibrar,
+    #chat-llm {
       padding: 28px 18px 98px;
     }
   }
