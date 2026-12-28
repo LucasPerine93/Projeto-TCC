@@ -145,7 +145,8 @@ for (const largura of LARGURAS) {
       };
       const peloLadoDaBancada = async () => {
         await tocar(3, 2.7);
-        await page.waitForTimeout(3500);
+        // Espera a pessoa chegar, e não um tempo fixo: com a máquina ocupada, ela anda mais devagar.
+        await expect(jogo.getByText(/m · z/)).toHaveText('x 3,0 m · z 2,7 m', { timeout: 10_000 });
         await tocar(5.05, 0.4);
       };
       await expect(jogo.getByText('Nada até agora.')).toBeVisible();

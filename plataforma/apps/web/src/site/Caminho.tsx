@@ -103,8 +103,11 @@ export function Caminho({ raiz }: { raiz: RefObject<HTMLDivElement | null> }) {
 
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-[2] overflow-hidden max-lg:hidden">
-      <svg className="absolute inset-0 size-full">
+      {/* O tracejado tem a altura da página e não muda: fica em camada própria, para não ser repintado a cada quadro com a linha andada. */}
+      <svg className="absolute inset-0 size-full will-change-transform">
         <path ref={tracejado} fill="none" stroke="#aab3b5" strokeWidth="2" strokeDasharray="3 7" strokeLinecap="round" />
+      </svg>
+      <svg className="absolute inset-0 size-full">
         <path ref={andado} fill="none" stroke="#f2a900" strokeWidth="2.5" />
       </svg>
       <div ref={pessoa} className="pessoa absolute top-0 left-0" style={{ opacity: 0 }}>
