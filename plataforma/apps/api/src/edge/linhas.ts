@@ -7,7 +7,7 @@ import type { Prisma } from '../gerado/prisma/client.ts';
 export const linhaEvento = (e: EventoBorda, deviceId: string) => ({
   eventId: e.eventId.toLowerCase(), deviceId, eventType: e.eventType, capturedAt: new Date(e.capturedAt),
   zoneId: e.zoneId, zoneVersion: e.zoneVersion, homographyVersion: e.homographyVersion, modelVersion: e.modelVersion,
-  xMeters: e.position.x, zMeters: e.position.z, helmet: e.ppe.helmet, vest: e.ppe.vest,
+  xMeters: e.position?.x ?? null, zMeters: e.position?.z ?? null, helmet: e.ppe.helmet, vest: e.ppe.vest,
   personConfidence: e.confidence.person, helmetConfidence: e.confidence.helmet, vestConfidence: e.confidence.vest,
   relatedEventId: e.relatedEventId?.toLowerCase() ?? null, trackRef: e.trackRef ?? null, evidenceSha256: e.evidenceSha256 ?? null,
 }) satisfies Prisma.DetectionEventCreateManyInput;

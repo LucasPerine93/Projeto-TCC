@@ -1,5 +1,5 @@
 import type { EpiAssessment, ZonaVigente } from '@sst/contracts';
-import { pontoEmPoligono } from '@sst/contracts';
+import { EventoBorda, pontoEmPoligono } from '@sst/contracts';
 import { describe, expect, it } from 'vitest';
 import { MaquinaZonas, type Observacao } from '../src/regras/maquina.ts';
 
@@ -47,6 +47,15 @@ describe('ciclo de vida por rastro e zona (Figura 6)', () => {
     const saida = m.passo([ob(2000, 'NOT_DETECTED', 9)], [z], dentro, ctx);
     expect(saida.map((e) => [e.eventType, e.relatedEventId])).toEqual([['EVENT_RESOLVED', eventos[0]!.eventId]]);
     expect(m.sinal().sinal).toBe('VERDE');
+  });
+
+  it('quem some da cena encerra sem posição; quem sai andando encerra onde foi visto (D-106)', () => {
+    const { m, eventos } = rodar([[0, 'NOT_DETECTED'], [1600, 'NOT_DETECTED']]);
+    const [fim] = m.passo([], [zona()], dentro, ctx, 3000);
+    expect(fim).toMatchObject({ eventType: 'EVENT_RESOLVED', position: null, relatedEventId: eventos[0]!.eventId, capturedAt: new Date(3000).toISOString() });
+    expect(EventoBorda.safeParse(fim).success).toBe(true);
+    const saida = rodar([[0, 'NOT_DETECTED'], [1600, 'NOT_DETECTED'], [2000, 'NOT_DETECTED', 9]]).eventos[1];
+    expect(saida).toMatchObject({ eventType: 'EVENT_RESOLVED', position: { x: 9, z: 2 } });
   });
 
   it('zona comum confirmada deixa o sinal âmbar', () => {

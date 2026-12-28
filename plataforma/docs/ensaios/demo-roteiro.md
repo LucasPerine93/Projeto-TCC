@@ -1,6 +1,6 @@
 # Roteiro de demonstração (TCC 4.1.7)
 
-Gerado por `npm run demo -- --auto` em 2026-12-28T00:41:49.213Z (UTC), início do roteiro em 2026-12-28T00:40:52.964Z.
+Gerado por `npm run demo -- --auto` em 2026-12-28T01:44:34.006Z (UTC), início do roteiro em 2026-12-28T01:44:06.759Z.
 
 > **Dados simulados.** A placa é o `edge-sim` em modo roteiro, com uma única pessoa movida pelo script. Valida o fluxo de ponta a ponta com a API e o PostgreSQL reais; não substitui os ensaios na Arduino UNO Q.
 

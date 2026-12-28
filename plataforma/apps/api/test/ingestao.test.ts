@@ -38,6 +38,17 @@ describe('POST /edge/events/batch', () => {
     expect(salvo.capturedAt.toISOString()).toBe(eventos[1]!.capturedAt);
   });
 
+  it('fim sem posição é aceito e gravado sem posição; com posição também; ocorrência sem posição é recusada', async () => {
+    const [entrada, perdida] = [evento(), evento({ eventType: 'ZONE_INTRUSION', zoneId: 'Z03', position: null })];
+    const fim = evento({ eventType: 'EVENT_RESOLVED', relatedEventId: entrada.eventId, position: null });
+    const fimComLugar = evento({ eventType: 'EVENT_RESOLVED', relatedEventId: entrada.eventId });
+    const { body } = await enviar(lote([entrada, fim, fimComLugar, perdida]));
+    expect(body.acceptedEventIds.sort()).toEqual([entrada, fim, fimComLugar].map((e) => e.eventId).sort());
+    expect(body.rejectedEvents).toMatchObject([{ eventId: perdida.eventId, reason: 'SCHEMA_INVALID', retryable: false }]);
+    const lugar = async (e: EventoBorda) => banco.detectionEvent.findUniqueOrThrow({ where: { eventId: e.eventId }, select: { xMeters: true, zMeters: true } });
+    expect([await lugar(fim), await lugar(fimComLugar)]).toEqual([{ xMeters: null, zMeters: null }, { xMeters: 1.2, zMeters: 4.5 }]);
+  });
+
   it('duplicata: reenviar o mesmo lote não cria linha e responde como duplicado', async () => {
     const corpo = lote([evento(), evento()]);
     await enviar(corpo);

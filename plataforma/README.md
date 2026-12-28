@@ -136,7 +136,7 @@ npm run demo -- --auto              # sem pausas; grava docs/ensaios/demo-roteir
 npm run demo -- --auto --capturas   # também grava docs/screenshots/fase-f/demo/
 ```
 
-Pare o `npm run dev` antes: o roteiro usa as portas 4000, 5173, 4100 e 4200 e o banco de desenvolvimento, onde cria registros e uma tratativa de verdade. A Outbox da placa vai para uma pasta temporária nova a cada execução, e o log dos serviços fica em `%TEMP%\sst-demo-*.log`. Cada passo confere o resultado pela API; o comando só termina com código 0 se todas as conferências passarem. Último relatório: [docs/ensaios/demo-roteiro.md](docs/ensaios/demo-roteiro.md). Os passos 1 e 2 na placa real (câmera, modelo e calibração) acontecem na SPA local da UNO Q; aqui aparece o que chega à plataforma.
+Pare o `npm run dev` antes: o roteiro usa as portas 4000, 5173, 4100 e 4200. O banco é só dele (`sst_edge_roteiro`), refeito no início de cada execução com as zonas originais: o de desenvolvimento não é lido nem alterado. Os registros e a tratativa do roteiro ficam ali até a próxima execução. A Outbox da placa vai para uma pasta temporária nova a cada execução, e o log dos serviços fica em `%TEMP%\sst-demo-*.log`. Cada passo confere o resultado pela API; o comando só termina com código 0 se todas as conferências passarem. Último relatório: [docs/ensaios/demo-roteiro.md](docs/ensaios/demo-roteiro.md). Os passos 1 e 2 na placa real (câmera, modelo e calibração) acontecem na SPA local da UNO Q; aqui aparece o que chega à plataforma.
 
 ## Simulador da borda
 

@@ -5,8 +5,9 @@
 //   npm run demo -- --auto --capturas   também grava as telas em docs/screenshots/fase-f/demo/
 //
 // Usa as portas de desenvolvimento (API 4000, web 5173, placa simulada 4100, torre 4200): pare o "npm run dev" antes.
+// O banco é só dele (sst_edge_roteiro), refeito do zero a cada execução. O de desenvolvimento não é lido nem alterado (D-107).
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { mkdirSync, mkdtempSync, openSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -200,6 +201,24 @@ async function abrirNavegador(): Promise<Navegador> {
   };
 }
 
+// ---------- banco próprio ----------
+const BANCO = 'sst_edge_roteiro'; // nome fixo, nunca vindo de fora: é apagado a cada execução
+/** Aponta tudo o que vier depois para o banco do roteiro e o apaga. O "preparar" cria de novo, com as zonas originais. */
+function prepararBancoProprio() {
+  const env = path.join(RAIZ, '.env');
+  if (!existsSync(env)) copyFileSync(path.join(RAIZ, '.env.example'), env);
+  process.loadEnvFile(env);
+  const url = new URL(process.env.DATABASE_URL!);
+  url.pathname = `/${BANCO}`;
+  process.env.DATABASE_URL = url.toString();
+  const docker = (...a: string[]) => {
+    const r = spawnSync('docker', ['compose', ...a], { cwd: RAIZ, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`O banco do roteiro não ficou pronto. O Docker Desktop está aberto e com "Engine running"?\n${r.stderr ?? r.error?.message ?? ''}`);
+  };
+  docker('up', '-d', '--wait');
+  docker('exec', '-T', 'postgres', 'sh', '-c', `psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -c 'DROP DATABASE IF EXISTS "${BANCO}" WITH (FORCE)'`);
+}
+
 // ---------- roteiro ----------
 async function principal() {
   dizer(c.b('Confere · roteiro de demonstração (TCC 4.1.7)'));
@@ -210,9 +229,9 @@ async function principal() {
   if (ocupadas.length) throw new Error(`Portas em uso: ${ocupadas.join(', ')}. Pare o "npm run dev" (ou o que estiver nelas) e rode de novo.`);
 
   dizer('\nPreparando o ambiente (Docker, migrações, seed)…');
+  prepararBancoProprio();
   const prep = spawnSync('npm run preparar', { cwd: RAIZ, shell: true, stdio: AUTO ? 'pipe' : 'inherit' });
   if (prep.status !== 0) throw new Error(`"npm run preparar" falhou.\n${prep.stdout ?? ''}${prep.stderr ?? ''}`);
-  process.loadEnvFile(path.join(RAIZ, '.env'));
 
   const dados = mkdtempSync(path.join(os.tmpdir(), 'sst-demo-placa-'));
   // Sem o --watch do "npm run dev": uma mudança em node_modules reiniciava a API no meio do roteiro.
@@ -231,7 +250,7 @@ async function principal() {
   const ativas = planta.zonas.filter((z) => z.active);
   const zonaB = ativas.find((z) => z.restricted && z.requiredEpi.includes('HELMET'));
   const zonaA = ativas.find((z) => z !== zonaB && !z.restricted && z.requiredEpi.includes('VEST') && z.requiredEpi.join() !== zonaB?.requiredEpi.join());
-  if (!zonaA || !zonaB) throw new Error('O roteiro precisa de duas zonas ativas com EPIs diferentes: uma de risco que exija capacete e outra, comum, que exija colete. Veja em Ajustes, Zonas, se alguma está desativada.');
+  if (!zonaA || !zonaB) throw new Error('O roteiro precisa de duas zonas ativas com EPIs diferentes: uma de risco que exija capacete e outra, comum, que exija colete. Confira o seed.');
   const pA = interior(zonaA, ativas);
   const pB = interior(zonaB, ativas);
   const portaA = pA && pontoLivre(planta, pA);

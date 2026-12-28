@@ -46,7 +46,18 @@ describe('evento da borda', () => {
     ['confiança acima de 1', { confidence: { person: 1.2, helmet: null, vest: null } }],
     ['posição não finita', { position: { x: Number.NaN, z: 1 } }],
     ['sem versão da zona', { zoneVersion: undefined }],
+    ['ocorrência de EPI sem posição', { position: null }],
+    ['entrada em zona de risco sem posição', { eventType: 'ZONE_INTRUSION', position: null }],
+    ['"sem verificação" sem posição', { eventType: 'INDETERMINATE', position: null }],
+    ['fim sem o campo da posição', { eventType: 'EVENT_RESOLVED', position: undefined }],
+    ['fim com meia posição', { eventType: 'EVENT_RESOLVED', position: { x: 1 } }],
   ])('rejeita %s', (_nome, troca) => expect(EventoBorda.safeParse({ ...evento, ...troca }).success).toBe(false));
+
+  it('só o registro de fim pode vir sem posição, e com posição ele continua valendo (D-106)', () => {
+    const fim = { ...evento, eventType: 'EVENT_RESOLVED' };
+    expect(EventoBorda.parse({ ...fim, position: null }).position).toBeNull();
+    expect(EventoBorda.parse(fim).position).toEqual(evento.position);
+  });
 
   it('o envelope não derruba o lote por causa de um evento inválido', () => {
     const lote = { deviceId: 'uno-q-001', batchId: evento.eventId, events: [evento, { lixo: true }] };

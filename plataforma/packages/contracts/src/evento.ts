@@ -12,7 +12,8 @@ export const EventoBorda = z.object({
   zoneVersion: Versao,
   homographyVersion: Versao,
   modelVersion: z.string().min(1).max(100),
-  position: PosicaoMetros,
+  /** Nula só no registro de fim, quando a pessoa já não é vista (D-106). Ocorrência sempre diz onde foi. */
+  position: PosicaoMetros.nullable(),
   ppe: EstadosEpi,
   confidence: z.object({
     person: Confianca,
@@ -23,7 +24,7 @@ export const EventoBorda = z.object({
   relatedEventId: z.uuid().optional(),
   trackRef: TrackRef.optional(),
   evidenceSha256: z.string().regex(/^[0-9a-f]{64}$/).optional(),
-});
+}).refine((e) => e.position !== null || e.eventType === 'EVENT_RESOLVED', { path: ['position'], message: 'Só o registro de fim pode vir sem posição.' });
 export type EventoBorda = z.infer<typeof EventoBorda>;
 
 export const LIMITE_EVENTOS_POR_LOTE = 100;

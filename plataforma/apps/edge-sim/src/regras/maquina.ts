@@ -19,6 +19,9 @@ export type Observacao = {
   confianca: EventoBorda['confidence'];
 };
 
+/** O que basta para registrar uma mudança. Sem posição quando a pessoa sumiu da cena: nada é inventado (D-106). */
+type Leitura = Omit<Observacao, 'posicao'> & { posicao: PosicaoMetros | null };
+
 type Estado = {
   estado: EstadoRastro;
   condicao: Condicao | 'FORA';
@@ -44,19 +47,19 @@ export class MaquinaZonas {
     const eventos: EventoBorda[] = [];
     const vistos = new Set<string>();
 
-    const emitir = (o: Observacao, zona: ZonaVigente, tipo: EventType, relacionado?: string): string => {
+    const emitir = (o: Leitura, zona: ZonaVigente, tipo: EventType, relacionado?: string): string => {
       const eventId = this.novoId();
       eventos.push({
         eventId, eventType: tipo, capturedAt: new Date(o.instante).toISOString(),
         zoneId: zona.zoneId, zoneVersion: zona.version, homographyVersion: ctx.homographyVersion, modelVersion: ctx.modelVersion,
-        position: { x: Math.round(o.posicao.x * 100) / 100, z: Math.round(o.posicao.z * 100) / 100 },
+        position: o.posicao && { x: Math.round(o.posicao.x * 100) / 100, z: Math.round(o.posicao.z * 100) / 100 },
         ppe: o.ppe, confidence: o.confianca, trackRef: o.trackRef,
         ...(relacionado && { relatedEventId: relacionado }),
       });
       return eventId;
     };
 
-    const atualizar = (chave: string, o: Observacao, zona: ZonaVigente, condicao: Condicao | 'FORA') => {
+    const atualizar = (chave: string, o: Leitura, zona: ZonaVigente, condicao: Condicao | 'FORA') => {
       let e = this.estados.get(chave);
       if (!e) {
         if (condicao === 'FORA' || condicao === 'OK') return;
@@ -111,7 +114,7 @@ export class MaquinaZonas {
     const ultima = new Map(observacoes.map((o) => [o.trackRef, o]));
     for (const [chave, e] of [...this.estados]) {
       if (vistos.has(chave)) continue;
-      const o = ultima.get(chave.split('|')[0]!) ?? { trackRef: chave.split('|')[0]!, instante: agora, posicao: { x: 0, z: 0 }, ppe: { helmet: 'UNKNOWN', vest: 'UNKNOWN' }, confianca: { person: 0, helmet: null, vest: null } } satisfies Observacao;
+      const o: Leitura = ultima.get(chave.split('|')[0]!) ?? { trackRef: chave.split('|')[0]!, instante: agora, posicao: null, ppe: { helmet: 'UNKNOWN', vest: 'UNKNOWN' }, confianca: { person: 0, helmet: null, vest: null } };
       atualizar(chave, o, e.zona, 'FORA');
     }
     return eventos;
