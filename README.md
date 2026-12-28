@@ -1,6 +1,6 @@
-# 🛡️ Painel de Monitoramento e Detecção de EPIs
+# 🛡️ Confere — Painel de Monitoramento e Detecção de EPIs
 
-Sistema autônomo embarcado de monitoramento em tempo real, auditoria e gestão de Equipamentos de Proteção Individual (**EPIs**) — com detecção simultânea de **Capacete** e **Colete Refletivo** —, fiscalização dinâmica de **Área de Risco**, **HUD vetorial em CSS ao vivo**, **visualização espacial 3D ao vivo** por homografia (Three.js offline), **telemetria de hardware em tempo real**, **exportação offline de relatórios em CSV e PDF** e **controle autenticado de pausa/retomada da câmera e da inferência**. Desenvolvido para a placa **Arduino UNO Q** através do ecossistema **Arduino App Lab**, combinando inferência neural local em C++ via **YOLOv11n sobre Tencent NCNN** (SIMD ARM NEON / OpenMP), backend modular orientado a objetos em **Python** com **Injeção de Dependências** (`main.py` como *Composition Root*, FastAPI / Socket.IO via `WebUI`) e uma interface web moderna do tipo Single Page Application (**SPA**) em Vanilla JavaScript e CSS modulares.
+Sistema autônomo embarcado de monitoramento em tempo real, auditoria e gestão de Equipamentos de Proteção Individual (**EPIs**) — com detecção simultânea de **Capacete** e **Colete Refletivo** —, fiscalização dinâmica de **Área de Risco**, **HUD vetorial em CSS ao vivo**, **visualização espacial 3D ao vivo** por homografia (Three.js offline), **Assistente de IA Local (LLM) com *Function Calling*** integrado ao banco de dados, **telemetria de hardware em tempo real**, **exportação offline de relatórios em CSV e PDF** (com renderização *offscreen* de gráficos) e **controle autenticado de pausa/retomada da câmera e da inferência**. Desenvolvido sob a identidade visual **Confere** para a placa **Arduino UNO Q** através do ecossistema **Arduino App Lab**, combinando visão computacional acelerada em C++ via **YOLOv11s sobre Tencent NCNN** (SIMD ARM NEON / OpenMP), inferência generativa local via **Qwen 3.5 (0.8B Q4_0) sobre `llama.cpp`**, backend modular orientado a objetos em **Python** com **Injeção de Dependências** (`main.py` como *Composition Root*, FastAPI / Socket.IO via `WebUI`) e uma interface web Single Page Application (**SPA**) 100% offline em Vanilla JavaScript e CSS modulares.
 
 ---
 
@@ -13,22 +13,23 @@ Sistema autônomo embarcado de monitoramento em tempo real, auditoria e gestão 
 - [Engenharia e Arquitetura do Pipeline](#-engenharia-e-arquitetura-do-pipeline)
   - [1. Fluxo de Processamento de Dados](#1-fluxo-de-processamento-de-dados)
   - [2. Orquestrador Central e Injeção de Dependências (`main.py`)](#2-orquestrador-central-e-injeção-de-dependências-mainpy)
-  - [3. Controle de Câmera e Pausa (`visao/camera.py`)](#3-controle-de-câmera-e-pausa-visaocamerapy)
-  - [4. Motor de Inferência YOLOv11n em NCNN (`visao/modelo_yolo.py`)](#4-motor-de-inferência-yolov11n-em-ncnn-visaomodelo_yolopy)
-  - [5. Pipeline Concorrente, Associação Anatômica e Tracking (`visao/detector.py`)](#5-pipeline-concorrente-associação-anatômica-e-tracking-visaodetectorpy)
+  - [3. Controle de Câmera e Pausa (`visao/camera/controle_camera.py`)](#3-controle-de-câmera-e-pausa-visaocameracontrole_camerapy)
+  - [4. Motor de Inferência YOLOv11s em NCNN (`visao/camera/wrapper_yolo.py`)](#4-motor-de-inferência-yolov11s-em-ncnn-visaocamerawrapper_yolopy)
+  - [5. Pipeline Concorrente, Associação Anatômica e Tracking (`visao/camera/detector.py`)](#5-pipeline-concorrente-associação-anatômica-e-tracking-visaocameradetectorpy)
   - [6. Homografia e Projeção 3D (`visao/homografia.py`)](#6-homografia-e-projeção-3d-visaohomografiapy)
   - [7. Autenticação e Segurança Criptográfica (`web/seguranca.py` & `config.py`)](#7-autenticação-e-segurança-criptográfica-websegurancapy--configpy)
   - [8. Servidor de Aplicação e Barramento em Tempo Real (`web/servidor.py`)](#8-servidor-de-aplicação-e-barramento-em-tempo-real-webservidorpy)
   - [9. Persistência e Agregação de Ocorrências (`sistema/banco.py`)](#9-persistência-e-agregação-de-ocorrências-sistemabancopy)
-  - [10. Telemetria de Hardware e Monitoramento USB (`sistema/telemetria.py` & `sistema/pendrive.py`)](#10-telemetria-de-hardware-e-monitoramento-usb-sistematelemetriapy--sistemapendrivepy)
+  - [10. Assistente LLM Local e Function Calling (`sistema/llm/chat_llm.py` & `sistema/llm/tools_llm.py`)](#10-assistente-llm-local-e-function-calling-sistemallmchat_llmpy--sistemallmtools_llmpy)
+  - [11. Telemetria de Hardware e Monitoramento USB (`sistema/telemetria.py` & `sistema/pendrive.py`)](#11-telemetria-de-hardware-e-monitoramento-usb-sistematelemetriapy--sistemapendrivepy)
 - [Modelagem de Dados (SQLite e JSON)](#-modelagem-de-dados-sqlite-e-json)
   - [Tabela SQLite (`ocorrencias`)](#tabela-sqlite-ocorrencias)
   - [Dicionário de Dados](#dicionário-de-dados)
   - [Arquivo de Calibração 3D (`dados.json`)](#arquivo-de-calibração-3d-dadosjson)
-- [Interface do Usuário (Frontend SPA)](#-interface-do-usuário-frontend-spa)
+- [Interface do Usuário (Frontend SPA — Identidade Confere)](#-interface-do-usuário-frontend-spa--identidade-confere)
   - [Fluxo de Telas e Navegação](#fluxo-de-telas-e-navegação)
   - [Componentes e Recursos Visuais](#componentes-e-recursos-visuais)
-  - [Sprite de Ícones Vetoriais SVG](#sprite-de-ícones-vetoriais-svg)
+  - [Identidade Visual Confere e Sprite de Ícones SVG](#identidade-visual-confere-e-sprite-de-ícones-svg)
 - [Protocolos de Comunicação e APIs](#-protocolos-de-comunicação-e-apis)
   - [Rotas HTTP REST (FastAPI)](#rotas-http-rest-fastapi)
   - [Mensageria WebSocket (`WebUI`)](#mensageria-websocket-webui)
@@ -38,6 +39,7 @@ Sistema autônomo embarcado de monitoramento em tempo real, auditoria e gestão 
   - [Configuração de Credenciais e Parâmetros](#configuração-de-credenciais-e-parâmetros)
   - [Executando no Arduino App Lab](#executando-no-arduino-app-lab)
   - [Calibrando o Espaço 3D](#calibrando-o-espaço-3d)
+  - [Utilizando o Assistente de IA Local](#utilizando-o-assistente-de-ia-local)
   - [Ajustes e Calibração de Parâmetros](#ajustes-e-calibração-de-parâmetros)
 - [Autoria e Créditos](#-autoria-e-créditos)
 
@@ -45,44 +47,38 @@ Sistema autônomo embarcado de monitoramento em tempo real, auditoria e gestão 
 
 ## 🎯 Visão Geral
 
-O projeto tem como missão elevar a conformidade com as normas regulamentadoras de segurança do trabalho (notadamente a **NR-6**) em canteiros de obras e plantas industriais. Através da automação inteligente por visão computacional, o sistema atua como uma barreira preventiva contra acidentes graves, mitigando falhas humanas na fiscalização.
+O projeto **Confere** tem como missão elevar a conformidade com as normas regulamentadoras de segurança do trabalho (notadamente a **NR-6**) em canteiros de obras e plantas industriais. Através da automação inteligente por visão computacional e inteligência artificial generativa em borda, o sistema atua simultaneamente como barreira preventiva em tempo real contra acidentes e como plataforma analítica de auditoria ao fim do turno.
 
-O sistema opera **100% no dispositivo (Edge Computing) e totalmente offline**, executando a inferência neural acelerada em C++ (NCNN), a validação geométrica de conformidade, a projeção espacial 3D por homografia, a gestão de banco de dados e a disponibilização da interface web (com todas as bibliotecas JavaScript embarcadas localmente) na placa Arduino UNO Q, sem depender de conexão com nuvem ou serviços externos.
+O sistema opera **100% no dispositivo (Edge Computing) e totalmente offline**, coordenando dois motores neurais distintos diretamente nos ~1,7 GiB de RAM útil da placa **Arduino UNO Q** — visão computacional contínua em C++ (**YOLOv11s / Tencent NCNN**) e um agente conversacional quantizado (**Qwen 3.5 0.8B Q4_0 / `llama.cpp`**) protegido por trava mútua de hardware — junto à validação geométrica de conformidade, projeção espacial 3D por homografia, persistência SQLite e interface web completa (com fontes, ícones e bibliotecas JavaScript embarcados localmente), sem qualquer dependência de nuvem ou internet.
 
 ---
 
 ## ✨ Principais Funcionalidades
 
-- **Inferência Neural Local em C++ (`YOLOv11n` + `Tencent NCNN`)**: Executa um modelo YOLOv11n enxuto (~2M parâmetros / `4,6 MB`) treinado no Edge Impulse e convertido via ONNX/PNNX para o motor C++ **NCNN**, aproveitando instruções vetoriais **ARM NEON** em 3 núcleos dedicados do SoC Qualcomm QRB2210 (`num_threads=3`, `lightmode=True`, `openmp_blocktime=0`), com pré-processamento *Letterbox* (`320×320`) e pós-processamento vetorial + **NMS multi-classe em NumPy puro** (eliminando dependência do módulo `cv2.dnn` e do antigo brick fechado de visão).
+- **Inferência de Visão Computacional em C++ (`YOLOv11s` + `Tencent NCNN`)**: Executa o modelo `epis_yolo11s_320.ncnn` (`~18 MB`, entrada `320×320`, classes `("person", "helmet", "vest")`, `confianca=0.62`) compilado para o motor C++ **NCNN**, aproveitando instruções vetoriais **ARM NEON** em 3 núcleos dedicados do SoC Qualcomm QRB2210 (`num_threads=3`, `lightmode=True`, `openmp_blocktime=0`). Inclui wrapper genérico reutilizável (`ModeloYoloNCNN`) com *Letterbox* proporcional, conversão `BGR ➔ RGB` e normalização em C++ (`ncnn.Mat.from_pixels` + `substract_mean_normalize`), pré-filtro vetorial rápido de âncoras vazias e **NMS multi-classe vetorizado em NumPy puro** (contornando a ausência de `cv2.dnn` no ambiente embarcado).
 - **Pipeline Concorrente Assíncrono (*Latest-Frame* em 2 Threads)**: Desacopla a captura/transmissão de vídeo (`iniciar_camera` a **15 FPS**, JPEG `quality=55` em Base64 via WebSocket) da inferência neural (`iniciar_deteccao`), compartilhando o quadro mais recente (`_frame_atual`) de forma *zero-copy* sob `threading.Lock`. Garante vídeo fluido sem engasgos, zero acúmulo de atraso no buffer V4L2 e descarte automático de quadros repetidos.
-- **HUD de Detecção ao Vivo em CSS (`#overlay-camera`)**: Sobreposto em `%` diretamente acima da tag `<img id="video">`, renderiza em tempo real as caixas dos operários com etiqueta `#ID`, caixas tracejadas de capacete e colete validados anatomicamente e código de cores semântico sincronizado com o modelo 3D (**Seguro** em verde, **Alerta** em amarelo para ausência parcial de EPI e **Perigo** em vermelho pulsante para incursão em área de risco ou ausência simultânea de capacete e colete).
-- **Arquitetura Limpa com Orquestrador Central (*Composition Root*)**: Todo o backend é estruturado em classes de domínio desacopladas com **Injeção de Dependências** centralizada em `python/main.py` — zero imports circulares, zero variáveis `global`, zero `import config` fora da `main.py` e zero efeitos colaterais em tempo de importação.
+- **Assistente de IA Local Offline com *Function Calling* (`Qwen 3.5 0.8B Q4_0`)**:
+  - Executa localmente a ~7 tokens/s via `arduino:llm` (`llama.cpp`, `LLAMA_ARG_CTX_SIZE="1280"`, `LLAMA_ARG_THREADS="4"`, `max_tokens=512`, `temperature=0.1`), com *streaming* de tokens em tempo real via WebSocket, interrupção imediata (`stop_stream`) e janela deslizante de memória conversacional (`.with_memory(max_messages=6)`).
+  - **Trava Mútua de Recursos (*Defense in Depth*)**: Bloqueado tanto no frontend quanto no backend (`ChatLLM`) enquanto a câmera estiver ativa — garantindo que o YOLO e o LLM jamais disputem largura de banda LPDDR4 ou RAM simultaneamente. Caso a câmera seja retomada em qualquer aba durante uma resposta, o stream do LLM é interrompido instantaneamente e o cliente ativo é notificado.
+  - **3 Ferramentas Atômicas Zero-Argumento (`ToolsLLM`)**: Decomposição projetada especificamente para máxima precisão de chamada em modelos sub-1B quantizados: `consultar_estatisticas()` (lê KPIs reais do SQLite sem alucinação, com data/hora formatada em `pt-BR`), `baixar_pdf()` e `baixar_csv()` (disparam a exportação client-side diretamente no navegador do cliente solicitante via `room=cliente_atual`).
+- **HUD de Detecção ao Vivo em CSS (`#overlay-camera`)**: Sobreposto em `%` diretamente acima da tag `<img id="video">`, renderiza em tempo real as caixas dos operários com etiqueta `#ID`, caixas tracejadas de capacete e colete validados anatomicamente e código de cores da paleta **Confere** sincronizado com o modelo 3D (**Seguro** em verde `#3fa66b`, **Alerta** em âmbar `#f2a900` para ausência parcial de EPI e **Perigo** em vermelho pulsante `#d9473f` para incursão em área de risco ou ausência simultânea de capacete e colete).
+- **Arquitetura Limpa com Orquestrador Central (*Composition Root*)**: Todo o backend (19 arquivos Python organizados em `visao/camera/`, `sistema/llm/`, `sistema/` e `web/`) utiliza **Injeção de Dependências** centralizada exclusivamente em `python/main.py` — zero imports cruzados entre módulos internos, zero variáveis `global`, zero `import config` fora da `main.py` e injeção análoga de callbacks de notificação nos exportadores JavaScript do frontend.
 - **Validação Anatômica Espacial**: Algoritmo geométrico com faixas configuráveis em `python/config.py` que restringe a validação do capacete à região da cabeça/testa e do colete à região do tronco/peito, associando o EPI ao operário mais próximo via distância euclidiana.
-- **Demarcação Dinâmica de Área de Risco**: Ferramenta interativa no frontend onde o operador clica e arrasta sobre a transmissão de vídeo para delimitar uma zona perigosa retangular em vermelho translúcido em tempo real.
-- **Controle Autenticado de Pausa e Resiliência de Hardware**: Botão dedicado na tela de vídeo que permite pausar e retomar o hardware da câmera (`CameraPausavel`, com `threading.Lock`), limpar o HUD ao vivo e suspender a inferência mediante confirmação de senha `scrypt`. Configura `camera.first_connection_max_retries = 2` com política *Fail-Fast* (`CameraError` + `sys.exit(1)`) na inicialização e *backoff* protegido de `1 s` contra desconexão USB durante a operação. Exibe banner fixo pulsante (`MONITORAMENTO PAUSADO`) e sincroniza o estado entre clientes conectados.
-- **Visualização Espacial 3D ao Vivo (Offline)**: Cena interativa em **Three.js** (`OrbitControls`) 100% local que projeta a posição real dos operários em metros no plano $XZ$ a partir da base da caixa delimitadora, utilizando matriz de homografia $3 \times 3$ calculada via **DLT/SVD** (`numpy`). Os operários são renderizados como cilindros com interpolação suave de movimento, remoção automática por inatividade (`1,5 s`) e código de cores por conformidade (**Conforme**, **Parcial** e **Risco**).
-- **Calibração 3D por 4 Pontos**: Tela dedicada que lê instantaneamente o último quadro em memória (`GET /foto_calibrar`, sem disputar o barramento USB com o stream), permite marcar 4 pontos de referência no chão e informar as dimensões reais (largura e comprimento em metros), salvando a calibração no pendrive (`/app/pendrive/dados.json`) com confirmação real do servidor (`dados_salvos`) e recarregamento automático na inicialização.
-- **Rastreamento Multi-operário (Tracking Temporal)**: Identifica e associa cada operário por ID único entre quadros consecutivos por distância euclidiana de centroides ($< 120$ px), expurgando cadastros inativos após 20 segundos de ausência.
-- **Cooldown Inteligente de Persistência e Throttle de Erros**: Aplica intervalo mínimo de 20 segundos entre salvamentos para um mesmo indivíduo rastreado (atualizado exclusivamente quando `Banco.salvar_ocorrencias()` retorna `True`), além de *throttle* independente de 5 segundos em `Banco` para logs de erro de armazenamento/pendrive ausente (evitando inundar o console sem bloquear múltiplos operários no mesmo quadro).
-- **Registro Fotográfico e Telemetria de Infrações**: Comprime sob demanda (`JPEG quality=85`) o quadro original limpo (sem caixas pintadas nos pixels) e grava no pendrive acompanhado das coordenadas do centroide (`posicao_x`, `posicao_y`), pontuações de confiança, carimbo de data/hora (ISO 8601) e do contexto completo de todos os operários detectados no frame (`deteccoes_frame` em JSON, incluindo `id` e flag `principal`). Em caso de erro SQLite, executa *rollback* físico removendo a imagem recém-gravada.
-- **Classificação em 4 Categorias de Ocorrência (com prioridade)**: Centralizada em `Deteccao._classificar_operario()`, persiste exclusivamente eventos de não conformidade ou incursão em risco, na seguinte ordem de prioridade:
+- **Demarcação Dinâmica de Área de Risco (2D *Fail-Safe*)**: Ferramenta interativa no frontend onde o operador clica e arrasta sobre a transmissão de vídeo para delimitar uma zona perigosa retangular em vermelho translúcido, operando diretamente no espaço 2D da imagem de forma independente da calibração 3D e tolerante à oclusão parcial de membros inferiores.
+- **Controle Autenticado de Pausa e Resiliência de Hardware**: Pausa e retomada do hardware da câmera (`CameraPausavel`, com `threading.Lock`), limpeza automática do HUD ao vivo e habilitação coordenada do Assistente LLM mediante senha `scrypt`. Configura `camera.first_connection_max_retries = 2` com política *Fail-Fast* (`CameraError` + `sys.exit(1)`) no boot e *backoff* de `1 s` contra desconexão USB em operação.
+- **Visualização Espacial 3D ao Vivo (Offline)**: Cena interativa em **Three.js** (`OrbitControls`) 100% local que projeta a posição real dos operários em metros no plano $XZ$ a partir da base da caixa delimitadora (`y2`), utilizando matriz de homografia $3 \times 3$ calculada via **DLT/SVD** (`numpy`). Os operários são renderizados como cápsulas (`CapsuleGeometry`) com interpolação suave, expiração em `1,5 s` e cores semânticas por estado.
+- **Calibração 3D por 4 Pontos**: Lê instantaneamente o último quadro em memória (`GET /foto_calibrar`, sem disputar `/dev/video0`), permite marcar 4 pontos no plano do chão e informar largura/comprimento reais em metros, persistindo em `/app/pendrive/dados.json`.
+- **Rastreamento Multi-operário, Cooldown e Fuso Horário BRT (`UTC-3`)**: Associa operários entre quadros por distância euclidiana ($< 120$ px), aplica cooldown de `20 s` por `#ID` para gravações no SQLite, *throttle* de `5 s` para logs de falha de armazenamento, *rollback* físico de imagens em caso de erro de banco e gravação explícita no fuso horário de Brasília (`UTC-3`), contornando o relógio UTC padrão do contêiner Docker.
+- **Classificação em 4 Categorias de Ocorrência (com prioridade)**: Centralizada em `Deteccao._classificar_operario()`:
   1. `Operario na area de risco`
   2. `Sem colete`
   3. `Sem capacete`
   4. `Sem capacete e colete`
-  *(Operários classificados como `Operario seguro` — com capacete, colete e fora da área de risco — não disparam gravação própria no banco; são exibidos em verde no HUD ao vivo e no modelo 3D, incluídos no contexto `deteccoes_frame` quando coexistem com um infrator no mesmo quadro e geram log `[OK]` com intervalo mínimo de 5 segundos.)*
-- **Segurança Criptográfica com `scrypt`**: Classe `Seguranca` encapsulando credenciais via *Name Mangling* (`__hash_salvo`, `__salt_salvo`) injetadas a partir de `python/config.py` (sem senha em texto puro). Validações utilizam `hashlib.scrypt` e comparação em tempo constante (`secrets.compare_digest`), prevenindo ataques de força bruta e *timing attacks*.
-- **Isolamento de Respostas de Autenticação e Feedback**: As respostas individuais de login (`liberado`, `rejeitado`), recusa/erro de pausa (`estado_camera_negada`, `estado_camera_erro`) e status de salvamento da calibração 3D (`dados_salvos`) utilizam `room=cliente`, garantindo que apenas a estação solicitante receba o desbloqueio ou a notificação correspondente.
-- **Navegação por Barra Lateral Persistente com Telemetria**: Menu lateral fixo (`#barra-lateral`, convertido em barra inferior responsiva em telas $\le 820\text{ px}$) com acesso direto à Câmera ao Vivo, Painel Analítico, Galeria de Infrações, Modelo 3D, **Popover de Telemetria da Placa** (acionado por *hover*) e Bloqueio do Painel.
-- **Telemetria de Hardware em Tempo Real (Arduino UNO Q + Pendrive)**: Painel flutuante sob demanda (polling HTTP de `1 s` ativo apenas enquanto o popover está aberto, com trava anti-sobreposição de requisições) exibindo uso percentual da CPU, **temperatura dos clusters de CPU** lida diretamente via `sysfs` (`/sys/class/thermal/thermal_zone*/temp` para `cpuss0-thermal` e `cpuss1-thermal` em `< 2 ms`, contornando o gargalo de ~5 s do `psutil`), memória RAM (usada/total em GiB) e status/capacidade/espaço livre do pendrive USB.
-- **Painel Analítico de Conformidade (Dashboard) e Exportação Offline**:
-  - 4 cartões de KPIs: Total de Observações, Tipos de Infração, Infração Mais Comum e Última Ocorrência.
-  - Gráfico em rosca (**Chart.js v4.4.4**) exibindo a distribuição quantitativa das ocorrências (com taxas percentuais também calculadas e fornecidas pela API).
-  - Tabela rolável com cabeçalho fixo (`sticky`) exibindo o histórico detalhado dos eventos recentes ordenados do mais novo para o mais antigo.
-  - **Exportação de Relatórios em CSV e PDF (100% Client-Side e Offline)**: Modal dedicado (`#modos-exportacao`) gerando arquivos diretamente no navegador sem onerar a placa (CSV com BOM UTF-8 e separador `;` para Excel `pt-BR`; PDF A4 via **jsPDF** + **AutoTable** com KPIs, captura dinâmica do gráfico Chart.js e tabela paginada).
-- **Galeria de Evidências Fotográficas com Overlay Interativo Multi-operário**:
-  - Grade responsiva de miniaturas com carregamento sob demanda (`loading="lazy"`), selo de câmera, tipo de ocorrência, `#id` e data/hora formatada.
-  - Modal de inspeção ampliada com **overlay HTML interativo em `%`** sobre a foto original preservada no pendrive: cada operário do frame é um botão clicável (`.box-operario` com etiqueta `#1`, `#2`..., cor vermelha para infração ou verde para `Operario seguro` e `z-index` inversamente proporcional à área), acompanhado das caixas tracejadas de capacete e colete (`pointer-events: none`), barras dinâmicas de confiança e exclusão física segura (`os.path.basename`).
+  *(Operários `Operario seguro` são exibidos em verde no HUD e no 3D, incluídos no contexto `deteccoes_frame` quando coexistem com um infrator e registrados apenas no log periódico `[OK]`.)*
+- **Painel Analítico (Dashboard) e Exportação Offline CSV/PDF com Gráfico *Offscreen***:
+  - 4 KPIs, gráfico em rosca (**Chart.js v4.4.4**) com cores fixas por tipo de infração (`CORES_INFRACAO`) e tabela rolável `sticky`.
+  - **Exportação 100% Client-Side (via botão ou comando de voz/texto no Chat LLM)**: Gera CSV (UTF-8 BOM, `;`) e PDF A4 (**jsPDF** + **AutoTable**) renderizando o gráfico em um **`<canvas>` temporário em memória (`500×500`, `responsive: false`, `animation: false`)** com destruição imediata (`grafico.destroy()`), garantindo gráficos nítidos mesmo quando solicitado fora da aba do Dashboard.
+- **Identidade Visual Autoral Confere & Notificações com *Debounce***: Design industrial escuro de alto contraste com tipografia local **Hanken Grotesk** (`woff2` OFL), logotipos vetoriais dedicados (`assets/marca/`), sprite de **28 ícones SVG** e sistema padronizado de notificações *toast* com cancelamento de timers sobrepostos (`clearTimeout`) em todas as 6 telas interativas.
 
 ---
 
@@ -91,9 +87,10 @@ O sistema opera **100% no dispositivo (Edge Computing) e totalmente offline**, e
 | Componente | Especificação | Descrição |
 | :--- | :--- | :--- |
 | **Placa** | Arduino UNO Q | Plataforma computacional embarcada equipada com SoC **Qualcomm QRB2210** (Quad-core ARM Cortex-A53 @ 2.0 GHz, ARMv8.0-A NEON, ~1,7 GiB RAM útil). |
-| **Ambiente de Execução** | Arduino App Lab | Orquestrador de contêineres Docker e ciclo de vida da aplicação. |
-| **Bricks Ativos** | `arduino:web_ui` | Servidor HTTP (FastAPI) e barramento WebSocket (Socket.IO) definido em `app.yaml`. |
-| **Motor e Modelo de IA** | **Tencent NCNN** +<br>`ei_epis_detection...model.11.ncnn` | Rede neural **YOLOv11n** (`320×320` RGB, ~2M parâmetros, `4,6 MB`) treinada no Edge Impulse, convertida via ONNX/PNNX e executada em C++ nos núcleos Cortex-A53 (`num_threads=3`, `lightmode=True`, `openmp_blocktime=0`). |
+| **Ambiente de Execução** | Arduino App Lab | Orquestrador de contêineres Docker isolados (aplicação principal + serviço `llamacpp-models-runner` com auto-restart). |
+| **Bricks Ativos** | `arduino:web_ui` +<br>`arduino:llm` | Servidor HTTP (FastAPI) / WebSocket (Socket.IO) e motor LLM local (`LLAMA_ARG_CTX_SIZE="1280"`, `LLAMA_ARG_THREADS="4"`) definidos em [`app.yaml`](app.yaml). |
+| **Motor de Visão (NCNN)** | **Tencent NCNN** +<br>`epis_yolo11s_320.ncnn` | Rede neural **YOLOv11s** (`320×320` RGB, `~18 MB`, `confianca=0.62`, `limiar_nms=0.45`) executada em C++ nos núcleos Cortex-A53 (`num_threads=3`, `lightmode=True`, `openmp_blocktime=0`). |
+| **Motor Generativo (LLM)** | **`llama.cpp`** +<br>`Qwen3.5-0.8B-Q4_0` | Modelo de linguagem local quantizado em 4 bits (~0,8B parâmetros, ~7 tokens/s, pico térmico ~70 °C), operando sob trava mútua quando a câmera está pausada. |
 | **Câmera** | Câmera USB (índice `0`) | Resolução configurada em **640×480** pixels a **15 FPS** (`first_connection_max_retries=2`), gerenciada pelo wrapper thread-safe `CameraPausavel`. |
 | **Armazenamento Externo** | Pendrive USB (`/app/pendrive`) | Unidade de montagem contendo o banco SQLite (`seguranca.db`), o repositório de fotos limpas (`evidencias/`) e a calibração 3D (`dados.json`). |
 
@@ -103,72 +100,93 @@ O sistema opera **100% no dispositivo (Edge Computing) e totalmente offline**, e
 
 ```text
 Projeto-TCC/
-├── app.yaml                                  # Definição da aplicação e do brick arduino:web_ui no Arduino App Lab
+├── app.yaml                                  # Configuração dos bricks arduino:web_ui e arduino:llm (CTX=1280, THREADS=4)
 ├── README.md                                 # Documentação técnica e arquitetural completa do projeto
 ├── .gitignore                                # Regras de exclusão do Git (credenciais e arquivos locais não versionados)
 ├── python/                                   # Backend modular em Python orientado a objetos com Injeção de Dependências
-│   ├── main.py                               # Orquestrador central (Composition Root) — instâncias, rotas, threads e App.run()
-│   ├── requirements.txt                      # Dependências externas Python (numpy, psutil, ncnn) instaladas no contêiner
+│   ├── main.py                               # Orquestrador central (Composition Root) — instâncias, tools, rotas e threads
+│   ├── requirements.txt                      # Dependências Python (numpy, psutil, ncnn) instaladas no contêiner
 │   ├── config.py                             # Hash/salt scrypt, zonas anatômicas e CAMINHO_PENDRIVE (não versionado)
 │   ├── config.example.py                     # Template de referência para criação do config.py
-│   ├── modelos/                              # Pesos e grafo compilados para o motor C++ Tencent NCNN
-│   │   ├── ei_epis_detection_object_detection_tensorflow_lite_float32_model.11.ncnn.param
-│   │   └── ei_epis_detection_object_detection_tensorflow_lite_float32_model.11.ncnn.bin
-│   ├── visao/                                # Pacote de captura, inferência neural, regras geométricas e projeção 3D
+│   ├── modelo_yolo/                          # Pesos e grafo YOLOv11s compilados para o motor C++ Tencent NCNN
+│   │   ├── epis_yolo11s_320.ncnn.param       # Topologia da rede neural (320×320, 3 classes)
+│   │   └── epis_yolo11s_320.ncnn.bin         # Pesos binários (~18 MB)
+│   ├── visao/                                # Pacote de visão computacional e geometria projetiva
 │   │   ├── __init__.py
-│   │   ├── camera.py                         # Classe CameraPausavel thread-safe desacoplada (Duck Typing + Lock)
-│   │   ├── modelo_yolo.py                    # Classe ModeloYoloNCNN (Letterbox 320×320, inferência NCNN e NMS em NumPy)
-│   │   ├── detector.py                       # Classe Deteccao (threads de stream e IA, zonas anatômicas, tracking e 3D)
-│   │   └── homografia.py                     # Classe Homografia (cálculo DLT/SVD, projeção pixel→metro e dados.json)
+│   │   ├── homografia.py                     # Classe Homografia (cálculo DLT/SVD, projeção pixel→metro e dados.json)
+│   │   └── camera/                           # Subpacote dedicado ao pipeline de captura e detecção de vídeo
+│   │       ├── __init__.py
+│   │       ├── controle_camera.py            # Classe CameraPausavel thread-safe (Duck Typing + Lock + estado de pausa)
+│   │       ├── wrapper_yolo.py               # Classe genérica ModeloYoloNCNN (Letterbox, Mat C++, pré-filtro e NMS NumPy)
+│   │       └── detector.py                   # Classe Deteccao (threads de stream e IA, zonas anatômicas, tracking e 3D)
 │   ├── web/                                  # Pacote de comunicação web e autenticação criptográfica
 │   │   ├── __init__.py
 │   │   ├── seguranca.py                      # Classe Seguranca (hashlib.scrypt, Name Mangling e secrets.compare_digest)
 │   │   └── servidor.py                       # Classe Servidor (WebUI, inicialização em 2 fases, rotas HTTP e WebSockets)
-│   └── sistema/                              # Pacote de persistência SQLite, armazenamento externo e telemetria
+│   └── sistema/                              # Pacote de persistência, telemetria física e inteligência generativa
 │       ├── __init__.py
-│       ├── banco.py                          # Classe Banco (SQLite, gravação transacional de JPEGs, KPIs e throttle de erros)
+│       ├── banco.py                          # Classe Banco (SQLite em fuso UTC-3, JPEGs, KPIs, rollback e throttle 5s)
 │       ├── pendrive.py                       # Utilitário puro de verificação de montagem USB (os.path.ismount)
-│       └── telemetria.py                     # Classe Telemetria (CPU, temperatura via sysfs, RAM e espaço do pendrive)
-└── assets/                                   # Frontend da Interface Web (Single Page Application 100% offline)
-    ├── index.html                            # Marcação das 6 telas, palco de vídeo em 3 camadas, barra lateral e 4 modais
-    ├── icones.svg                            # Sprite com 24 ícones vetoriais SVG reutilizáveis
+│       ├── telemetria.py                     # Classe Telemetria (CPU, temperatura via sysfs, RAM e espaço do pendrive)
+│       └── llm/                              # Subpacote do Assistente de IA Local e Function Calling
+│           ├── __init__.py
+│           ├── chat_llm.py                   # Classe ChatLLM (trava de câmera, lock de concorrência, stream e memória)
+│           └── tools_llm.py                  # Classe ToolsLLM (3 tools atômicas zero-arg: estatísticas, PDF e CSV)
+└── assets/                                   # Frontend da Interface Web Confere (SPA 100% offline)
+    ├── index.html                            # Marcação da tela de bloqueio + 6 seções, palco em 3 camadas e 4 modais
+    ├── icones.svg                            # Sprite com 28 ícones vetoriais SVG reutilizáveis
+    ├── marca/                                # Ativos vetoriais oficiais da identidade visual Confere
+    │   ├── confere-horizontal.svg            # Logotipo horizontal completo (tela de bloqueio)
+    │   ├── confere-icone.svg                 # Ícone da marca / favicon
+    │   └── confere-simbolo.svg               # Símbolo compacto (topo da barra lateral)
     ├── css/                                  # Folhas de estilo modulares com CSS Cascade Layers (@layer global, telas)
-    │   ├── style.css                         # Orquestrador (@layer/@import), variáveis :root, botões e barra lateral
+    │   ├── style.css                         # Orquestrador (@layer/@import), paleta Confere (:root), fonte e sidebar
     │   ├── telemetria_placa.css              # Popover flutuante de telemetria, moldura animada e responsividade
-    │   ├── tela_bloqueio.css                 # Layout e animações da tela de autenticação
+    │   ├── tela_bloqueio.css                 # Layout e animações da tela de autenticação Confere
     │   ├── tela_camera.css                   # Stream <img>, HUD CSS ao vivo (#overlay-camera), canvas de risco e logs
     │   ├── tela_dashboard.css                # Cards de KPI, gráfico, tabela sticky, modal de exportação e toast
     │   ├── tela_galeria.css                  # Grade de evidências, modal ampliado, barras de confiança e exclusão
     │   ├── tela_3d.css                       # Janela do ambiente 3D interativo e legenda de conformidade
-    │   └── calibrar_3d.css                   # Palco de marcação dos 4 pontos e formulário de dimensões reais
+    │   ├── calibrar_3d.css                   # Palco de marcação dos 4 pontos e formulário de dimensões reais
+    │   └── tela_chat_llm.css                 # Palco do Assistente IA, balões ímpar/par, animação de espera e barra fixa
     ├── js/                                   # Módulos ES6 organizados por responsabilidade e tela
-    │   ├── app.js                            # Roteador central entre telas e sincronização inicial (DOMContentLoaded)
+    │   ├── app.js                            # Roteador central entre as 7 visualizações e sync inicial (DOMContentLoaded)
     │   ├── core/
     │   │   └── conexao_ui.js                 # Instância compartilhada do cliente WebUI (Socket.IO)
     │   ├── componentes/
     │   │   └── telemetria_placa.js           # Polling sob demanda (1 s via hover) e renderização da telemetria
     │   ├── telas/
-    │   │   ├── tela_bloqueio.js              # Login, submissão de senha e feedback de erro
+    │   │   ├── tela_bloqueio.js              # Login, submissão de senha e toast com debounce (clearTimeout)
     │   │   ├── galeria/
     │   │   │   ├── tela_galeria.js           # Grade de fotos, modal de inspeção, barras de confiança e exclusão
     │   │   │   └── overlay_deteccoes.js      # Overlay interativo em % sobre evidências salvas no pendrive
     │   │   ├── camera/
-    │   │   │   ├── tela_camera.js            # Recepção de frames WS, renderização do HUD CSS ao vivo, logs e pausa
-    │   │   │   └── tela_canvas.js            # Desenho interativo e sincronização do retângulo de área de risco
+    │   │   │   ├── tela_camera.js            # Recepção de frames WS, HUD CSS ao vivo, logs, pausa e navegação lateral
+    │   │   │   └── tela_canvas.js            # Desenho interativo e sincronização do retângulo 2D de área de risco
     │   │   ├── 3d/
-    │   │   │   ├── tela_3d.js                # Cena Three.js offline, OrbitControls e interpolação dos operários
+    │   │   │   ├── tela_3d.js                # Cena Three.js offline, OrbitControls e cápsulas 3D dos operários
     │   │   │   └── calibrar_3d.js            # Snapshot de referência, marcação dos 4 pontos e envio da calibração
-    │   │   └── dashboard/
-    │   │       ├── tela_dashboard.js         # Carregamento de KPIs, gráfico Chart.js, tabela e modal de exportação
-    │   │       ├── exportar_csv.js           # Geração client-side de CSV (UTF-8 BOM, ';') com KPIs e ocorrências
-    │   │       └── exportar_pdf.js           # Geração client-side de PDF (jsPDF + AutoTable + snapshot do gráfico)
+    │   │   ├── dashboard/
+    │   │   │   ├── tela_dashboard.js         # Carregamento de KPIs, gráfico Chart.js, tabela e modal de exportação
+    │   │   │   ├── exportar_csv.js           # Geração pura client-side de CSV (UTF-8 BOM, ';') com callback de aviso
+    │   │   │   └── exportar_pdf.js           # Geração client-side de PDF (jsPDF + AutoTable + gráfico offscreen 500×500)
+    │   │   └── chat_llm/
+    │   │       ├── llm.js                    # Interface do chat, trava sincronizada com câmera, auto-scroll e comandos
+    │   │       └── tools_llm.js              # Listeners WS das tools (fetch sob demanda + disparo de PDF/CSV no browser)
     │   └── utils/
+    │       ├── cores.js                      # Constantes da paleta Confere (CORES e CORES_INFRACAO) para JS/3D/Chart/PDF
     │       ├── formatarCoord.js              # Formatação de coordenadas numéricas (1 casa decimal)
-    │       └── formatarDataHora.js           # Conversão de timestamps ISO 8601 para formato brasileiro (pt-BR)
-    └── libs/                                 # Dependências de terceiros embarcadas localmente (100% offline)
+    │       └── formatarDataHora.js           # Conversão de timestamps ISO 8601 (UTC-3) para formato brasileiro (pt-BR)
+    └── libs/                                 # Dependências e fontes de terceiros embarcadas localmente (100% offline)
         ├── arduino.js                        # Camada cliente WebUI do Arduino App Lab
-        ├── chart.umd.min.js                  # Chart.js v4.4.4 para gráficos analíticos
+        ├── chart.umd.min.js                  # Chart.js v4.4.4 para gráficos analíticos e renderização offscreen
         ├── socket.io.min.js                  # Cliente Socket.IO v4.8.1
+        ├── fontes/                           # Tipografia oficial Hanken Grotesk (pesos 400, 500, 600, 700 em WOFF2 + OFL)
+        │   ├── hanken-grotesk-400.woff2
+        │   ├── hanken-grotesk-500.woff2
+        │   ├── hanken-grotesk-600.woff2
+        │   ├── hanken-grotesk-700.woff2
+        │   └── LICENSE.txt
         ├── pdf/                              # Motor de geração de relatórios PDF no navegador
         │   ├── jspdf.umd.min.js              # Biblioteca base jsPDF (formato A4, textos e imagens)
         │   └── jspdf.plugin.autotable.min.js # Plugin AutoTable para tabelas estilizadas com paginação automática
@@ -187,271 +205,178 @@ Projeto-TCC/
 ```text
                [ python/main.py — Composition Root (Injeção de Dependências) ]
                                              │
-                                             ▼
-                      [ Câmera USB (640×480 @ 15 FPS, max_retries=2) ]
-                                             │
-                                             ▼
-                [ visao/camera.py: CameraPausavel (Lock) ] ──(pausada?)──> sleep(0.3s) / None
-                                             │
-                         capture()           ▼ (Thread 1: Deteccao.iniciar_camera)
-            ┌────────────────────────────────┴───────────────────────────────────┐
-            ▼                                                                    ▼
-  [ Atualiza _frame_atual sob _lock ]                              [ cv2.imencode('.jpg', q=55) + Base64 ]
-            │                     │                                              │
-            │                     │ GET /foto_calibrar                           │ WS: frame_camera (15 FPS)
-            │                     ▼                                              ▼
-            │       [ Deteccao.capturar_imagem (q=85) ]               [ <img id="video"> (z-index: 1) ]
-            │                     │
-            │                     ▼
-            │       [ calibrar_3d.js (4 pts + L×C em m) ]
-            │                     │ WS: dados_calibracao
-            │                     ▼
-            │       [ Homografia.salvar_calibracao (SVD) ] ──> [ /app/pendrive/dados.json ]
-            │                                                                    │ (_matriz_atual)
-            ▼ (Thread 2: Deteccao.iniciar_deteccao — Padrão Latest-Frame)        │
-  [ Lê snapshot de _frame_atual sob _lock ]                                      │
-  (ignora se None ou igual ao ultimo_frame_processado)                           │
-            │                                                                    │
-            ▼                                                                    │
-  [ visao/modelo_yolo.py: ModeloYoloNCNN.inferir(frame) ]                        │
-    ├── Letterbox 640×480 ➔ 320×240 + bordas 40px (RGB float32 [1,320,320,3])    │
-    ├── NCNN C++ (3 threads Cortex-A53, lightmode=True, openmp_blocktime=0)      │
-    └── Saída out0 (2100, 7) ➔ Reversão Letterbox + NMS NumPy por classe         │
-            │                                                                    │
-            ▼ specs_frame {"helmet": [...], "person": [...], "vest": [...]}      │
-  [ Deteccao._operario_detectado ➔ _organizar_dado ]                             │
-    ├── Retorna [] se person == []                                               │
-    ├── Validação Anatômica (CABECA: [-15%, +35%] | TRONCO: [+36%, +80%])        │
-    └── Área de Risco (Servidor.obter_area_risco)                                │
-            │                                                                    │
-            ├── 1. [ _analisar_seguranca ] ──> WS: log_deteccao (throttle > 5 s) │
-            │                                                                    │
-            ├── 2. [ _rastrear_operarios ] (dist < 120 px | expurgo > 20 s)      │
-            │        └── Se infração e cooldown (> 20 s):                        │
-            │            _filtrar_salvamento (JPEG limpo q=85 + lista_frame)     │
-            │                     │                                              │
-            │                     ▼                                              │
-            │            [ Banco.salvar_ocorrencias -> bool ]                    │
-            │              ├── Valida USB (throttle de erro > 5 s)               │
-            │              ├── Grava JPEG limpo em /app/pendrive/evidencias/     │
-            │              └── INSERT SQLite (rollback físico em erro)           │
-            │                                                                    │
-            ├── 3. [ _enviar_dados_3d ] ◄────────────────────────────────────────┘
-            │        └── Homografia.pixel_para_metro ──> WS: operarios_3d ──> [ tela_3d.js ]
-            │
-            └── 4. [ _montar_dados_frame ] ──> WS: caixas_inferencia ──> [ <div id="overlay-camera"> ]
+        ┌────────────────────────────────────┴─────────────────────────────────────┐
+        ▼ (MODO 1: MONITORAMENTO ATIVO — camera.pausada == False)                  ▼ (MODO 2: AUDITORIA IA — camera.pausada == True)
+[ Câmera USB (640×480 @ 15 FPS) ]                                        [ ChatLLM (sistema/llm/chat_llm.py) ]
+        │                                                                  ├── Valida trava: estado_pausa_camera() == True
+        ▼                                                                  ├── Lock lógico (__inferencia_rodando) + _cliente_atual
+[ CameraPausavel (controle_camera.py) ]                                    └── LargeLanguageModel (Qwen3.5-0.8B-Q4_0, ctx=1280, mem=6)
+        │                                                                          │
+        ├──► Thread 1 (iniciar_camera):                                            ├──► Tool: consultar_estatisticas()
+        │      ├── Atualiza _frame_atual sob _lock                                 │      └── Banco.calcular_dados_dashboard() ➔ KPIs pt-BR
+        │      ├── GET /foto_calibrar ➔ Homografia (SVD ➔ dados.json)              │
+        │      └── JPEG (q=55) Base64 ➔ WS: frame_camera ➔ <img id="video">        ├──► Tool: baixar_pdf() / baixar_csv()
+        │                                                                          │      └── Servidor (room=_cliente_atual) ➔ tools_llm.js
+        └──► Thread 2 (iniciar_deteccao — Latest-Frame):                           │            └── fetch('/dashboard_dados') + Chart Offscreen
+               ├── Snapshot atômico de _frame_atual sob _lock                      │
+               ▼                                                                   └──► Streaming de tokens ➔ WS: resposta (room=cliente)
+       [ ModeloYoloNCNN.inferir (wrapper_yolo.py) ]
+         ├── Letterbox 640×480 ➔ 320×240 + pad 40px + ncnn.Mat C++ (BGR➔RGB)
+         ├── NCNN C++ (epis_yolo11s_320, 3 threads, lightmode, blocktime=0)
+         └── out0 (7, 2100) ➔ Pré-filtro (>=0.62) + Reversão Letterbox + NMS NumPy
+               │
+               ▼ specs_frame {"person": [...], "helmet": [...], "vest": [...]}
+       [ Deteccao._operario_detectado ➔ _organizar_dado ]
+         ├── Validação Anatômica (CABECA / TRONCO) + Área de Risco 2D
+         ├── 1. _analisar_seguranca ──► WS: log_deteccao (throttle > 5 s)
+         ├── 2. _rastrear_operarios (< 120 px | cooldown > 20 s)
+         │        └── _filtrar_salvamento (JPEG limpo q=85) ➔ Banco (SQLite UTC-3)
+         ├── 3. _enviar_dados_3d ─────► Homografia.pixel_para_metro ➔ WS: operarios_3d
+         └── 4. _montar_dados_frame ──► WS: caixas_inferencia ➔ <div id="overlay-camera">
 ```
 
 ---
 
 ### 2. Orquestrador Central e Injeção de Dependências (`main.py`)
 
-O módulo [`python/main.py`](python/main.py) atua como **Raiz de Composição (*Composition Root*)** do sistema. Nenhum outro módulo do projeto importa `config.py`, mantém variáveis `global` mutáveis, executa efeitos colaterais em tempo de importação ou possui dependências circulares:
+O módulo [`python/main.py`](python/main.py) é o **único arquivo de todo o backend** que realiza imports de outros módulos internos do projeto, atuando como **Raiz de Composição (*Composition Root*)**:
 
-- **Inicialização em Duas Fases do `Servidor`**: `Servidor()` é instanciado sem dependências para disponibilizar imediatamente seus canais de saída (`enviar_log`, `enviar_operarios_3d`, `obter_area_risco`, `enviar_frame_camera` e `enviar_caixas`), que são injetados como callbacks nos construtores de `CameraPausavel`, `Banco` e `Deteccao`. Ao final, `servidor.conectar_rotas(...)` recebe os objetos prontos e registra os eventos WebSocket e rotas HTTP.
-- **Política *Fail-Fast* na Câmera USB**: Tanto a instanciação `Camera(...)` quanto a abertura do stream `camera_deteccao.start()` são protegidas contra `CameraError`, encerrando o contêiner explicitamente com `sys.exit(1)` em caso de falha crítica de hardware no boot.
-- **Disparo Concorrente**: Inicia `deteccao.iniciar_camera` e `deteccao.iniciar_deteccao` em threads *daemon* independentes antes de entregar o ciclo de vida ao `App.run()`.
+- **Inicialização em Duas Fases do `Servidor`**: `Servidor()` é instanciado primeiro para expor seus métodos emissores (`enviar_log`, `enviar_operarios_3d`, `obter_area_risco`, `enviar_frame_camera`, `enviar_caixas`, `enviar_resposta_llm`, `criar_novo_campo_llm`, `enviar_estado_inferencia`, `enviar_erro_llm`, `baixar_pdf` e `baixar_csv`), injetados como callbacks puros nos serviços de domínio. Ao final, `servidor.conectar_rotas(...)` registra todos os WebSockets e endpoints HTTP.
+- **Política *Fail-Fast* no Boot**: Falhas críticas na câmera (`CameraError`) ou no carregamento dos binários NCNN (`RuntimeError`) encerram o contêiner imediatamente com `sys.exit(1)`.
+- **Composição do Agente LLM + Tools**: Instancia `ToolsLLM` injetando `banco.calcular_dados_dashboard`, `servidor.baixar_pdf` e `servidor.baixar_csv`, configura `LargeLanguageModel` com `max_tokens=512`, `temperature=0.1` e `.with_memory(max_messages=6)`, e injeta `camera_deteccao.retornar_estado_pausa` em `ChatLLM`.
 
 ```python
-# Trecho resumido da orquestração em python/main.py
-seguranca = Seguranca(salt_salvo=config.SALT_SALVO, hash_salvo=config.HASH_SALVO)
-telemetria = Telemetria(caminho_pendrive=config.CAMINHO_PENDRIVE, verificar_pendrive=pendrive.verificar_pendrive)
-telemetria.mapear_sensores_cpu()
-
-servidor = Servidor()
-
-try:
-    camera = Camera(source=0, resolution=(640, 480), fps=15)
-    camera.first_connection_max_retries = 2
-    camera_deteccao = CameraPausavel(camera=camera, log=servidor.enviar_log)
-except CameraError as erro:
-    print("[ERRO]: Não foi possivel acessar a câmera\n[DETALHES]: ", erro)
-    sys.exit(1)
-
-homografia = Homografia(caminho_pendrive=config.CAMINHO_PENDRIVE, verificar_pendrive=pendrive.verificar_pendrive)
-banco = Banco(caminho_pendrive=config.CAMINHO_PENDRIVE, log=servidor.enviar_log, verificar_pendrive=pendrive.verificar_pendrive)
-
-modelo_yolo = ModeloYoloNCNN(
-    caminho_param=caminho_param,
-    caminho_bin=caminho_bin,
-    confianca=0.4,
-    limiar_nms=0.45,
-    num_threads=3
+# Trecho resumido da composição em python/main.py
+tools_llm = ToolsLLM(
+    pegar_kpis=banco.calcular_dados_dashboard,
+    baixar_pdf=servidor.baixar_pdf,
+    baixar_csv=servidor.baixar_csv
 )
+lista_tools = tools_llm.criar_tools()
 
-deteccao = Deteccao(
-    regiao_cabeca=config.CABECA,
-    regiao_tronco=config.TRONCO,
-    regiao_testa_operario=config.TESTA_OPERARIO,
-    regiao_peito=config.PEITO,
-    camera=camera_deteccao,
-    modelo_deteccao=modelo_yolo,
-    homografia=homografia,
-    banco=banco,
-    log=servidor.enviar_log,
-    enviar_operarios_3d=servidor.enviar_operarios_3d,
-    obter_area_risco=servidor.obter_area_risco,
-    enviar_frame=servidor.enviar_frame_camera,
-    enviar_caixas=servidor.enviar_caixas
+llm = LargeLanguageModel(
+    max_tokens=512,
+    system_prompt=PROMPT_BASE,
+    temperature=0.1,
+    tools=lista_tools
+).with_memory(max_messages=6)
+
+chat_llm = ChatLLM(
+    llm=llm,
+    enviar_resposta=servidor.enviar_resposta_llm,
+    novo_campo=servidor.criar_novo_campo_llm,
+    estado_pausa_camera=camera_deteccao.retornar_estado_pausa,
+    enviar_estado_inferencia=servidor.enviar_estado_inferencia,
+    erro_llm=servidor.enviar_erro_llm
 )
-
-homografia.carregar_calibracao()
-servidor.conectar_rotas(
-    telemetria=telemetria, homografia=homografia, seguranca=seguranca,
-    detector=deteccao, camera=camera_deteccao, banco=banco
-)
-
-try:
-    camera_deteccao.start()
-except CameraError as erro:
-    print("[ERRO]: Não foi possivel acessar a câmera\n[DETALHES]: ", erro)
-    sys.exit(1)
-
-threading.Thread(target=deteccao.iniciar_camera, daemon=True).start()
-time.sleep(0.2)
-threading.Thread(target=deteccao.iniciar_deteccao, daemon=True).start()
-
-App.run()
 ```
 
 ---
 
-### 3. Controle de Câmera e Pausa (`visao/camera.py`)
+### 3. Controle de Câmera e Pausa (`visao/camera/controle_camera.py`)
 
-O módulo [`python/visao/camera.py`](python/visao/camera.py) define a classe `CameraPausavel` completamente desacoplada de bibliotecas de hardware (*Duck Typing*), recebendo o objeto `camera` e o callback `log: Callable[[str], None]` por injeção:
+O módulo [`python/visao/camera/controle_camera.py`](python/visao/camera/controle_camera.py) define a classe `CameraPausavel` desacoplada de bibliotecas de hardware (*Duck Typing*):
 
-- **Limitação de Retentativas (`main.py`)**: A instância `Camera(source=0, resolution=(640, 480), fps=15)` recebe `camera.first_connection_max_retries = 2` (atributo herdado de `base_camera` em `arduino.app_peripherals.camera`), eliminando a espera de ~3 minutos das 10 tentativas padrão caso a câmera USB esteja desconectada ao retomar o monitoramento.
-- **Sincronização Thread-Safe (`CameraPausavel`)**:
-  - Mantém `self.pausada = False`, `self._camera`, `self._log` e `self._lock = threading.Lock()`.
-  - **`capture()`**: Quando `pausada` é `True`, aguarda `0.3 s` (`time.sleep(0.3)`) para evitar espera ocupada (*busy-wait*) e retorna `None`. Caso contrário, adquire `_lock`, revalida `pausada` e delega a leitura para `self._camera.capture()`.
-  - **`alternar_pausa() -> bool | None`**: Sob `_lock`, executa `self._camera.stop()` (ao pausar) ou `self._camera.start()` (ao retomar), atualizando e retornando `self.pausada`. Em caso de exceção, preserva o estado anterior, emite `[ERRO]: Falha ao alternar o estado da camera` no terminal e via callback `self._log`, e retorna `None`.
-
----
-
-### 4. Motor de Inferência YOLOv11n em NCNN (`visao/modelo_yolo.py`)
-
-O módulo [`python/visao/modelo_yolo.py`](python/visao/modelo_yolo.py) encapsula na classe `ModeloYoloNCNN` todo o ciclo de pré-processamento, execução neural em C++ e pós-processamento geométrico da rede **YOLOv11n**:
-
-- **Modelo Compilado e Ajustado para o SoC QRB2210**:
-  - Utiliza o modelo `ei_epis_detection_object_detection_tensorflow_lite_float32_model.11.ncnn` (`4,6 MB`, ~2M parâmetros, entrada `320×320` RGB `NHWC` com camada inicial `Permute 0=4`).
-  - **`num_threads = 3`**: Reserva 3 núcleos ARM Cortex-A53 para o paralelismo OpenMP das convoluções NEON, mantendo **1 núcleo livre** para o stream de vídeo, codificação JPEG e mensageria WebSocket.
-  - **`lightmode = True`**: Recicla os *blobs* intermediários das 492 camadas da rede, reduzindo o consumo de RAM e melhorando a localidade no cache L2.
-  - **`openmp_blocktime = 0`**: Elimina o *spin-wait* padrão de `20 ms` do OpenMP após cada inferência, devolvendo imediatamente os núcleos ao agendador Linux e reduzindo a temperatura operacional do SoC em ~2 °C sem perda de FPS.
-- **Pré-processamento *Letterbox* (`_preprocessar`)**:
-  - Redimensiona o quadro `640×480` mantendo a proporção `1:1` ($\text{escala} = \min(320/640,\; 320/480) = 0{,}5 \rightarrow 320\times 240$) e aplica bordas simétricas de `40 px` no topo e na base na cor cinza neutra `(114, 114, 114)` para fechar `320×320` sem distorcer objetos nem cortar as laterais do campo de visão.
-  - Converte de `BGR` para `RGB`, normaliza em `float32` (`[0.0, 1.0]`) e formata um bloco contíguo `[1, 320, 320, 3]`.
-- **Decodificação de Saída e NMS Multi-Classe em NumPy (`inferir` & `_nms_numpy`)**:
-  - Extrai o tensor único `"out0"` de dimensão `(2100, 7)` ($40\times 40 + 20\times 20 + 10\times 10 = 2100$ âncoras), onde as colunas `0..3` já contêm `[x1, y1, x2, y2]` decodificados em `[0.0, 1.0]` e as colunas `4..6` contêm as probabilidades pós-sigmoid das classes `("helmet", "person", "vest")`.
-  - Reverte o *Letterbox* ($\text{caixas} = (\text{caixas} \cdot 320 - \text{pad}) / \text{escala}$), limita às bordas reais com `np.clip` e executa `_nms_numpy` (Non-Maximum Suppression 100% vetorizado em NumPy puro, contornando a ausência de `cv2.dnn` no ambiente embarcado) **separadamente para cada classe** (`limiar_nms = 0.45`), impedindo que a caixa maior de `person` suprima caixas internas de `vest` ou `helmet`.
-  - Retorna o dicionário padronizado `{"helmet": [...], "person": [...], "vest": [...]}` contendo `"bounding_box_xyxy"` e `"confidence"`.
+- **Limitação de Retentativas (`main.py`)**: `camera.first_connection_max_retries = 2` reduz o tempo de bloqueio caso a câmera USB esteja desconectada.
+- **Sincronização Thread-Safe e Consulta de Estado**:
+  - **`capture()`**: Quando `pausada` é `True`, executa `time.sleep(0.3)` (evitando *busy-wait*) e retorna `None`. Quando ativa, adquire `self._lock`, revalida `pausada` e captura o quadro BGR.
+  - **`alternar_pausa() -> bool | None`**: Sob `self._lock`, alterna entre `stop()` e `start()` no periférico físico, retornando o novo estado booleano (ou `None` em caso de falha de hardware).
+  - **`retornar_estado_pausa() -> bool`**: Getter limpo injetado em `ChatLLM` para validar a trava mútua entre visão computacional e LLM sem acoplar as duas classes.
 
 ---
 
-### 5. Pipeline Concorrente, Associação Anatômica e Tracking (`visao/detector.py`)
+### 4. Motor de Inferência YOLOv11s em NCNN (`visao/camera/wrapper_yolo.py`)
 
-O módulo [`python/visao/detector.py`](python/visao/detector.py) implementa a classe `Deteccao` e a dataclass `Operario`, coordenando o stream de vídeo, o consumo do modelo NCNN, a validação anatômica, o rastreamento temporal e a projeção 3D:
+O módulo [`python/visao/camera/wrapper_yolo.py`](python/visao/camera/wrapper_yolo.py) implementa a classe genérica `ModeloYoloNCNN`, compatível com qualquer modelo YOLOv11 exportado para NCNN via parametrização de `classes` e `tamanho_entrada`:
 
-#### Arquitetura Concorrente *Latest-Frame* (2 Threads)
-- **`iniciar_camera()` (Thread de Captura e Vídeo)**: Captura continuamente quadros de `CameraPausavel`, atualiza `self._frame_atual` sob `self._lock`, codifica o quadro limpo em JPEG leve (`quality=55`) + Base64 e emite via callback `enviar_frame` (`frame_camera` a 15 FPS). Conta com bloco `try/except` com limpeza de `_frame_atual` e *backoff* de `1 s` fora do lock para sobreviver a desconexões físicas do cabo USB sem gerar *log storm*.
-- **`iniciar_deteccao()` (Thread de Inferência e Regras)**: Obtém uma referência atômica local de `self._frame_atual` sob `self._lock`. Se `frame is None` ou `frame is ultimo_frame_processado`, aguarda `10 ms` sem reprocessar quadros repetidos. Caso contrário, executa `self._modelo_deteccao.inferir(frame)`, processa as regras de negócio em `_operario_detectado` e emite a lista serializada de operários via `enviar_caixas` (`caixas_inferencia`).
+- **Otimizações para ARM Cortex-A53 (QRB2210)**:
+  - Carrega `python/modelo_yolo/epis_yolo11s_320.ncnn.{param,bin}` (`~18 MB`, classes `("person", "helmet", "vest")`, `confianca=0.62`, `limiar_nms=0.45`).
+  - **`num_threads = 3`**: Dedica 3 núcleos ao paralelismo OpenMP/NEON, preservando 1 núcleo para captura V4L2, JPEG e WebUI.
+  - **`lightmode = True` & `openmp_blocktime = 0`**: Recicla *blobs* intermediários em RAM e elimina o *spin-wait* pós-inferência, reduzindo a temperatura operacional em ~2 °C.
+- **Pré-processamento Híbrido OpenCV + C++ NCNN (`_preprocessar`)**:
+  - Aplica *Letterbox* proporcional `640×480 ➔ 320×240` com bordas simétricas de `40 px` em cinza neutro `(114, 114, 114)`.
+  - Executa conversão `BGR ➔ RGB`, transposição `HWC ➔ CHW` (`3×320×320`) e normalização `[0.0, 1.0]` diretamente em C++ nativo via `ncnn.Mat.from_pixels(..., PIXEL_BGR2RGB)` e `substract_mean_normalize`.
+- **Pré-filtro Global, Decodificação e NMS em NumPy (`inferir` & `_nms_numpy`)**:
+  - Extrai `"out0"` com *shape* `(7, 2100)` (transposto para `(2100, 7)`) usando `.copy()` seguro fora do contexto do extrator C++.
+  - Aplica pré-filtro vetorial rápido (`np.max(scores_classes, axis=1) >= self._confianca`), descartando instantaneamente as ~2.090 âncoras vazias antes da matemática geométrica.
+  - Converte `[cx, cy, w, h]` (na escala `[0..320]`) para `[x1, y1, x2, y2]` revertendo *padding* e escala do *Letterbox*, aplica `np.clip` às dimensões reais (`640×480`) e executa `_nms_numpy` separadamente por classe.
 
-#### Modelagem em Memória (`Operario`)
-```python
-@dataclass
-class Operario:
-    id: int | None = None
-    box_xyxy_operario: tuple | None = None
-    box_xyxy_capacete: tuple | None = None
-    box_xyxy_colete: tuple | None = None
-    tem_colete: bool = False
-    tem_capacete: bool = False
-    risco_detectado: bool = False
-    conf_pessoa: float | None = None
-    conf_capacete: float | None = None
-    conf_colete: float | None = None
-```
+---
 
-#### Regras Geométricas de Associação de EPIs
-Para evitar que um capacete no chão ou na mão seja validado, ou que o EPI de um trabalhador seja atribuído a outro próximo, `Deteccao` recebe as frações anatômicas injetadas a partir de `python/config.py` proporcionais à altura do operário ($H = |y_2 - y_1|$):
+### 5. Pipeline Concorrente, Associação Anatômica e Tracking (`visao/camera/detector.py`)
 
-1. **Capacete (`helmet`)**:
-   - **Faixa Vertical (`CABECA`)**: padrão `(-0.15, 0.35)` $\rightarrow \left[y_1 - 0{,}15 \cdot H,\; y_1 + 0{,}35 \cdot H\right]$.
-   - **Ponto Alvo (`TESTA_OPERARIO`)**: padrão `0.10` $\rightarrow y_{\text{alvo}} = y_1 + 0{,}10 \cdot H$.
-   - **Faixa Horizontal**: $x_1 \le x_{\text{centro\_capacete}} \le x_2$.
-2. **Colete Refletivo (`vest`)**:
-   - **Faixa Vertical (`TRONCO`)**: padrão `(0.36, 0.80)` $\rightarrow \left[y_1 + 0{,}36 \cdot H,\; y_1 + 0{,}80 \cdot H\right]$.
-   - **Ponto Alvo (`PEITO`)**: padrão `0.55` $\rightarrow y_{\text{alvo}} = y_1 + 0{,}55 \cdot H$.
-   - **Faixa Horizontal**: $x_1 \le x_{\text{centro\_colete}} \le x_2$.
+O módulo [`python/visao/camera/detector.py`](python/visao/camera/detector.py) implementa a classe `Deteccao` e a dataclass `Operario`:
 
-Havendo múltiplos operários compatíveis, o EPI é atribuído exclusivamente ao `melhor_operario` de menor distância euclidiana entre o centro do EPI $(x_{\text{EPI}}, y_{\text{EPI}})$ e o ponto alvo $(x_{\text{operario}}, y_{\text{alvo}})$, onde $x_{\text{operario}} = \frac{x_1 + x_2}{2}$:
+- **Arquitetura *Latest-Frame* (2 Threads)**:
+  - **`iniciar_camera()`**: Captura quadros a 15 FPS, atualiza `self._frame_atual` sob `self._lock` e transmite JPEG `quality=55` em Base64 (`frame_camera`), com *backoff* de `1 s` fora do lock em caso de falha USB.
+  - **`iniciar_deteccao()`**: Lê snapshot atômico de `self._frame_atual` sob `self._lock`, ignora quadros repetidos (`frame is ultimo_frame_processado`), executa `ModeloYoloNCNN.inferir(frame)` e emite `caixas_inferencia`.
+- **Regras Geométricas de Associação de EPIs**:
+  - Restringe **Capacete (`helmet`)** à faixa vertical `CABECA = (-0.15, 0.35)` com ponto alvo `TESTA_OPERARIO = 0.10`, e **Colete (`vest`)** à faixa `TRONCO = (0.36, 0.80)` com ponto alvo `PEITO = 0.55`, atribuindo cada EPI ao operário compatível de menor distância euclidiana:
 
 $$
 d = \sqrt{(x_{\text{EPI}} - x_{\text{operario}})^2 + (y_{\text{EPI}} - y_{\text{alvo}})^2}
 $$
 
-#### Fiscalização de Área de Risco, Classificação, Tracking e Persistência
-- **Área de Risco (`_verificar_area_risco`)**: Verifica se o centroide do operário $\left(\frac{px_1 + px_2}{2}, \frac{py_1 + py_2}{2}\right)$ está contido em `[rx1, ry1, rx2, ry2]` obtido via callback `obter_area_risco()`.
-- **Logs Periódicos (`_analisar_seguranca`)**: Emite alertas independentes via callback `log` respeitando `_TEMPO_ESPERA = 5` segundos.
-- **Serialização Unificada (`_montar_dados_frame`)**: Gera a lista de dicionários de todos os operários do quadro (`box_pessoa`, `box_capacete`, `box_colete`, confianças, `tipo_infracao`, `id` e `principal`), reutilizada tanto pelo HUD ao vivo (`caixas_inferencia`) quanto pela coluna JSON `deteccoes_frame` salva no SQLite.
-- **Tracking e Cooldown (`_rastrear_operarios` & `_filtrar_salvamento`)**:
-  - Associa centroides entre quadros com distância euclidiana $< 120$ px (`_DISTANCIA_MAXIMA = 120`), expurgando IDs ausentes há mais de `20 s`.
-  - Respeita intervalo mínimo de `20 s` entre gravações por ID. Somente quando o operário não está seguro e elegível para persistência, `_filtrar_salvamento` codifica o array BGR limpo em JPEG (`quality=85`) e aciona `Banco.salvar_ocorrencias()`, atualizando `ultimo_salvamento` apenas mediante retorno `True`.
-- **Projeção 3D e Snapshot de Calibração**:
-  - **`_enviar_dados_3d`**: Projeta a base `((x1 + x2) / 2, y2)` via `Homografia.pixel_para_metro(base_operario)` e emite `enviar_operarios_3d` apenas quando há coordenadas válidas (`if not dados_3d: return`).
-  - **`capturar_imagem()`**: Lê `self._frame_atual` sob `self._lock` e comprime em JPEG (`quality=85`) para a rota `GET /foto_calibrar`, sem concorrer diretamente pelo dispositivo `/dev/video0`.
+- **Área de Risco, Tracking, Persistência Sob Demanda e 3D**:
+  - Valida incursão do centroide do operário em `box_area_risco`, emite logs com *throttle* de `5 s`, rastreia IDs entre quadros ($< 120$ px, expurgo após `20 s`), comprime JPEG limpo (`quality=85`) apenas quando há infração elegível para salvamento (`cooldown > 20 s` por `#ID`) e projeta os pés `((x1 + x2) / 2, y2)` em metros para a cena 3D.
 
 ---
 
 ### 6. Homografia e Projeção 3D (`visao/homografia.py`)
 
-O módulo [`python/visao/homografia.py`](python/visao/homografia.py) encapsula na classe `Homografia` a transformação projetiva 2D (pixels) $\rightarrow$ 2D (plano $XZ$ em metros no Three.js) utilizando **NumPy** puro:
+O módulo [`python/visao/homografia.py`](python/visao/homografia.py) encapsula na classe `Homografia` a transformação projetiva 2D (pixels) $\rightarrow$ plano $XZ$ (metros) via **DLT/SVD** (`np.linalg.svd`) em `float64`:
 
-- **Cálculo DLT/SVD (`_calibrar`)**: Monta a matriz `float64` $8 \times 9$ do sistema homogêneo $A h = 0$ a partir dos 4 pares de pontos e resolve via `np.linalg.svd(A)`, normalizando $H_{3\times 3}$ por $H_{2,2}$ ($|H_{2,2}| > 10^{-9}$).
-- **Mapeamento de Cantos**: Associa os 4 pontos clicados na foto a $((0, 0),\; (\text{largura}, 0),\; (\text{largura}, \text{comprimento}),\; (0, \text{comprimento}))$.
-- **Encapsulamento (*Tell, Don't Ask*)**:
-  - `pixel_para_metro(base_operario)` aplica internamente `self._matriz_atual @ [bx, by, 1.0]`, retornando `(x/w, z/w)` em metros (ou `None` se não calibrada ou $|w| < 10^{-9}$).
-  - `obter_calibracao() -> dict | None` expõe com segurança `{"pontos_foto", "largura", "comprimento"}` ao `Servidor`.
-  - `salvar_calibracao` e `carregar_calibracao` gerenciam a persistência em `<caminho_pendrive>/dados.json` validando a unidade USB via callback `verificar_pendrive`.
+- Mapeia os 4 pontos clicados na imagem para $((0, 0),\; (\text{largura}, 0),\; (\text{largura}, \text{comprimento}),\; (0, \text{comprimento}))$.
+- Expõe `pixel_para_metro(base_operario)`, `obter_calibracao()`, `salvar_calibracao(...)` e `carregar_calibracao()` persistindo em `/app/pendrive/dados.json`.
 
 ---
 
 ### 7. Autenticação e Segurança Criptográfica (`web/seguranca.py` & `config.py`)
 
-O módulo [`python/web/seguranca.py`](python/web/seguranca.py) define a classe `Seguranca`, protegendo o desbloqueio inicial do painel e a pausa/retomada da câmera sem armazenar senhas em texto puro:
+O módulo [`python/web/seguranca.py`](python/web/seguranca.py) protege o login do sistema e a alternância de pausa da câmera:
 
-- **Encapsulamento com *Name Mangling***: Recebe `salt_salvo: bytes` e `hash_salvo: bytes` injetados pela `main.py` a partir do arquivo não versionado `python/config.py`, armazenando-os em `self.__salt_salvo` e `self.__hash_salvo`.
-- **Validação Defensiva e Derivação `scrypt`**: Em `validar_senha(senha_digitada) -> bool`, rejeita imediatamente entradas não textuais (`not isinstance(senha_digitada, str)`), deriva o hash da tentativa com `hashlib.scrypt(..., n=16384, r=8, p=1)` e compara em tempo constante via `secrets.compare_digest`.
+- Armazena `salt_salvo` e `hash_salvo` privados via *Name Mangling* (`__salt_salvo`, `__hash_salvo`), rejeita entradas não textuais e valida tentativas com `hashlib.scrypt(..., n=16384, r=8, p=1)` + `secrets.compare_digest` (tempo constante).
 
 ---
 
 ### 8. Servidor de Aplicação e Barramento em Tempo Real (`web/servidor.py`)
 
-O módulo [`python/web/servidor.py`](python/web/servidor.py) define a classe `Servidor` sobre o brick `WebUI` (FastAPI + Socket.IO), livre de imports dos demais pacotes do projeto:
+O módulo [`python/web/servidor.py`](python/web/servidor.py) centraliza o brick `WebUI` (FastAPI + Socket.IO):
 
-- **Ciclo de Vida em Duas Fases**: `__init__()` inicializa apenas `WebUI()` e o estado privado da área de risco (`box_risco`, `risco`), expondo imediatamente os métodos emissores/consultores (`enviar_log`, `enviar_frame_camera`, `enviar_caixas`, `enviar_operarios_3d` e `obter_area_risco`). Após a criação dos serviços na `main.py`, `conectar_rotas(...)` vincula as instâncias e aciona `_registrar_websockets()` e `_registrar_rotas_http()`.
-- **Isolamento por Sessão vs. Broadcast**: Eventos sensíveis ou de resposta individual (`liberado`, `rejeitado`, `estado_camera_negada`, `estado_camera_erro`, `dados_salvos`) utilizam `room=cliente`. Eventos operacionais e de streaming (`frame_camera`, `caixas_inferencia`, `estado_camera_aprovado`, `estado_camera`, `box_risco`, `calibracao_3d`, `operarios_3d`, `log_deteccao`) são transmitidos em broadcast.
-- **Desacoplamento HTTP**: `enviar_imagem_jpeg(nome_foto)` consulta o caminho validado em `Banco.pegar_foto(nome_foto)` e constrói o `FileResponse` na camada web, mantendo `sistema/banco.py` isento de dependências do FastAPI.
+- **Coordenação Câmera $\leftrightarrow$ LLM**: Em `alternar_pausa`, ao validar a senha e alterar o estado físico da câmera, aciona imediatamente `self._chat_llm.interromper_inferencia()`, garantindo parada limpa de qualquer geração em curso antes que o YOLO volte a operar.
+- **Isolamento Multi-Cliente (`room=cliente`)**: Além dos eventos de autenticação (`liberado`, `rejeitado`, `estado_camera_negada`, `estado_camera_erro`) e calibração (`dados_salvos`), todos os eventos individuais do Assistente LLM (`criar_novo_campo`, `resposta`, `erro`) e os disparos de download das tools (`baixar_pdf` e `baixar_csv`, via `self._chat_llm.cliente_atual()`) são entregues exclusivamente à aba/sessão solicitante.
 
 ---
 
 ### 9. Persistência e Agregação de Ocorrências (`sistema/banco.py`)
 
-O módulo [`python/sistema/banco.py`](python/sistema/banco.py) implementa a classe `Banco` em Python puro + `sqlite3`:
+O módulo [`python/sistema/banco.py`](python/sistema/banco.py) gerencia o SQLite (`/app/pendrive/seguranca.db`) e o diretório `evidencias/`:
 
-- **Validação USB e *Throttle* de Logs de Falha (5 s)**: Em `salvar_ocorrencias`, verifica a montagem do pendrive e a inicialização da tabela `ocorrencias`. Caso o pendrive esteja desconectado ou ocorra falha de SQLite/I/O, retorna `False` imediatamente, mas limita a emissão dos logs `[ERRO]: Pendrive não encontrado`, `[ERRO]: Banco de dados não iniciado` e `[ERRO]: Falha ao abrir o arquivo para gravar a imagem` a 1 aviso a cada **5 segundos** (`_ultimo_aviso_pendrive`, `_ultimo_aviso_banco`, `_ultimo_aviso_arquivo`).
-- **Gravação Transacional com Rollback Físico**: Grava os bytes JPEG limpos em `<caminho_pendrive>/evidencias/foto_{timestamp_unix}_{tipo_infracao}_{posicao_operario}.jpg` e executa o `INSERT` no SQLite com `deteccoes_frame` serializado em JSON. Se o `INSERT` falhar (`sqlite3.Error`), remove o arquivo JPEG recém-criado para impedir arquivos órfãos.
-- **Proteção contra *Directory Traversal***: Tanto `pegar_foto(nome_foto)` quanto `excluir_ocorrencias(imagem_deletar, id)` sanitizam o nome do arquivo com `os.path.basename(...)`.
-- **Agregação Analítica**: `calcular_dados_dashboard()` computa `total_observacoes`, `resumo_conformidade` (`collections.Counter`), `taxa_conformidade` (em `%`, 1 casa decimal) e `eventos_recentes` (`ORDER BY id DESC`).
+- **Fuso Horário Explícito BRT (`UTC-3`)**: Define `self._FUSO_BR = timezone(timedelta(hours=-3))` no construtor e grava `datetime.now(self._FUSO_BR).strftime("%Y-%m-%dT%H:%M:%S")`, garantindo horários fiéis ao turno local independentemente do fuso UTC do contêiner Docker.
+- **Gravação Transacional, Sanitização e Throttle**: Aplica *throttle* de `5 s` nos avisos de falha de pendrive/banco/arquivo, executa *rollback* removendo o JPEG caso o `INSERT` falhe, protege leitura/exclusão com `os.path.basename` e agrega indicadores em `calcular_dados_dashboard()`.
 
 ---
 
-### 10. Telemetria de Hardware e Monitoramento USB (`sistema/telemetria.py` & `sistema/pendrive.py`)
+### 10. Assistente LLM Local e Function Calling (`sistema/llm/chat_llm.py` & `sistema/llm/tools_llm.py`)
 
-- **`sistema/pendrive.py`**: Função utilitária pura `verificar_pendrive(caminho_pendrive: str) -> bool` (`os.path.ismount`), injetada pela `main.py` em `Homografia`, `Banco` e `Telemetria`.
-- **`sistema/telemetria.py` (Classe `Telemetria`)**:
-  - Executa o aquecimento não bloqueante `psutil.cpu_percent(interval=None)` no `__init__`.
-  - **`mapear_sensores_cpu()`**: Varre `/sys/class/thermal/thermal_zone*/type` uma única vez no boot localizando dinamicamente os clusters `("cpuss0-thermal", "cpuss1-thermal")` do SoC QRB2210, reduzindo cada leitura térmica em `_obter_temp_cpu()` para **`< 2 ms`** (contornando o bloqueio de ~5 s do `psutil.sensors_temperatures()` no driver Wi-Fi `ath10k_hwmon`).
-  - **`coletar_telemetria()`**: Consolida uso/temperatura de CPU, RAM usada/total em GiB e status/espaço livre e total do pendrive USB para a rota `GET /telemetria_placa`.
+O subsistema [`python/sistema/llm/`](python/sistema/llm/) implementa um agente técnico local operando sobre o modelo **Qwen 3.5 (0.8B Q4_0)** executado no contêiner C++ `llamacpp-models-runner`:
+
+- **Gerenciamento de Estado e Concorrência (`ChatLLM` em [`chat_llm.py`](python/sistema/llm/chat_llm.py))**:
+  - **Trava de Hardware**: Verifica `self._estado_camera()` antes de iniciar qualquer inferência (recusando com toast de erro caso a câmera esteja ativa) e novamente ao término do gerador `chat_stream`, notificando o usuário caso o stream tenha sido abortado pela reativação da câmera.
+  - **Exclusão Mútua e Dono da Sessão**: Controla `self.__inferencia_rodando` (sincronizado em tempo real com o frontend via evento *push* `estado_inferencia`) e registra `self._cliente_atual = cliente` exclusivamente dentro do bloco `try` (limpando para `None` no `finally`), evitando condições de corrida entre abas concorrentes.
+  - **Comandos de Sessão (`executar_comando`)**: Suporta `parar` (`stop_stream()`) e `limpar` (`stop_stream()` + `clear_memory()`).
+- **Engenharia de Ferramentas Atômicas para Modelos Sub-1B (`ToolsLLM` em [`tools_llm.py`](python/sistema/llm/tools_llm.py))**:
+  - Para maximizar o determinismo de *Function Calling* em um modelo de 0.8B quantizado em 4 bits (`temperature=0.1`), todas as ferramentas possuem **assinatura zero-argumento (`() -> str`)** e domínios semânticos disjuntos:
+    1. **`consultar_estatisticas() -> str`**: Consulta `Banco.calcular_dados_dashboard()`, descarta a lista bruta de eventos para preservar a janela de `1280` tokens e retorna um resumo enxuto com total de registros, contagem exata por tipo, distribuição percentual e data/hora do último evento convertida para `dd/mm/aaaa às HH:MM:SS`.
+    2. **`baixar_pdf() -> str`**: Aciona `Servidor.baixar_pdf` (`room=cliente_atual`) para gerar e baixar o relatório PDF completo com gráfico no navegador do solicitante.
+    3. **`baixar_csv() -> str`**: Aciona `Servidor.baixar_csv` (`room=cliente_atual`) para gerar e baixar a planilha CSV completa no navegador do solicitante.
+
+---
+
+### 11. Telemetria de Hardware e Monitoramento USB (`sistema/telemetria.py` & `sistema/pendrive.py`)
+
+- **[`python/sistema/pendrive.py`](python/sistema/pendrive.py)**: Função pura `verificar_pendrive(caminho_pendrive: str) -> bool` (`os.path.ismount`).
+- **[`python/sistema/telemetria.py`](python/sistema/telemetria.py)**: Mapeia dinamicamente os sensores térmicos `("cpuss0-thermal", "cpuss1-thermal")` via `sysfs` (`< 2 ms` por leitura) e reporta CPU %, Temperatura °C, RAM usada/total (GiB) e estado/capacidade do pendrive USB em `GET /telemetria_placa`.
 
 ---
 
@@ -481,7 +406,7 @@ CREATE TABLE IF NOT EXISTS ocorrencias (
 | Coluna | Tipo | Nulo | Descrição |
 | :--- | :---: | :---: | :--- |
 | `id` | `INTEGER` | Não | Chave primária autoincrementada identificadora do registro. |
-| `timestamp` | `TEXT` | Não | Data e hora da detecção no padrão ISO 8601 (`YYYY-MM-DDTHH:MM:SS`). |
+| `timestamp` | `TEXT` | Não | Data e hora local (`UTC-3` / Brasília) no padrão ISO 8601 (`YYYY-MM-DDTHH:MM:SS`). |
 | `tipo_infracao` | `TEXT` | Não | Classificação da ocorrência (`Operario na area de risco`, `Sem colete`, `Sem capacete` ou `Sem capacete e colete`). |
 | `posicao_x` | `REAL` | Sim | Coordenada horizontal do centroide do operário em pixels: $(x_1 + x_2) / 2$. |
 | `posicao_y` | `REAL` | Sim | Coordenada vertical do centroide do operário em pixels: $(y_1 + y_2) / 2$. |
@@ -491,40 +416,9 @@ CREATE TABLE IF NOT EXISTS ocorrencias (
 | `deteccoes_frame` | `TEXT` | Sim | Lista serializada em JSON contendo todas as pessoas e EPIs detectados no mesmo frame (desserializada como array pela API, com fallback `[]`). |
 | `caminho_foto` | `TEXT` | Sim | Caminho absoluto do arquivo JPEG salvo no pendrive (retornado pela API apenas como nome do arquivo via `os.path.basename`). |
 
-#### Estrutura JSON de `deteccoes_frame`
-
-Cada objeto dentro do array `deteccoes_frame` (gerado por `Deteccao._montar_dados_frame`) descreve um operário presente no quadro capturado, servindo tanto ao HUD ao vivo quanto à renderização de caixas clicáveis na Galeria sobre o JPEG original limpo:
-
-```json
-[
-  {
-    "box_pessoa": [142, 69, 334, 479],
-    "box_capacete": [195, 72, 278, 140],
-    "box_colete": [170, 190, 305, 340],
-    "conf_pessoa": 0.90,
-    "conf_capacete": 0.87,
-    "conf_colete": 0.84,
-    "tipo_infracao": "Operario seguro",
-    "id": 0,
-    "principal": false
-  },
-  {
-    "box_pessoa": [391, 2, 501, 479],
-    "box_capacete": null,
-    "box_colete": null,
-    "conf_pessoa": 0.60,
-    "conf_capacete": null,
-    "conf_colete": null,
-    "tipo_infracao": "Sem capacete e colete",
-    "id": 1,
-    "principal": true
-  }
-]
-```
-
 ### Arquivo de Calibração 3D (`dados.json`)
 
-Persistido em `/app/pendrive/dados.json` (via `config.CAMINHO_PENDRIVE`) pela classe `Homografia`:
+Persistido em `/app/pendrive/dados.json` pela classe `Homografia`:
 
 ```json
 {
@@ -536,80 +430,65 @@ Persistido em `/app/pendrive/dados.json` (via `config.CAMINHO_PENDRIVE`) pela cl
 
 ---
 
-## 💻 Interface do Usuário (Frontend SPA)
+## 💻 Interface do Usuário (Frontend SPA — Identidade Confere)
 
-A interface web foi projetada como uma Single Page Application moderna, responsiva e de alto contraste, desenvolvida em Vanilla JavaScript modular (ES6 Modules divididos em `core/`, `componentes/`, `telas/` e `utils/`) e CSS modular orquestrado por **CSS Cascade Layers** (`@layer global, telas` em [`assets/css/style.css`](assets/css/style.css)), sem *bundlers* externos e com todas as bibliotecas hospedadas localmente em `assets/libs/`.
+A interface web foi projetada sob a identidade visual **Confere** como uma Single Page Application industrial, responsiva e 100% offline, estruturada em ES6 Modules (`core/`, `componentes/`, `telas/` e `utils/`) e CSS modular orquestrado por **CSS Cascade Layers** (`@layer global, telas` em [`assets/css/style.css`](assets/css/style.css)).
 
 ### Fluxo de Telas e Navegação
 
 ```text
-                      ┌───────────────────────────┐
-                      │      Tela de Bloqueio     │
-                      │     (#tela-bloqueio)      │
-                      └─────────────┬─────────────┘
-                                    │ Senha correta (WS: liberado)
-                                    ▼
-  ┌─────────────────────────────────────────────────────────────────────────┐
-  │                 Barra Lateral Persistente (#barra-lateral)              │
-  │ [Câmera] [Dashboard] [Galeria] [Modelo 3D] │ [Telemetria] │ [Bloquear]  │
-  └───┬──────────┬──────────┬──────────┬───────┴──────┬───────┴──────┬──────┘
-      │          │          │          │              │ Hover        └──> #tela-bloqueio
-      ▼          ▼          ▼          ▼              ▼
-┌───────────┐┌────────┐┌────────┐┌────────┐  ┌──────────────────┐
-│  Câmera   ││ Painel ││Galeria ││ Modelo │  │    Popover de    │
-│ + HUD CSS ││Analít. ││  de    ││   3D   │  │    Telemetria    │
-│(#video-   ││(#dash- ││Infrač. ││(#tela- │  │(#painel-         │
-│ camera)   ││ board) ││(#capt.)││  3d)   │  │ telemetria)      │
-└─────┬─────┘└───┬────┘└───┬────┘└───┬────┘  └──────────────────┘
-      │          │         │         ▲ Botão "Calibrar" / "Voltar"
-      │ Pausar/  │ Botão   │ Clique  ▼
-      │ Retomar  │Exportar │ no Card ┌─────────────────┐
-      ▼          ▼         ▼         │  Calibração 3D  │
-┌───────────┐┌────────┐┌────────┐    │ (#tela-calibrar)│
-│Modal Senha││ Modal  ││Modal de│    └─────────────────┘
-│  Câmera   ││Exportar││Detalhes│
-│(#campo-   ││(#modos-││(#mostr.│
-│senha-cam.)││export.)││dados..)│
-└───────────┘└───┬────┘└───┬────┘
-                 │         │ Botão "Deletar"
+                         ┌───────────────────────────┐
+                         │      Tela de Bloqueio     │
+                         │     (#tela-bloqueio)      │
+                         └─────────────┬─────────────┘
+                                       │ Senha correta (WS: liberado)
+                                       ▼
+  ┌───────────────────────────────────────────────────────────────────────────────────┐
+  │                    Barra Lateral Persistente (#barra-lateral)                     │
+  │ [Câmera] [Dashboard] [Galeria] [Modelo 3D] [Chat IA] │ [Telemetria] │ [Bloquear]  │
+  └───┬──────────┬──────────┬──────────┬──────────┬──────┴──────┬───────┴──────┬──────┘
+      │          │          │          │          │             │ Hover        └──► #tela-bloqueio
+      ▼          ▼          ▼          ▼          ▼             ▼
+┌───────────┐┌────────┐┌────────┐┌────────┐┌───────────┐ ┌──────────────────┐
+│  Câmera   ││ Painel ││Galeria ││ Modelo ││Assistente │ │    Popover de    │
+│ + HUD CSS ││Analít. ││  de    ││   3D   ││ IA Local  │ │    Telemetria    │
+│(#video-   ││(#dash- ││Infraç. ││(#tela- ││(#chat-llm)│ │(#painel-         │
+│ camera)   ││ board) ││(#capt.)││  3d)   ││[Requer    │ │ telemetria)      │
+└─────┬─────┘└───┬────┘└───┬────┘└───┬────┘│ Câm.Pausa]│ └──────────────────┘
+      │          │         │         ▲     └─────┬─────┘
+      │ Pausar/  │ Botão   │ Clique  │ Calibrar/ │ Tools baixar_pdf / baixar_csv
+      │ Retomar  │Exportar │ no Card ▼ Voltar    ▼
+┌───────────┐┌───┴────┐┌───┴────┐┌────────────┐ [Download Automático PDF / CSV]
+│Modal Senha││ Modal  ││Modal de││Calibração  │
+│  Câmera   ││Exportar││Detalhes││    3D      │
+└───────────┘└───┬────┘└───┬────┘└────────────┘
                  ▼         ▼
-            [CSV / PDF] ┌─────────────┐
-                        │ Confirmação │
-                        │  de Delete  │
-                        │(#permissao- │
-                        │   apagar)   │
-                        └─────────────┘
+            [CSV / PDF] [Confirmação Delete]
 ```
 
 ### Componentes e Recursos Visuais
 
-1. **Tela de Bloqueio (`telas/tela_bloqueio.js`)**:
-   - Bloqueio inicial compulsório ao carregar a aplicação (a barra lateral permanece oculta via CSS `:has()`), com suporte à tecla `Enter`, `.trim()` e mensagem temporizada de erro `#mensagem-erro`.
-2. **Barra Lateral de Navegação (`#barra-lateral`)**:
-   - Barra fixa à esquerda (`82 px`, convertida em barra inferior horizontal em telas $\le 820\text{ px}$) com tooltips, destaque azul-ciano na rota ativa, acesso ao Popover de Telemetria (`#botao-telemetria`) e bloqueio imediato (`#bloquear`).
-3. **Painel Flutuante de Telemetria da Placa (`componentes/telemetria_placa.js` & `telemetria_placa.css`)**:
-   - Acionado por `mouseenter` / `mouseleave` sobre `#container-telemetria`, com moldura azul animada e polling HTTP de `1000 ms` ativo somente enquanto aberto (protegido pela flag `buscandoDados`), exibindo métricas da **Arduino UNO Q** (CPU %, Temperatura °C, RAM usada/total) e do **Pendrive** (status, capacidade e espaço livre).
-4. **Tela da Câmera ao Vivo com Palco em 3 Camadas (`telas/camera/tela_camera.js`, `tela_canvas.js` & `tela_camera.css`)**:
-   - O contêiner `.video-container` (`640×480` px, responsivo com `aspect-ratio: 640 / 480` em telas menores e bordas arredondadas de `14 px`) empilha três camadas sincronizadas:
-     1. **`<img id="video">` (`z-index: 1`)**: Recebe os quadros JPEG Base64 a **15 FPS** via evento WebSocket `frame_camera` (permanecendo invisível com `opacity: 0` quando sem atributo `src`).
-     2. **`<div id="overlay-camera">` (`z-index: 2`, `pointer-events: none`)**: HUD vetorial alimentado pelo evento `caixas_inferencia`, posicionando caixas em `%` (`x / 640 * 100%`, `y / 480 * 100%`):
-        - **Operários (`.box-camera-operario`)**: etiqueta interna `.box-camera-badge` (`#0`, `#1`...) e variação visual por conformidade — **`.seguro`** (verde para `Operario seguro`), **`.alerta`** (amarelo para `Sem capacete` ou `Sem colete`) e **`.perigo`** (vermelho pulsante `pulsarBoxPerigo` para `Operario na area de risco` ou `Sem capacete e colete`).
-        - **EPIs (`.box-camera-epi`)**: caixas tracejadas para capacete (`.box-camera-capacete`) e colete (`.box-camera-colete`).
-     3. **`<canvas id="area-risco">` (`z-index: 3`, `640×480`)**: Camada superior interativa (`cursor: crosshair`) onde o operador desenha o retângulo translúcido vermelho da área de risco (ignorando cliques acidentais $< 5\text{ px}$), com sincronização inicial (`retornar_box_risco`) e botão `#limpar-box`.
-   - **Controle Autenticado de Pausa/Retomada (`#controle-camera`)**: Abre o modal `#campo-senha-camera`, limpa imediatamente o HUD `#overlay-camera` ao pausar, exibe o banner pulsante `MONITORAMENTO PAUSADO` (`#mensagem-monitoramento`) e o toast `#mensagem-camera`.
-   - **Console Lateral de Logs (`#logs` / `#mostrar-logs`)**: Exibe mensagens em tempo real (`log_deteccao`) com botão `#limpar-logs`.
-5. **Monitoramento Espacial 3D (`telas/3d/tela_3d.js`)**:
-   - Cena WebGL em **Three.js** + `OrbitControls` 100% offline, redimensionando piso e grade dinamicamente conforme `calibracao_3d` (padrão inicial `4 × 3 m`) e renderizando cada operário (`operarios_3d`) como cilindro (`r = 0,25 m`, `h = 1,7 m`) com interpolação linear (`0.15`/frame), expiração automática em `1,5 s` e cores **Conforme (`#00e676`)**, **Parcial (`#ffab00`)** e **Risco (`#ff1744`)**.
-6. **Calibração do Espaço 3D (`telas/3d/calibrar_3d.js`)**:
-   - Carrega snapshot instantâneo via `/foto_calibrar?t=<timestamp>`, permite marcar 4 pontos no chão convertidos para a resolução real da imagem (`naturalWidth × naturalHeight`), valida largura e comprimento em metros (`> 0`) e aguarda confirmação `dados_salvos` do servidor.
-7. **Painel Analítico / Dashboard e Exportação Offline (`telas/dashboard/`)**:
-   - 4 KPIs, gráfico de rosca Chart.js, tabela `sticky` de eventos recentes e exportação 100% client-side em **CSV** (`dados_dashboard.csv`, UTF-8 BOM com `;`) e **PDF** (`relatorio_dashboard.pdf`, jsPDF + AutoTable + snapshot do gráfico com ajuste instantâneo de contraste da legenda).
-8. **Galeria de Evidências e Modal Multi-operário (`telas/galeria/`)**:
-   - Grade com `loading="lazy"` e modal ampliado em 3 camadas com caixas `<button class="box-operario">` clicáveis sobre a foto limpa, seleção automática do infrator `principal: true`, atualização dinâmica de metadados e barras de confiança (**Alta $\ge 75\%$**, **Média $\ge 50\%$**, **Baixa $< 50\%$**) e exclusão confirmada (`#permissao-apagar`).
+1. **Tela de Bloqueio (`telas/tela_bloqueio.js` & `tela_bloqueio.css`)**:
+   - Exibe o logotipo oficial `confere-horizontal.svg`, bloqueia o acesso inicial (ocultando a barra lateral via CSS `:has()`) e valida a senha via WebSocket com *toast* protegido por `clearTimeout`.
+2. **Barra Lateral Persistente (`#barra-lateral`)**:
+   - Menu fixo à esquerda com o símbolo `confere-simbolo.svg` (convertido em barra inferior responsiva em telas $\le 820\text{ px}$), navegando entre Câmera, Painel Analítico, Galeria, Modelo 3D, Assistente de IA Local, Popover de Telemetria e Bloqueio.
+3. **Painel Flutuante de Telemetria (`componentes/telemetria_placa.js`)**:
+   - Polling HTTP sob demanda (`1000 ms` via *hover*, com flag `buscandoDados`) exibindo CPU %, Temperatura °C, RAM (GiB) e estado/espaço do pendrive.
+4. **Tela da Câmera ao Vivo em 3 Camadas (`telas/camera/tela_camera.js` & `tela_canvas.js`)**:
+   - Empilha `<img id="video">` (stream 15 FPS), `<div id="overlay-camera">` (HUD vetorial em `%` com caixas `.seguro`, `.alerta`, `.perigo` e EPIs tracejados) e `<canvas id="area-risco">` (demarcação retangular 2D), acompanhados do controle autenticado de pausa (`#controle-camera`) e console lateral de logs.
+5. **Monitoramento Espacial 3D e Calibração (`telas/3d/tela_3d.js` & `calibrar_3d.js`)**:
+   - Cena WebGL em **Three.js** offline com piso redimensionável conforme `calibracao_3d` e representação dos operários em cápsulas tridimensionais (`THREE.CapsuleGeometry(0.25, 1.2, 8, 16)`) coloridas pela paleta Confere (`CORES.conforme`, `CORES.alerta`, `CORES.perigo`) com interpolação linear (`0.15`/frame).
+6. **Painel Analítico e Exportadores Desacoplados (`telas/dashboard/`)**:
+   - KPIs, gráfico de rosca com cores determinísticas por tipo de infração (`CORES_INFRACAO` em [`assets/js/utils/cores.js`](assets/js/utils/cores.js)) e exportadores `exportarDadosCSV(dados, mostrarMensagem)` e `exportarDadosPDF(dados, mostrarMensagem)` que recebem o notificador por injeção de callback e renderizam o gráfico do PDF em um `<canvas>` *offscreen* (`500×500`) independente de visibilidade de aba.
+7. **Galeria de Evidências Multi-operário (`telas/galeria/`)**:
+   - Grade com `loading="lazy"`, modal de inspeção com overlay clicável por operário sobre o JPEG original limpo, barras de confiança e exclusão confirmada com *toast* temporizado (`timerGaleria`).
+8. **Assistente de IA Local (`telas/chat_llm/llm.js`, `tools_llm.js` & `tela_chat_llm.css`)**:
+   - Galeria conversacional com balões alinhados por paridade CSS (`:nth-child(odd)` para perguntas à direita, `:nth-child(even)` para respostas à esquerda e indicador pulsante `:empty::after` `"Gerando resposta..."`), auto-scroll contínuo, botões de **Limpar conversa** e **Parar resposta**, bloqueio automático sincronizado aos eventos `estado_camera` / `estado_camera_aprovado` e execução transparente de downloads PDF/CSV acionados pelas tools do modelo.
 
-### Sprite de Ícones Vetoriais SVG
+### Identidade Visual Confere e Sprite de Ícones SVG
 
-O arquivo [`assets/icones.svg`](assets/icones.svg) reúne **24 ícones vetoriais** nativos e leves, garantindo operação 100% offline sem fontes externas (`#escudo`, `#camera`, `#clipboard`, `#alerta`, `#tendencia`, `#relogio`, `#grafico`, `#tabela`, `#mouse`, `#limpar`, `#cadeado`, `#imagem`, `#atualizar`, `#voltar`, `#fechar`, `#confere`, `#x`, `#dashboard`, `#cubo-3d`, `#calibrar`, `#enviar`, `#play`, `#placa` e `#baixar`).
+- **Tipografia e Paleta Centralizadas**: Fonte local **Hanken Grotesk** (`assets/libs/fontes/`, pesos 400–700) e tokens de cor espelhados entre `:root` ([`assets/css/style.css`](assets/css/style.css)) e [`assets/js/utils/cores.js`](assets/js/utils/cores.js) — superfícies escuras opacas (`#0e1011`, `#16191b`), destaque *off-white* (`#eceae4`) para ações principais e cores semânticas restritas a estados (**Verde `#3fa66b`**, **Âmbar `#f2a900`** e **Vermelho `#d9473f`**).
+- **Sprite Vetorial ([`assets/icones.svg`](assets/icones.svg))**: Reúne **28 ícones SVG** nativos 100% offline (`#escudo`, `#camera`, `#clipboard`, `#alerta`, `#tendencia`, `#relogio`, `#grafico`, `#tabela`, `#mouse`, `#limpar`, `#cadeado`, `#imagem`, `#atualizar`, `#voltar`, `#fechar`, `#confere`, `#x`, `#dashboard`, `#cubo-3d`, `#calibrar`, `#enviar`, `#play`, `#placa`, `#baixar`, `#limpar-chat`, `#parar-stream`, `#seta-cima` e `#chat-ia`).
 
 ---
 
@@ -622,41 +501,49 @@ Registradas em `Servidor._registrar_rotas_http()` ([`python/web/servidor.py`](py
 | Método | Rota | Parâmetros | Tipo Retorno | Descrição |
 | :---: | :--- | :--- | :---: | :--- |
 | `GET` | `/foto/{nome_foto}` | `nome_foto` (path) | `image/jpeg` | Consulta `Banco.pegar_foto` (sanitizado com `os.path.basename`) e retorna a imagem via `FileResponse` (ou `"Foto não encontrada"` se ausente). |
-| `GET` | `/listar_ocorrencias` | N/A | `application/json` | Retorna a lista completa de ocorrências do SQLite ordenada por `id DESC`, com `caminho_foto` reduzido ao basename e `deteccoes_frame` desserializado. |
-| `GET` | `/foto_calibrar` | N/A | `image/jpeg` | Codifica o último quadro em memória (`Deteccao.capturar_imagem`, JPEG `quality=85`) para a calibração 3D. Retorna HTTP `503` se a câmera estiver pausada ou sem quadro disponível. |
-| `GET` | `/dashboard_dados` | N/A | `application/json` | Retorna total de observações, resumo quantitativo, taxas percentuais e eventos recentes (`Banco.calcular_dados_dashboard`). |
+| `GET` | `/listar_ocorrencias` | N/A | `application/json` | Retorna a lista de ocorrências do SQLite ordenada por `id DESC`, com `caminho_foto` reduzido ao basename e `deteccoes_frame` desserializado. |
+| `GET` | `/foto_calibrar` | N/A | `image/jpeg` | Codifica o último quadro em memória (`Deteccao.capturar_imagem`, JPEG `quality=85`) para calibração 3D (ou HTTP `503` se pausada/indisponível). |
+| `GET` | `/dashboard_dados` | N/A | `application/json` | Retorna total de observações, resumo quantitativo, taxas percentuais e eventos recentes (`Banco.calcular_dados_dashboard`), consumido pelo Dashboard e pelas tools de exportação do Chat LLM. |
 | `GET` | `/telemetria_placa` | N/A | `application/json` | Retorna uso/temperatura de CPU, RAM usada/total (GiB) e status/espaço do pendrive (`Telemetria.coletar_telemetria`). |
-| `DELETE` | `/excluir_ocorrencias` | `imagem_deletar` (query),<br>`id` (query) | `application/json` (`null`) | Remove o arquivo JPEG correspondente no pendrive (`os.path.basename`) e apaga o registro pelo `id` no SQLite (`Banco.excluir_ocorrencias`). |
+| `DELETE` | `/excluir_ocorrencias` | `imagem_deletar` (query),<br>`id` (query) | `application/json` (`null`) | Remove o JPEG correspondente no pendrive (`os.path.basename`) e apaga o registro pelo `id` no SQLite (`Banco.excluir_ocorrencias`). |
 
 ---
 
 ### Mensageria WebSocket (`WebUI`)
 
-Comunicação bidirecional baseada em Socket.IO gerenciada pela classe `Servidor` ([`python/web/servidor.py`](python/web/servidor.py)) — **8 eventos recebidos** e **13 eventos emitidos**:
+Comunicação bidirecional via Socket.IO gerenciada pela classe `Servidor` ([`python/web/servidor.py`](python/web/servidor.py)) — **10 eventos recebidos** e **19 eventos emitidos**:
 
 | Evento | Direção | Escopo | Payload | Descrição |
 | :--- | :---: | :---: | :--- | :--- |
 | `senha` | Cliente ➔ Servidor | — | `{"senha": "<string>"}` | Submete a senha da tela de bloqueio para validação via `Seguranca.validar_senha`. |
-| `liberado` | Servidor ➔ Cliente | `room=cliente` | `{}` | Autoriza a navegação para a tela da câmera apenas na sessão solicitante. |
-| `rejeitado` | Servidor ➔ Cliente | `room=cliente` | `{}` | Indica senha inválida no login e exibe o alerta de erro. |
-| `frame_camera` | Servidor ➔ Cliente | Broadcast | `{"frame": "<base64_jpeg>"}` | Transmite continuamente os quadros da câmera (~15 FPS, JPEG `quality=55`) a partir da thread `iniciar_camera`. |
-| `caixas_inferencia` | Servidor ➔ Cliente | Broadcast | `{"operarios": [...]}` | Transmite as caixas delimitadoras, IDs rastreados, EPIs associados e classificações a partir da thread `iniciar_deteccao` para o HUD `#overlay-camera`. |
-| `area_marcada` | Cliente ➔ Servidor | — | `{"x1": N, "y1": N, "x2": N, "y2": N}` | Define e ativa as coordenadas do retângulo de área de risco. |
-| `limpar_box_risco` | Cliente ➔ Servidor | — | `{}` | Desativa e limpa a área de risco (`box_risco = None`, `risco = False`). |
-| `retornar_box_risco` | Cliente ➔ Servidor | — | `{}` | Solicita as coordenadas atuais da área de risco ativa no backend. |
-| `box_risco` | Servidor ➔ Cliente | Broadcast | `[x1, y1, x2, y2]` ou `null` | Retorna as coordenadas da área de risco para sincronização do canvas. |
-| `alternar_estado_camera` | Cliente ➔ Servidor | — | `{"senha": "<string>"}` | Solicita pausa ou retomada da câmera/inferência mediante senha. |
-| `estado_camera_aprovado` | Servidor ➔ Cliente | Broadcast | `{"estado": <bool>}` | Confirma a alternância (`true` = pausada, `false` = ativa), atualizando botão, banner e limpando o HUD ao pausar. |
-| `estado_camera_negada` | Servidor ➔ Cliente | `room=cliente` | `{}` | Indica senha inválida na tentativa de pausar/retomar a câmera. |
-| `estado_camera_erro` | Servidor ➔ Cliente | `room=cliente` | `{}` | Notifica falha no hardware ao tentar pausar/retomar a câmera (`alternar_pausa()` retornou `None`). |
-| `retornar_estado_camera` | Cliente ➔ Servidor | — | `{}` | Solicita o estado atual de pausa da câmera (disparado no `DOMContentLoaded`). |
-| `estado_camera` | Servidor ➔ Cliente | Broadcast | `{"estado": <bool>}` | Sincroniza silenciosamente botão, banner e HUD com o estado atual da câmera. |
-| `dados_calibracao` | Cliente ➔ Servidor | — | `{"pontos_foto": [[x,y], ...], "largura": N, "comprimento": N}` | Envia os 4 pontos e dimensões reais em metros para cálculo e persistência da homografia. |
-| `dados_salvos` | Servidor ➔ Cliente | `room=cliente` | `{"sucesso": <bool>}` | Confirma ao cliente solicitante se a calibração 3D foi gravada com sucesso no pendrive. |
-| `retornar_calibracao` | Cliente ➔ Servidor | — | `{}` | Solicita a calibração 3D ativa em memória ao abrir `#tela-3d`. |
-| `calibracao_3d` | Servidor ➔ Cliente | Broadcast | `{"pontos_foto": [...], "largura": N, "comprimento": N}` | Retorna os parâmetros de calibração para redimensionar piso e grade no Three.js. |
-| `operarios_3d` | Servidor ➔ Cliente | Broadcast | `[{"id": N, "x": N, "z": N, "tem_capacete": bool, "tem_colete": bool, "risco": bool}, ...]` | Transmite posições em metros (2 casas decimais) e status dos operários projetados pela homografia. |
-| `log_deteccao` | Servidor ➔ Cliente | Broadcast | `<string de texto>` | Transmite mensagens operacionais e alertas de segurança em tempo real para o console lateral. |
+| `liberado` | Servidor ➔ Cliente | `room=cliente` | `{}` | Autoriza o desbloqueio da interface apenas na sessão solicitante. |
+| `rejeitado` | Servidor ➔ Cliente | `room=cliente` | `{}` | Indica senha inválida no login. |
+| `frame_camera` | Servidor ➔ Cliente | Broadcast | `{"frame": "<base64_jpeg>"}` | Transmite quadros ao vivo (~15 FPS, JPEG `quality=55`). |
+| `caixas_inferencia` | Servidor ➔ Cliente | Broadcast | `{"operarios": [...]}` | Transmite caixas delimitadoras, `#ID`, EPIs associados e classificações para o HUD `#overlay-camera`. |
+| `area_marcada` | Cliente ➔ Servidor | — | `{"x1": N, "y1": N, "x2": N, "y2": N}` | Define e ativa as coordenadas do retângulo 2D de área de risco. |
+| `limpar_box_risco` | Cliente ➔ Servidor | — | `{}` | Desativa e limpa a área de risco ativa. |
+| `retornar_box_risco` | Cliente ➔ Servidor | — | `{}` | Solicita as coordenadas atuais da área de risco no `DOMContentLoaded`. |
+| `box_risco` | Servidor ➔ Cliente | Broadcast | `[x1, y1, x2, y2]` ou `null` | Sincroniza o retângulo da área de risco no canvas. |
+| `alternar_estado_camera` | Cliente ➔ Servidor | — | `{"senha": "<string>"}` | Solicita pausa ou retomada da câmera mediante senha (interrompendo o LLM caso ativo). |
+| `estado_camera_aprovado` | Servidor ➔ Cliente | Broadcast | `{"estado": <bool>}` | Confirma a alternância (`true` = pausada / chat liberado; `false` = ativa / chat bloqueado). |
+| `estado_camera_negada` | Servidor ➔ Cliente | `room=cliente` | `{}` | Indica senha inválida ao tentar pausar/retomar a câmera. |
+| `estado_camera_erro` | Servidor ➔ Cliente | `room=cliente` | `{}` | Notifica falha física ao tentar alternar o estado da câmera. |
+| `retornar_estado_camera` | Cliente ➔ Servidor | — | `{}` | Solicita o estado atual de pausa da câmera no `DOMContentLoaded`. |
+| `estado_camera` | Servidor ➔ Cliente | Broadcast | `{"estado": <bool>}` | Sincroniza controles da câmera e bloqueio/liberação da aba de Chat LLM. |
+| `dados_calibracao` | Cliente ➔ Servidor | — | `{"pontos_foto": [[x,y], ...], "largura": N, "comprimento": N}` | Envia os 4 pontos e dimensões reais em metros para cálculo da homografia. |
+| `dados_salvos` | Servidor ➔ Cliente | `room=cliente` | `{"sucesso": <bool>}` | Confirma se a calibração 3D foi gravada com sucesso no pendrive. |
+| `retornar_calibracao` | Cliente ➔ Servidor | — | `{}` | Solicita a calibração 3D ativa ao abrir `#tela-3d`. |
+| `calibracao_3d` | Servidor ➔ Cliente | Broadcast | `{"pontos_foto": [...], "largura": N, "comprimento": N}` | Retorna dimensões calibradas para ajustar piso e grade no Three.js. |
+| `operarios_3d` | Servidor ➔ Cliente | Broadcast | `[{"id": N, "x": N, "z": N, "tem_capacete": bool, "tem_colete": bool, "risco": bool}, ...]` | Transmite coordenadas em metros e conformidade para as cápsulas 3D. |
+| `log_deteccao` | Servidor ➔ Cliente | Broadcast | `<string>` | Envia logs operacionais e alertas em tempo real para o console lateral. |
+| `rodar_inferencia_llm` | Cliente ➔ Servidor | — | `{"prompt": "<string>"}` | Envia uma pergunta ou comando de exportação ao Assistente de IA Local (`ChatLLM.executar_inferencia`). |
+| `executar_comando_llm` | Cliente ➔ Servidor | — | `{"comando": "parar" \| "limpar"}` | Interrompe o stream em andamento ou limpa a memória conversacional do LLM. |
+| `criar_novo_campo` | Servidor ➔ Cliente | `room=cliente` | `{}` | Cria o balão de resposta da IA na galeria do cliente solicitante antes do primeiro token. |
+| `resposta` | Servidor ➔ Cliente | `room=cliente` | `<string chunk>` | Transmite cada token/trecho gerado pelo `chat_stream` do Qwen 3.5 em tempo real. |
+| `estado_inferencia` | Servidor ➔ Cliente | Broadcast | `<bool>` | Sinaliza via *push* se o motor LLM está ocupado (`true`) ou livre (`false`), tratando respostas interrompidas. |
+| `erro` | Servidor ➔ Cliente | `room=cliente` | `<string>` | Exibe notificações *toast* de trava de câmera, inferência concorrente ou interrupção no Chat LLM. |
+| `baixar_pdf` | Servidor ➔ Cliente | `room=cliente_atual` | `{}` | Disparado pela tool `baixar_pdf()` para iniciar a geração e download do PDF no navegador do solicitante. |
+| `baixar_csv` | Servidor ➔ Cliente | `room=cliente_atual` | `{}` | Disparado pela tool `baixar_csv()` para iniciar a geração e download do CSV no navegador do solicitante. |
 
 ---
 
@@ -679,9 +566,10 @@ Comunicação bidirecional baseada em Socket.IO gerenciada pela classe `Servidor
 - `[AVISO]: Não existe registros nesse caminho!`
 
 #### Logs locais exclusivos do console do backend (`stdout`)
-- `main.py`: `[ERRO]: Não foi possivel acessar a câmera` / `[DETALHES]: <erro>` (seguido de `sys.exit(1)`).
-- `visao/detector.py`: `[ERRO]: Falha na captura do frame` / `[ERRO DETECCAO]: <erro>` e impressão do dicionário `_dados_operario` ao registrar salvamento.
+- `main.py`: `[ERRO]: Não foi possivel acessar a câmera` / `[ERRO]: Não foi possivel carregar o modelo` / `[DETALHES]: <erro>` (seguido de `sys.exit(1)`).
+- `visao/camera/detector.py`: `[ERRO]: Falha na captura do frame` / `[ERRO DETECCAO]: <erro>` e impressão de `_dados_operario` ao registrar salvamento.
 - `visao/homografia.py`: `[SUCESSO]: Arquivo salvo`, `[SUCESSO]: Arquivo JSON carregado`, `[ERRO]: Matriz vazia`, `[ERRO]: Falha ao montar o pendrive`, `[ERRO]: Arquivo não encontrado`, `[ERRO]: Erro ao carregar o arquivo JSON`.
+- `sistema/llm/chat_llm.py`: `[ERRO] Falha na inferencia do modelo` / `[ERRO]: Falha ao executar o comando no chat` + `[DETALHES]: <erro>`.
 - `sistema/telemetria.py`: `[ERRO]: Não foi possivel ler os arquivos do sistema`, `[ERRO]: Não foi possivel ler a temperatura`, `[ERRO]: Não foi possivel pegar os dados de armazenamento do pendrive`.
 
 ---
@@ -690,16 +578,16 @@ Comunicação bidirecional baseada em Socket.IO gerenciada pela classe `Servidor
 
 ### Pré-requisitos
 
-1. Placa **Arduino UNO Q** acessível na rede local via **SSH**, alimentada por uma **fonte de 5V / 3A** para garantir estabilidade operacional (inferência neural NCNN + câmera USB + pendrive).
-2. Software **Arduino App Lab** instalado e configurado.
-3. Bibliotecas Python **NumPy**, **psutil** e **ncnn**, declaradas em [`python/requirements.txt`](python/requirements.txt) e instaladas automaticamente no contêiner Docker do Arduino App Lab (junto ao **OpenCV** já presente na imagem base).
-4. Modelo YOLOv11n convertido para NCNN (`.ncnn.param` e `.ncnn.bin`) presente em `python/modelos/`.
+1. Placa **Arduino UNO Q** acessível na rede local via **SSH**, alimentada por uma **fonte de 5V / 3A** para estabilidade sob carga neural (NCNN / `llama.cpp` + câmera USB + pendrive).
+2. Software **Arduino App Lab** instalado, com o modelo local **`llamacpp:Qwen3.5-0.8B-Q4_0`** disponível no serviço `arduino:llm`.
+3. Bibliotecas Python **NumPy**, **psutil** e **ncnn**, declaradas em [`python/requirements.txt`](python/requirements.txt) e instaladas automaticamente no contêiner (junto ao **OpenCV** da imagem base).
+4. Modelo YOLOv11s convertido para NCNN (`epis_yolo11s_320.ncnn.param` e `epis_yolo11s_320.ncnn.bin`) presente em `python/modelo_yolo/`.
 5. Câmera USB compatível conectada à placa (`/dev/video0`, índice `0`).
 6. Pendrive USB formatado (FAT32 ou ext4) montado em `/app/pendrive` (armazena `seguranca.db`, `evidencias/` e `dados.json`).
 
 ### Configuração de Credenciais e Parâmetros
 
-Por segurança, `python/config.py` não é versionado pelo Git (incluso em `.gitignore`). Ele armazena exclusivamente o **hash e o salt `scrypt` em `bytes`**, as **constantes anatômicas** e o ponto de montagem do pendrive:
+Por segurança, `python/config.py` não é versionado pelo Git (incluso em [`.gitignore`](.gitignore)). Ele armazena exclusivamente o **hash e o salt `scrypt` em `bytes`**, as **constantes anatômicas** e o ponto de montagem do pendrive:
 
 1. Duplique [`python/config.example.py`](python/config.example.py) para `python/config.py`:
    ```bash
@@ -738,8 +626,8 @@ Por segurança, `python/config.py` não é versionado pelo Git (incluso em `.git
 
 1. Alimente a **Arduino UNO Q** com a câmera USB e o pendrive conectados (montado em `/app/pendrive`).
 2. Abra o **Arduino App Lab**, conecte-se à placa via **SSH** e abra a pasta `Projeto-TCC`.
-3. Clique em **Run**. O contêiner validará as dependências de [`python/requirements.txt`](python/requirements.txt), mapeará os sensores térmicos da CPU, carregará o modelo YOLOv11n no motor NCNN, restaurará `dados.json` (se existir), inicializará a câmera USB, disparará as threads de stream e detecção e subirá o servidor web.
-4. Acesse no navegador o endereço informado no console (ex.: `http://<ip-da-placa>:7000`) e insira a senha configurada para desbloquear o painel.
+3. Clique em **Run**. O App Lab subirá o serviço `arduino:llm` (`LLAMA_ARG_CTX_SIZE=1280`) e o contêiner principal, que mapeará os sensores térmicos da CPU, carregará o `epis_yolo11s_320.ncnn`, registrará as 3 tools do Assistente LLM, restaurará `dados.json` (se existir), inicializará a câmera USB e subirá o servidor web.
+4. Acesse no navegador `http://<ip-da-placa>:7000` e insira a senha configurada para desbloquear o painel **Confere**.
 
 ### Calibrando o Espaço 3D
 
@@ -749,7 +637,13 @@ Por segurança, `python/config.py` não é versionado pelo Git (incluso em `.git
    - **Ponto 2** $\rightarrow (\text{largura},\; 0)$ *(canto fundo-direito)*
    - **Ponto 3** $\rightarrow (\text{largura},\; \text{comprimento})$ *(canto frontal-direito)*
    - **Ponto 4** $\rightarrow (0,\; \text{comprimento})$ *(canto frontal-esquerdo)*
-3. Informe **largura** e **comprimento** reais em metros (`> 0`) e clique em **Enviar**. Após o toast de confirmação (`dados_salvos`), clique em **Voltar** para visualizar a projeção 3D calibrada.
+3. Informe **largura** e **comprimento** reais em metros (`> 0`) e clique em **Enviar**. Após o toast de confirmação, clique em **Voltar** para visualizar a projeção 3D calibrada.
+
+### Utilizando o Assistente de IA Local
+
+1. Na tela de **Câmera**, clique em **Pausar câmera** (`#controle-camera`) e confirme sua senha para suspender a visão computacional e liberar os recursos de hardware da placa.
+2. Acesse o ícone **Assistente de IA Local** (`#botao-chat-llm`) na barra lateral.
+3. Faça perguntas analíticas sobre o banco de dados (ex.: *"Quantos registros o banco tem?"*, *"Qual foi a última ocorrência registrada?"*, *"Quais são as porcentagens por infração?"*) ou solicite relatórios (ex.: *"Exportar banco em PDF"*, *"Baixar relatório em CSV"*).
 
 ---
 
@@ -757,23 +651,22 @@ Por segurança, `python/config.py` não é versionado pelo Git (incluso em `.git
 
 | Parâmetro | Arquivo / Referência | Padrão | Descrição do Impacto |
 | :--- | :--- | :---: | :--- |
-| **Resolução de Captura** | [`python/main.py`](python/main.py) — `Camera(..., resolution=...)` | `(640, 480)` | Resolução nativa da câmera USB (alinhada ao `.video-container`, `#overlay-camera` e `#area-risco`). |
-| **Taxa de Quadros (FPS)** | [`python/main.py`](python/main.py) — `Camera(..., fps=...)` | `15` | Taxa de captura da câmera USB transmitida pela thread `iniciar_camera`. |
-| **Tentativas de Conexão** | [`python/main.py`](python/main.py) — `camera.first_connection_max_retries` | `2` | Limita as retentativas da `base_camera` ao iniciar ou retomar uma câmera desconectada. |
-| **Espera em Pausa** | [`python/visao/camera.py`](python/visao/camera.py) — `CameraPausavel.capture` | `0.3` s | Intervalo de `time.sleep` enquanto a câmera está pausada para evitar *busy-wait*. |
-| **Entrada do Modelo YOLO** | [`python/visao/modelo_yolo.py`](python/visao/modelo_yolo.py) — `_tamanho_entrada` | `320 × 320` | Dimensão de entrada com *Letterbox* (`320×240` + bordas `40 px`) para o `ModeloYoloNCNN`. |
-| **Limiar de Confiança** | [`python/main.py`](python/main.py) — `ModeloYoloNCNN(..., confianca=...)` | `0.4` | Confiança mínima exigida por classe antes da etapa de NMS. |
+| **Resolução e FPS da Câmera** | [`python/main.py`](python/main.py) — `Camera(...)` | `(640, 480)` @ `15` FPS | Resolução nativa e taxa de quadros transmitida pela thread `iniciar_camera`. |
+| **Tentativas de Conexão USB** | [`python/main.py`](python/main.py) — `camera.first_connection_max_retries` | `2` | Limita retentativas ao iniciar ou retomar uma câmera desconectada. |
+| **Espera em Pausa** | [`python/visao/camera/controle_camera.py`](python/visao/camera/controle_camera.py) — `capture` | `0.3` s | `time.sleep` enquanto pausada para evitar *busy-wait*. |
+| **Entrada do Modelo YOLO** | [`python/main.py`](python/main.py) — `ModeloYoloNCNN(..., tamanho_entrada=...)` | `320` (`320×320`) | Dimensão de entrada com *Letterbox* (`320×240` + bordas `40 px`). |
+| **Limiar de Confiança YOLO** | [`python/main.py`](python/main.py) — `ModeloYoloNCNN(..., confianca=...)` | `0.62` | Confiança mínima exigida no pré-filtro vetorial e por classe antes do NMS. |
 | **Limiar de NMS (IoU)** | [`python/main.py`](python/main.py) — `ModeloYoloNCNN(..., limiar_nms=...)` | `0.45` | Sobreposição máxima permitida entre caixas da mesma classe em `_nms_numpy`. |
-| **Threads NCNN (OpenMP)** | [`python/main.py`](python/main.py) — `ModeloYoloNCNN(..., num_threads=...)` | `3` | Núcleos Cortex-A53 dedicados à IA (mantendo 1 núcleo livre para stream/WebUI), com `lightmode=True` e `openmp_blocktime=0`. |
-| **Qualidade JPEG (Stream)** | [`python/visao/detector.py`](python/visao/detector.py) — `iniciar_camera` | `55` | Compressão dos quadros ao vivo enviados via WebSocket (`frame_camera`) para baixa latência. |
-| **Qualidade JPEG (Evidência/3D)** | [`python/visao/detector.py`](python/visao/detector.py) — `_filtrar_salvamento` / `capturar_imagem` | `85` | Qualidade das fotos limpas gravadas no pendrive e do snapshot de `/foto_calibrar`. |
-| **Throttle de Logs e Erros** | [`python/visao/detector.py`](python/visao/detector.py) & [`python/sistema/banco.py`](python/sistema/banco.py) | `5` s | Intervalo mínimo entre lotes de logs de detecção e entre avisos repetidos de erro de pendrive/banco. |
-| **Distância de Tracking** | [`python/visao/detector.py`](python/visao/detector.py) — `_DISTANCIA_MAXIMA` | `120` px | Distância euclidiana máxima (`< 120`) entre centroides para preservar o mesmo `#ID` entre quadros. |
-| **Timeout / Cooldown por ID** | [`python/visao/detector.py`](python/visao/detector.py) — `_rastrear_operarios` | `20` s | Tempo para expurgo de operários ausentes e intervalo mínimo entre gravações para o mesmo `#ID`. |
-| **Zonas Anatômicas** | `python/config.py` — `CABECA`, `TRONCO`, `TESTA_OPERARIO`, `PEITO` | `(-0.15, 0.35)`, `(0.36, 0.80)`, `0.10`, `0.55` | Frações verticais da caixa do operário injetadas em `Deteccao` para validar e associar EPIs. |
-| **Sensores Térmicos da CPU** | [`python/sistema/telemetria.py`](python/sistema/telemetria.py) — `_SENSORES_CPU` | `("cpuss0-thermal", "cpuss1-thermal")` | Sensores `sysfs` mapeados no boot para leitura instantânea da temperatura do SoC. |
-| **Polling da Telemetria** | [`assets/js/componentes/telemetria_placa.js`](assets/js/componentes/telemetria_placa.js) | `1000` ms | Frequência de consulta a `GET /telemetria_placa` enquanto o popover está aberto. |
-| **Cena 3D (Piso / Suavização / Expiração)** | [`assets/js/telas/3d/tela_3d.js`](assets/js/telas/3d/tela_3d.js) | `4×3` m / `0.15` / `1500` ms | Piso inicial antes da calibração, fator de interpolação por frame e remoção por inatividade. |
+| **Threads NCNN (OpenMP)** | [`python/main.py`](python/main.py) — `ModeloYoloNCNN(..., num_threads=...)` | `3` | Núcleos Cortex-A53 dedicados ao YOLO (`lightmode=True`, `openmp_blocktime=0`). |
+| **Janela de Contexto LLM** | [`app.yaml`](app.yaml) — `LLAMA_ARG_CTX_SIZE` / `LLAMA_ARG_THREADS` | `"1280"` / `"4"` | Teto do KV Cache no `llama.cpp` dimensionado para estabilidade nos ~1,7 GiB de RAM da UNO Q. |
+| **Geração e Memória LLM** | [`python/main.py`](python/main.py) — `LargeLanguageModel(...)` | `max_tokens=512`, `temp=0.1`, `mem=6` | Limite de saída, temperatura baixa para determinismo nas tools e janela de 6 mensagens. |
+| **Fuso Horário do Banco** | [`python/sistema/banco.py`](python/sistema/banco.py) — `self._FUSO_BR` | `UTC-3` (`timedelta(hours=-3)`) | Garante timestamps em horário de Brasília independente do fuso UTC do Docker. |
+| **Qualidade JPEG (Stream / Banco)** | [`python/visao/camera/detector.py`](python/visao/camera/detector.py) | `55` / `85` | Compressão leve para baixa latência no stream e alta nitidez nas evidências/calibração. |
+| **Throttle de Logs e Erros** | [`python/visao/camera/detector.py`](python/visao/camera/detector.py) & [`python/sistema/banco.py`](python/sistema/banco.py) | `5` s | Intervalo mínimo entre alertas de detecção e entre avisos repetidos de erro de armazenamento. |
+| **Tracking e Cooldown por ID** | [`python/visao/camera/detector.py`](python/visao/camera/detector.py) — `_rastrear_operarios` | `< 120` px / `20` s | Distância máxima entre centroides e tempo de expurgo/cooldown entre gravações do mesmo `#ID`. |
+| **Zonas Anatômicas** | `python/config.py` — `CABECA`, `TRONCO`, `TESTA_OPERARIO`, `PEITO` | `(-0.15, 0.35)`, `(0.36, 0.80)`, `0.10`, `0.55` | Frações verticais da caixa do operário para validação e associação espacial dos EPIs. |
+| **Gráfico Offscreen do PDF** | [`assets/js/telas/dashboard/exportar_pdf.js`](assets/js/telas/dashboard/exportar_pdf.js) | `500 × 500` px (`dpr=1`) | Canvas temporário sem animação para exportação nítida do gráfico em qualquer tela. |
+| **Cena 3D (Piso / Suavização / Expiração)** | [`assets/js/telas/3d/tela_3d.js`](assets/js/telas/3d/tela_3d.js) | `4×3` m / `0.15` / `1500` ms | Piso padrão pré-calibração, interpolação por frame e remoção de cápsulas inativas. |
 
 ---
 
@@ -784,4 +677,4 @@ Projeto desenvolvido como Trabalho de Conclusão de Curso (**TCC**) por:
 - **Lucas Perine** ([GitHub](https://github.com/LucasPerine93))
 - **Victor Rodrigues** ([GitHub](https://github.com/victorvrf))
 
-**Foco da Pesquisa**: Aplicação prática de Inteligência Artificial Embarcada (Edge AI), Arquitetura de Software Concorrente e Visão Computacional na mitigação de acidentes de trabalho e automação da fiscalização de conformidade em ambientes industriais de alto risco.
+**Foco da Pesquisa**: Aplicação prática de Inteligência Artificial Embarcada Multimodal (Visão Computacional C++/NCNN + Agentes LLM Locais com *Function Calling*), Arquitetura de Software Concorrente e Gêmeos Digitais 3D na mitigação de acidentes de trabalho e automação da fiscalização de conformidade em ambientes industriais de alto risco.
