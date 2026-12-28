@@ -5,6 +5,10 @@ import {
   CANTOS, CAMERA, EPI_LIVRES, N_LIVRES, PIXELS_CALIBRACAO, PLACA, SERVIDOR, TORRE, ZONAS, contagemRede, faixa, limitar, noPlanoDaImagem,
 } from './cenario.ts';
 import type { Quadro, V3 } from './CenaSite.tsx';
+import { narrativa } from './narrativa.ts';
+import { planta } from './malha.ts';
+import { PisoDesenhado } from './PisoDesenhado.tsx';
+import { Trabalhador, TRABALHADOR } from './Trabalhador.tsx';
 
 type Ponto = { x: number; y: number };
 export type Camada = { atualizar: (q: Quadro, projetar: (p: V3) => Ponto | null) => void };
@@ -26,23 +30,23 @@ type Marcador = {
 
 const visivelEntre = (g: number, a: number, b: number, rampa = 0.08) => faixa(g, a, a + rampa) * (1 - faixa(g, b - rampa, b));
 const canto = (p: readonly { x: number; z: number }[]) => ({ x: Math.min(...p.map((v) => v.x)), z: Math.min(...p.map((v) => v.z)) });
-const ROTULO_ZONA = ['', 'Normal · fora da zona', 'Suspeito · sem capacete', 'Confirmado · zona de risco sem capacete', 'Resolvido · saiu da zona'];
+const ROTULO_ZONA = ['', 'Fora da área', 'Sem capacete, entrando na área', 'Registrado · sem capacete na área de risco', 'Saiu da área'];
 
 const MARCADORES: Marcador[] = [
   ...[0, 1].map<Marcador>((i) => ({
     id: `coord-${i}`,
     ancora: (q) => [q.livres[i]!.x + 0.4, 0, q.livres[i]!.z],
-    opacidade: (q) => 1 - faixa(q.g, 0.5, 0.9),
+    opacidade: (q) => 1 - faixa(q.g, 0.25, 0.6),
     texto: (q) => `x ${dec(q.livres[i]!.x)} m · z ${dec(q.livres[i]!.z)} m`,
     alinhar: 'direita',
   })),
-  { id: 'eixo-x', ancora: () => [6, 0, -0.45], opacidade: (q) => 1 - faixa(q.g, 0.5, 0.9), conteudo: 'x = 6 m', alinhar: 'centro' },
-  { id: 'eixo-z', ancora: () => [-0.55, 0, 8], opacidade: (q) => 1 - faixa(q.g, 0.5, 0.9), conteudo: 'z = 8 m', alinhar: 'centro' },
+  { id: 'eixo-x', ancora: () => [6, 0, -0.45], opacidade: (q) => 1 - faixa(q.g, 0.25, 0.6), conteudo: 'x = 6 m', alinhar: 'centro' },
+  { id: 'eixo-z', ancora: () => [-0.55, 0, 8], opacidade: (q) => 1 - faixa(q.g, 0.25, 0.6), conteudo: 'z = 8 m', alinhar: 'centro' },
   {
     id: 'cam',
     ancora: () => [CAMERA.posicao[0], CAMERA.posicao[1] + 0.35, CAMERA.posicao[2]],
-    opacidade: (q) => Math.max(visivelEntre(q.g, 1.75, 2.32), visivelEntre(q.g, 3.45, 4.1)),
-    conteudo: 'CAM-01',
+    opacidade: (q) => visivelEntre(q.g, 3.45, 4.1),
+    conteudo: 'câmera',
     alinhar: 'acima',
   },
   ...PIXELS_CALIBRACAO.map<Marcador>((p, i) => ({
@@ -59,7 +63,7 @@ const MARCADORES: Marcador[] = [
   ...CANTOS.map<Marcador>((c, i) => ({
     id: `m-${i}`,
     ancora: () => [c.x, 0, c.z],
-    opacidade: (q) => (q.g < 4.3 ? faixa(q.pPixel, 0.86, 0.95) * (1 - faixa(q.g, 4.05, 4.2)) : 0),
+    opacidade: (q) => (q.g < 4.3 ? faixa(q.pPixel, 0.74, 0.82) * (1 - faixa(q.g, 4.05, 4.2)) : 0),
     conteudo: (
       <>
         <span className="text-sinal">P{i + 1}</span> ({dec(c.x)}; {dec(c.z)}) m
@@ -72,7 +76,8 @@ const MARCADORES: Marcador[] = [
     return {
       id: `zona-${z.id}`,
       ancora: () => [c.x + 0.1, z.altura, c.z + 0.1],
-      opacidade: (q) => visivelEntre(q.g, 4.15, 6.1),
+      // O aviso do registro ocupa o lugar do nome da área de risco enquanto ela está vermelha.
+      opacidade: (q) => (z.risco && q.eZona === 3 ? 0 : visivelEntre(q.g, 4.15, 5.12)),
       conteudo: (
         <>
           {z.nome}
@@ -142,7 +147,7 @@ function Caixa({ estado, rotulo, curto = rotulo, refEl, tracejada, cor, lugar = 
   const Icone = estado === 'ok' ? CircleCheck : estado === 'nao' ? TriangleAlert : estado === 'incerto' ? CircleDashed : null;
   return (
     <div ref={refEl} className={cn('absolute top-0 left-0 border', tracejada && 'border-dashed', cor)} style={{ opacity: 0 }}>
-      {rotulo && <span className={cn(!curto && 'max-lg:hidden', 'absolute inline-flex items-center gap-1 bg-grafite/85 px-1 font-mono text-xs whitespace-nowrap text-texto', LUGAR_ROTULO[lugar])}>
+      {rotulo && <span className={cn(!curto && 'max-lg:hidden', 'absolute inline-flex items-center gap-1 bg-grafite/85 px-1 text-[13px] whitespace-nowrap text-texto', LUGAR_ROTULO[lugar])}>
         {Icone && <Icone aria-hidden className="size-3" strokeWidth={1.5} />}
         <span className="max-lg:hidden">{rotulo}</span>
         <span className="lg:hidden">{curto}</span>
@@ -156,18 +161,19 @@ export function Sobreposicao({ ref }: { ref: Ref<Camada> }) {
   const textos = useRef<(HTMLSpanElement | null)[]>([]);
   const ultimoTexto = useRef<string[]>([]);
   const quadro = useRef<HTMLDivElement>(null);
-  const relogio = useRef<HTMLSpanElement>(null);
   const caixas = useRef<(HTMLDivElement | null)[]>([]);
-  const ultimoSegundo = useRef(-1);
+  const figura = useRef<HTMLDivElement>(null);
+  const papel = useRef<HTMLDivElement>(null);
   const larguras = useRef<number[]>([]);
 
   useImperativeHandle(ref, () => ({
     atualizar(q, projetar) {
       const W = document.documentElement.clientWidth;
+      const rotulos = 1 - faixa(narrativa.topo, 0, 0.2);
       MARCADORES.forEach((m, i) => {
         const el = marcadores.current[i];
         if (!el) return;
-        const o = m.opacidade(q);
+        const o = m.opacidade(q) * rotulos;
         const a = o > 0.01 ? m.ancora(q) : null;
         const p = a && projetar(a);
         if (!p) {
@@ -191,8 +197,36 @@ export function Sobreposicao({ ref }: { ref: Ref<Camada> }) {
         if (m.classe && textos.current[i]) textos.current[i]!.dataset.tom = m.classe(q);
       });
 
+      // A planta desenhada, no mesmo lugar e na mesma escala do piso 3D visto de cima.
+      const p2 = papel.current;
+      if (p2) {
+        p2.style.opacity = String(narrativa.claro);
+        p2.style.visibility = narrativa.claro > 0.002 ? 'visible' : 'hidden';
+        p2.style.backgroundSize = `${planta.s}px ${planta.s}px`;
+        p2.style.backgroundPosition = `${planta.cx - 3 * planta.s - 0.5}px ${planta.cy - 4 * planta.s - 0.5}px`;
+        const d = p2.firstElementChild as HTMLElement;
+        d.style.width = `${6 * planta.s}px`;
+        d.style.height = `${8 * planta.s}px`;
+        d.style.transform = `translate3d(${planta.cx - 3 * planta.s}px, ${planta.cy - 4 * planta.s}px, 0)`;
+      }
+
+      // O trabalhador do filme, em pé no ponto da cápsula 0 e na altura dela.
+      const fig = figura.current;
+      if (fig) {
+        const w = q.livres[0]!;
+        const pe = narrativa.figura > 0.01 ? projetar([w.x, 0, w.z]) : null;
+        const topo = pe && projetar([w.x, 1.78, w.z]);
+        if (!pe || !topo) fig.style.opacity = '0';
+        else {
+          const s = (pe.y - topo.y) / TRABALHADOR.altura;
+          fig.style.opacity = String(narrativa.figura);
+          fig.style.width = `${TRABALHADOR.larguraTotal * s}px`;
+          fig.style.transform = `translate3d(${pe.x - TRABALHADOR.eixo * s}px, ${topo.y - TRABALHADOR.sobra * s}px, 0)`;
+        }
+      }
+
       // Quadro da câmera: os cantos são os do plano da imagem projetados na tela.
-      const oQuadro = visivelEntre(q.g, 2.42, 3.22);
+      const oQuadro = visivelEntre(q.g, 2.42, 3.22) * (1 - faixa(narrativa.perto, 0, 0.12));
       const el = quadro.current;
       if (!el) return;
       if (oQuadro < 0.01) {
@@ -206,24 +240,22 @@ export function Sobreposicao({ ref }: { ref: Ref<Camada> }) {
       el.style.transform = `translate3d(${a.x}px, ${a.y}px, 0)`;
       el.style.width = `${b.x - a.x}px`;
       el.style.height = `${b.y - a.y}px`;
-      const s = Math.floor(Date.now() / 1000);
-      if (s !== ultimoSegundo.current && relogio.current) {
-        ultimoSegundo.current = s;
-        relogio.current.textContent = `${new Date(s * 1000).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
-      }
-      const oCaixas = oQuadro * (1 - faixa(q.g, 2.95, 3.05));
+      const oCaixas = oQuadro * (1 - faixa(q.g, 2.95, 3.05)) * narrativa.caixas;
       for (let i = 0; i < N_LIVRES; i++) {
         const w = q.livres[i]!;
+        // O desenho do trabalhador é mais largo que a cápsula: as caixas acompanham.
+        const largura = i === 0 ? 1 + 0.4 * faixa(narrativa.figura, 0, 0.6) : 1;
+        const oPessoa = i === 0 ? 1 : narrativa.outros;
         [LIMITES_PESSOA, LIMITES_CAPACETE, LIMITES_COLETE].forEach((lim, k) => {
           const caixa = caixas.current[i * 3 + k];
           if (!caixa) return;
-          const pts = lim.map(([dx, y]) => projetar([w.x + dx, y, w.z]));
+          const pts = lim.map(([dx, y]) => projetar([w.x + dx * largura, y, w.z]));
           if (pts.some((p) => !p)) return void (caixa.style.opacity = '0');
           const xs = pts.map((p) => p!.x - a.x);
           const ys = pts.map((p) => p!.y - a.y);
           const x0 = Math.min(...xs);
           const y0 = Math.min(...ys);
-          caixa.style.opacity = String(oCaixas);
+          caixa.style.opacity = String(oCaixas * oPessoa);
           caixa.style.transform = `translate3d(${x0}px, ${y0}px, 0)`;
           caixa.style.width = `${Math.max(...xs) - x0}px`;
           caixa.style.height = `${Math.max(...ys) - y0}px`;
@@ -236,29 +268,31 @@ export function Sobreposicao({ ref }: { ref: Ref<Camada> }) {
     <div className="absolute inset-0 overflow-hidden">
       {MARCADORES.map((m, i) => (
         <div key={m.id} ref={(e) => void (marcadores.current[i] = e)} className={cn('absolute top-0 left-0', m.soLargo && 'max-lg:hidden')} style={{ opacity: 0 }}>
-          <div className={cn('rounded-sm bg-grafite/85 px-1.5 py-0.5 font-mono text-xs whitespace-nowrap text-texto', ALINHAR[m.alinhar ?? 'direita'])}>
+          <div className={cn('rounded-sm bg-grafite/85 px-1.5 py-0.5 text-[13px] whitespace-nowrap text-texto', ALINHAR[m.alinhar ?? 'direita'])}>
             {m.conteudo}
             {m.texto && <span ref={(e) => void (textos.current[i] = e)} className="data-[tom=text-risco-texto]:text-risco-texto" />}
           </div>
         </div>
       ))}
 
+      <div ref={papel} data-tema="claro" className="papel absolute inset-0" style={{ opacity: 0, visibility: 'hidden' }}>
+        <PisoDesenhado className="absolute top-0 left-0" />
+      </div>
+      <div ref={figura} className="absolute top-0 left-0" style={{ opacity: 0 }}>
+        <Trabalhador className="block h-auto w-full" />
+      </div>
       <div ref={quadro} className="absolute top-0 left-0" style={{ opacity: 0 }}>
         {(['top-0 left-0 border-t border-l', 'top-0 right-0 border-t border-r', 'bottom-0 left-0 border-b border-l', 'bottom-0 right-0 border-b border-r'] as const).map((c) => (
           <span key={c} className={cn('absolute size-6 border-texto', c)} />
         ))}
-        <span className="absolute -top-8 left-0 inline-flex items-center gap-2 rounded-full border border-borda-controle bg-grafite px-2.5 py-0.5 font-mono text-xs text-texto">
-          <span className="size-1.5 rounded-full bg-risco" /> CAM-01 · LIVE
-        </span>
-        <span ref={relogio} className="absolute -top-7 right-0 font-mono text-xs text-texto-secundario" />
-        <span className="absolute -bottom-7 left-0 font-mono text-xs text-texto-secundario">ilustração · cápsulas no lugar de pessoas</span>
-        <span className="absolute right-0 -bottom-7 font-mono text-xs text-texto-secundario max-lg:hidden">640 × 480 px</span>
+        <span className="absolute -top-7 left-0 text-[13px] text-texto-secundario">imagem da câmera</span>
+        <span className="absolute -bottom-7 left-0 text-[13px] text-texto-secundario">Ilustração: as cápsulas representam pessoas</span>
         {EPI_LIVRES.flatMap((epi, i) => [
           <Caixa key={`p${i}`} rotulo={i === 0 ? 'pessoa' : ''} lugar="abaixo" cor="border-texto/60" refEl={(e) => void (caixas.current[i * 3] = e)} />,
           epi.capacete === 'PRESENT' ? (
             <Caixa key={`c${i}`} estado="ok" rotulo="capacete" curto={i === 0 ? 'capacete' : ''} cor="border-conforme" refEl={(e) => void (caixas.current[i * 3 + 1] = e)} />
           ) : epi.capacete === 'UNKNOWN' ? (
-            <Caixa key={`c${i}`} estado="incerto" rotulo="capacete: sem verificação" curto="sem verificação" tracejada cor="border-desconhecido" refEl={(e) => void (caixas.current[i * 3 + 1] = e)} />
+            <Caixa key={`c${i}`} estado="incerto" rotulo="capacete: sem verificação" curto="sem verificação" lugar="lado" tracejada cor="border-desconhecido" refEl={(e) => void (caixas.current[i * 3 + 1] = e)} />
           ) : (
             <Caixa key={`c${i}`} estado="nao" rotulo="sem capacete" curto="sem capacete" cor="border-transparent" refEl={(e) => void (caixas.current[i * 3 + 1] = e)} />
           ),

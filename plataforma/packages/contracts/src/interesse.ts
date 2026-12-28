@@ -6,7 +6,7 @@ import { z } from 'zod';
 export const LIMITES_INTERESSE = { nome: 120, email: 254, empresa: 160, mensagem: 2000 } as const;
 
 /** Versão do aviso de privacidade aceito. Mude quando o texto do aviso mudar. */
-export const VERSAO_AVISO_INTERESSE = '2026-12-23';
+export const VERSAO_AVISO_INTERESSE = '2026-12-28';
 
 /** Nome do campo-armadilha. Não usar nada que o navegador ou um gerenciador de senhas reconheça. */
 export const CAMPO_ARMADILHA = 'cf_extra';

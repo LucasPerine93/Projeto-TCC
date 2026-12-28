@@ -311,3 +311,66 @@
     }
   }
 }
+
+/* Site: troca de texto entre as etapas da cena, e legenda do "Assistir". */
+.troca { transition: opacity 0.35s var(--ease-interface), visibility 0.35s; }
+.troca.fora { opacity: 0; visibility: hidden; }
+@keyframes surgir { from { opacity: 0; } }
+.surgir { animation: surgir 0.45s var(--ease-interface); }
+[data-filme] { overflow: hidden; }
+[data-filme] .fora-do-filme { visibility: hidden; }
+
+/* Parte clara: papel com a malha de 1 metro, na medida do piso (malha.ts). */
+.papel {
+  background-color: var(--color-grafite);
+  background-image: linear-gradient(to right, #dfe4e4 1px, transparent 1px), linear-gradient(to bottom, #dfe4e4 1px, transparent 1px);
+}
+.papel-pagina { background-size: var(--m, 77px) var(--m, 77px); background-position: calc(var(--ox, 0px) - 0.5px) -0.5px; }
+@keyframes pulso { from { scale: 0.4; opacity: 1; } to { scale: 1.25; opacity: 0; } }
+.pulso { animation: pulso 2.2s ease-out infinite; }
+.sala { z-index: 1; background: var(--color-superficie); border: 1.5px solid var(--color-texto); padding: calc(var(--m) * 0.8) calc(var(--m) * 1.1); }
+@media (max-width: 1023.98px) { .sala { padding: 1.5rem 1.125rem; margin-inline: -0.5rem; } }
+/* Chegada da pessoa ao símbolo, no fim da página. */
+.cabeca { transform-box: fill-box; transform-origin: center; opacity: 0; scale: 0.4; transition: scale 0.4s var(--ease-interface), opacity 0.1s; }
+[data-chegou] .cabeca { opacity: 1; scale: 1; }
+.pessoa[data-chegou] { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .cabeca { opacity: 1; scale: 1; } .fluxo { display: none; } }
+
+/* Surpresa do rodapé: o ponto final sobe e vira a cabeça do trabalhador (PontoFinal.tsx). */
+.ponto-bola { translate: -50% -50%; margin-top: 2px; scale: 0.38; transition: translate 0.25s var(--ease-interface), scale 0.25s var(--ease-interface); }
+.ponto-quadro { opacity: 0; transition: opacity 0.15s; }
+.ponto-corpo { opacity: 0; }
+.ponto-final .caixa { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.ponto-final:is(:hover, :focus-visible, [aria-pressed='true']) {
+  & .ponto-quadro { opacity: 1; }
+  & .ponto-bola { translate: -50% calc(-50% - 108.8px); scale: 1; transition: translate 0.5s cubic-bezier(0.3, 1.45, 0.5, 1), scale 0.35s; }
+  & .ponto-corpo { opacity: 1; transition: opacity 0.25s 0.4s; }
+  & .caixa { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 0.45s 0.65s var(--ease-interface), opacity 0.01s 0.65s; }
+}
+@media (prefers-reduced-motion: reduce) { .ponto-final :is(span, svg, path) { transition: none !important; } }
+
+/* Textos dentro das cenas desenhadas: no celular a cena encolhe, então a letra cresce para continuar legível. */
+.cena-texto { font-size: 12px; }
+@media (max-width: 639.98px) { .cena-texto { font-size: 19px; } }
+.flash { animation: flash 0.5s ease-out forwards; }
+@keyframes flash { from { opacity: 0.55; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .flash { display: none; } }
+
+/* "Como funciona": as folhas da imagem, o cabo e a lupa. */
+.folhas { perspective: 1500px; transition: height 0.6s var(--ease-interface); }
+.folha { transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), background-color 0.4s, filter 0.3s; outline: 1.5px solid transparent; }
+.folha.solta, .folha:first-child { background: #14181a; }
+.folha.solta { outline-color: #6b7377; }
+.folha.atras:hover { filter: brightness(1.35); }
+.folha-ficha { font-size: 19px; }
+/* Separada, cada folha mostra a cena bem fraca ao fundo, para dar para se situar. Juntas, só a primeira tem a cena. */
+.fundo-folha { opacity: 0; transition: opacity 0.4s; filter: grayscale(1); }
+.solta .fundo-folha { opacity: 0.24; }
+.folhas:not(.aberta) .folha:nth-child(n + 3) .cena-texto { display: none; }
+.cabo { fill: none; stroke: var(--color-texto); stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.viaja { animation: viaja 0.85s linear forwards; }
+@keyframes viaja { from { left: 0; } to { left: calc(100% - 1rem); } }
+@media (max-width: 767.98px) { @keyframes viaja { from { top: 0; } to { top: calc(100% - 1rem); } } }
+.lupa { transition: transform 0.8s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.lupa-marca { transition: left 0.5s, top 0.5s, width 0.5s, height 0.5s; }
+@media (prefers-reduced-motion: reduce) { .folha, .folhas, .lupa, .lupa-marca { transition: none; } .viaja { display: none; } }

@@ -2,8 +2,9 @@ import { createBrowserRouter, Navigate, useLocation, useParams } from 'react-rou
 import { ErroRota } from './portal/ErroRota.tsx';
 import { Site } from './site/Site.tsx';
 
-// Cada tela do portal é carregada sob demanda: o site e o login não pagam pelo portal.
+// Cada tela do portal é carregada sob demanda: o site e o login não pagam pelo portal. As páginas do site também, menos a inicial.
 const carregando = <div aria-busy="true" className="min-h-dvh bg-grafite" />;
+const carregandoClaro = <div aria-busy="true" data-tema="claro" className="min-h-dvh bg-grafite" />;
 const tela = (carregar: () => Promise<Record<string, React.ComponentType>>, nome: string) => async () => ({ Component: (await carregar())[nome]! });
 
 /** Endereços do portal antigo (D-87): continuam valendo, com o resto do caminho e os filtros. */
@@ -24,6 +25,9 @@ const RedirecionaCasos = () => <Navigate to={`/app/ocorrencias${useLocation().se
 
 export const roteador = createBrowserRouter([
   { path: '/', element: <Site /> },
+  { path: '/como-funciona', hydrateFallbackElement: carregandoClaro, lazy: tela(() => import('./site/Paginas.tsx'), 'ComoFunciona') },
+  { path: '/privacidade', hydrateFallbackElement: carregandoClaro, lazy: tela(() => import('./site/Paginas.tsx'), 'Privacidade') },
+  { path: '/contato', hydrateFallbackElement: carregandoClaro, lazy: tela(() => import('./site/Paginas.tsx'), 'PaginaContato') },
   { path: '/app/entrar', hydrateFallbackElement: carregando, lazy: tela(() => import('./portal/Entrar.tsx'), 'Entrar') },
   {
     path: '/app',
