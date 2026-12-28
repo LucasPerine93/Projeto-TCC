@@ -23,11 +23,11 @@ Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fo
 - **Hospedagem (decidida em 23/12):** o site vai para um servidor da escola, separado da placa; a placa fica local e nunca fala com esse servidor; o portal hospedado mostra só dados simulados. Nada foi publicado ainda, e a hospedagem não entra no TCC.
 
 ## Interessados (Fase E)
-- Formulário do site → `POST /api/v1/interesse` (público, sem sessão) → tabela `Interessado`. Painel em `/app/ajustes/interessados`, só ADMIN, com a permissão conferida na API.
+- Formulário do site (em `/` e em `/contato`, sem o campo empresa, que segue opcional na API: D-112) → `POST /api/v1/interesse` (público, sem sessão) → tabela `Interessado`. Painel em `/app/ajustes/interessados`, só ADMIN, com a permissão conferida na API.
 - Nunca guardar IP junto do contato nem no log. O IP só vira chave do limite (SHA-256, em memória, 1 hora). Limite: `INTERESSE_LIMITE_HORA` (padrão 30).
 - A auditoria dos contatos leva só o id; nunca nome, e-mail, empresa ou mensagem.
 - Retenção: 12 meses (provisório; o texto público não diz "provisório"). Mudar o texto do aviso exige subir `VERSAO_AVISO_INTERESSE` em `packages/contracts/src/interesse.ts`.
-- O e-mail do projeto fica em `apps/web/src/site/contato.ts`. Enquanto for [PREENCHER], `vite build` falha de propósito.
+- O e-mail do projeto fica em `apps/web/src/site/contato.ts`. Enquanto for [PREENCHER], `vite build` falha de propósito. Só `vite build --mode teste` passa, e grava em `node_modules/.build-teste` (D-114).
 - Com `NODE_ENV=production`, a API e o seed recusam os valores do `.env.example` e `WEB_ORIGIN` em localhost (`apps/api/src/producao.ts`). Ao mudar um valor de exemplo, mudar os dois arquivos; um teste confere.
 - Atrás de proxy, ajustar `trust proxy` (hoje `loopback`) antes de confiar no limite por IP (D-69).
 
@@ -36,7 +36,7 @@ Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fo
 - Símbolo: um visto que também é um trabalhador de braço erguido; o ponto amarelo é a cabeça. Usar só os SVG de `C:\dev\marca-confere`, sem mudar forma, cor ou posição.
 - Cores: grafite `#0E1011`, superfície `#16191B`, linha `#2A2F32`, aço `#6B7377`, texto `#ECEAE4`, sinal `#F2A900`, conforme `#3FA66B`, risco `#D9473F`.
 - Fonte da marca: Hanken Grotesk, com IBM Plex Mono nas medidas.
-- O trabalhador de corpo inteiro só aparece em abertura de vídeo, cartaz, campanha e capa de apresentação; nunca no site, no portal, na placa, em documentos ou em ícone.
+- O trabalhador de corpo inteiro só aparece em abertura de vídeo, cartaz, campanha e capa de apresentação; nunca no portal, na placa, em documentos ou em ícone. No site, só na abertura do "Assistir" e no ponto final do rodapé (D-113).
 
 ## Comandos (em `plataforma/`)
 - `npm run dev`: `.env`, PostgreSQL, migrações, seed, API (4000) e web (5173)

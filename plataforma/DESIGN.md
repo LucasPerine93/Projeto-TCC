@@ -18,15 +18,15 @@ colors:
 typography:
   display:
     fontFamily: "Hanken Grotesk, system-ui, sans-serif"
-    fontSize: "clamp(2.75rem, 6.5vw, 6rem)"
+    fontSize: "clamp(2.25rem, 4.3vw, 3.75rem)"
     fontWeight: 600
-    lineHeight: 1.02
+    lineHeight: 1.06
     letterSpacing: "-0.025em"
   headline:
     fontFamily: "Hanken Grotesk, system-ui, sans-serif"
-    fontSize: "clamp(2rem, 3.6vw, 3.25rem)"
+    fontSize: "clamp(1.875rem, 3.4vw, 3rem)"
     fontWeight: 600
-    lineHeight: 1.1
+    lineHeight: 1.08
     letterSpacing: "-0.025em"
   title:
     fontFamily: "Hanken Grotesk, system-ui, sans-serif"
@@ -73,7 +73,6 @@ spacing:
   md: "16px"
   lg: "24px"
   xl: "48px"
-  secao: "160px"
 components:
   botao-site:
     backgroundColor: "{colors.sinal}"
@@ -108,10 +107,10 @@ components:
 
 **Norte criativo: "Do pixel ao piso".** A interface se comporta como uma planta técnica viva. O espaço é medido em metros, as linhas são finas e cada marca na tela tem função. O ornamento é a própria medida: coordenadas, grade, vértices, instantes.
 
-O site persuade pela explicação. Uma única cena 3D acompanha a leitura e cada movimento demonstra um passo do sistema. O portal é uma ferramenta de trabalho: denso, calmo, previsível.
+O site persuade pela explicação. Na página inicial, uma única cena 3D mostra o sistema em seis etapas, rolando ou como filme de 50 s ("Assistir"). Depois a pessoa experimenta: leva alguém até a saída, puxa o cabo da internet, separa a imagem em folhas. O portal é uma ferramenta de trabalho: denso, calmo, previsível.
 
 **Características**
-- Quase monocromático: grafite e off-white, com muito espaço vazio no site.
+- Quase monocromático: grafite e off-white, com muito espaço vazio no site. Da cena para baixo, o site é claro.
 - Uma família só, a da marca: Hanken Grotesk em título (600) e texto (400); dado em IBM Plex Mono.
 - Linha de 1 px no lugar de sombra.
 - Cor viva significa sinal ou estado. Nunca decoração.
@@ -126,7 +125,7 @@ O site persuade pela explicação. Uma única cena 3D acompanha a leitura e cada
 - **Texto** (14,7:1 sobre superfície) e **Texto secundário** (6,7:1).
 
 ### Acento
-- **Sinal** (`sinal`): âmbar de segurança. No site: botão principal, pontos de calibração, link ativo e logo. No portal: só no logo oficial (a cabeça do símbolo) e como estado.
+- **Sinal** (`sinal`): âmbar de segurança. No site: botão principal sobre fundo escuro, pontos de calibração e logo. No portal: só no logo oficial (a cabeça do símbolo) e como estado.
 
 ### Estados de EPI
 
@@ -147,7 +146,9 @@ O site persuade pela explicação. Uma única cena 3D acompanha a leitura e cada
 
 ## Portal: dois temas (D-85)
 
-O claro é o padrão; o escuro é escolha da pessoa. São os mesmos nomes de token com outro valor, ligados por `data-tema` no `<html>`. O frontmatter acima vale para o site.
+O claro é o padrão; o escuro é escolha da pessoa. São os mesmos nomes de token com outro valor, ligados por `data-tema` no `<html>`. O frontmatter acima vale para a parte escura do site.
+
+O site usa os mesmos dois conjuntos, sem escolha da pessoa (D-108): escuro no cabeçalho, na cena, no trecho dos 39 segundos e no rodapé; claro no resto da página inicial e nas outras três páginas.
 
 | Token | Claro | Escuro |
 |---|---|---|
@@ -172,10 +173,11 @@ Fontes locais, licença OFL, sem CDN: **Hanken Grotesk** (títulos, texto e inte
 
 - **Tokens:** `--font-titulo`, `--font-weight-titulo` (600) e `--tracking-titulo` (-0,025em) em `src/estilo.css`, aplicados pelo utilitário `titulo`. O tamanho vem de quem usa.
 - **Título e texto corrido** se separam por três coisas, nunca por cor nem caixa-alta: **tamanho** (o título tem pelo menos 1,75 vez o texto ao lado), **peso** (600 contra 400) e **espaço** (mais espaço acima do título que abaixo; texto a 24 px do título de seção no site).
-- **Quebra de linha:** todo título usa `text-wrap: balance`, para não deixar palavra sozinha na última linha. O do início quebra em "Do pixel / ao piso." no desktop e cabe numa linha em 390 px.
+- **Quebra de linha:** todo título usa `text-wrap: balance`, para não deixar palavra sozinha na última linha.
 - **Fórmulas:** variáveis (λ, H, X, Z) em Hanken itálica; números da matriz em mono.
 
-- **Display:** uma vez por página, no máximo 12 palavras.
+- **Display:** só na abertura da página inicial, no máximo 12 palavras. As outras páginas do site usam `clamp(2rem, 3.4vw, 2.875rem)` no título.
+- **Texto do site:** 17 px (1,0625rem), com apoio de título em 18 a 19 px. Dentro de cena desenhada, 12 px, e 19 px no celular, porque o desenho encolhe.
 - **Headline:** abre seção no site. No portal, só no título da página, em 1,25rem, peso 600; o Painel não mostra título.
 - **Title / Body / Body-portal:** medida de texto de 60 a 70 caracteres.
 - **Label:** só para dado técnico. Nunca como sobretítulo decorativo.
@@ -186,14 +188,14 @@ Fontes locais, licença OFL, sem CDN: **Hanken Grotesk** (títulos, texto e inte
 ## Marca
 
 - Nome **Confere**, sem ® nem ™. Frase da marca: "Capacete? Confere. Colete? Confere."
-- **Logo:** só os arquivos oficiais de `C:\dev\marca-confere`, copiados sem mudança. Os cabeçalhos usam o horizontal para fundo escuro (`public/marca/confere-horizontal-cor-fundo-escuro.svg`), com 22 px de altura no site e no login e 27 px no portal, pelo componente `Marca`. O login no tema claro usa o arquivo para fundo claro. O favicon é o `confere-icone-app.svg`.
+- **Logo:** só os arquivos oficiais de `C:\dev\marca-confere`, copiados sem mudança. Os cabeçalhos usam o horizontal para fundo escuro (`public/marca/confere-horizontal-cor-fundo-escuro.svg`), com 24 px de altura no site, 22 px no login e 27 px no portal, pelo componente `Marca`. O login no tema claro usa o arquivo para fundo claro. O favicon é o `confere-icone-app.svg`.
 - Nunca redesenhar, recolorir, trocar o nome em curvas por texto vivo ou mudar a cabeça e o visto de forma, cor ou posição.
-- O trabalhador de corpo inteiro não aparece no site, no portal, em documentos nem em ícones.
-- "Do pixel ao piso" continua como tema da narrativa do site; "Confere" é o nome do produto.
+- O trabalhador de corpo inteiro não aparece no portal, em documentos nem em ícones. No site, só na abertura do "Assistir" e no ponto final do rodapé (D-113).
+- "Do pixel ao piso" continua como tema do projeto, sem aparecer escrito no site; "Confere" é o nome do produto.
 
 ## Layout
 
-- **Site:** 12 colunas, largura máxima de 1440 px, margem de 24 px (celular) a 64 px. Texto em 5 colunas, cena no restante. Entre seções, `secao`; no celular, 96 px.
+- **Site:** largura máxima de 1280 px, com 24 px de margem. Nas partes claras, o fundo é papel com a malha de 1 metro do piso (`.papel`), e o espaço entre seções é medido nela (`--m`, em `malha.ts`). O conteúdo fica em salas: superfície branca, contorno de 1,5 px e uma porta onde a pessoa passa. Uma pessoa vista de cima desce a página pelo corredor até virar a cabeça do símbolo.
 - **Portal:** menu no topo, conteúdo na largura toda com 20 px de margem, 12 px entre blocos. Bloco (`Bloco`) com linha de 1 px, sem canto e sem sombra; o título é um nome, em 14 px, peso 600. Números do período em 25 px (22 px no celular). Abaixo de 900 px, barra embaixo com três telas e "Mais"; alvos de 44 px; a tabela de casos vira lista.
 - **Gráficos do Painel:** SVG desenhado na largura real, para a letra não encolher. Cada um tem descrição para leitor de tela e "Ver em tabela".
 - **Piso 3D:** a cena ocupa a área toda, com painel de 320 px à direita e barra de estado embaixo. Sem a cena (carregando ou erro), o mesmo espaço diz o que houve e traz "Tentar de novo" (`SemCena`).
@@ -235,7 +237,7 @@ Cada animação explica um passo. Se tirar o movimento não muda o entendimento,
 - **Tabela:** `.grade` para número e `.tabela` para lista. Linhas de 1 px, cabeçalho em texto secundário. Abaixo de 900 px a `.tabela` vira lista: `.principal` é o título do item, `data-rotulo` dá o nome de cada valor.
 - **Escolha de poucas opções:** `SEGMENTOS` (abas e modos). Lista longa usa o `<select>` do navegador.
 - **Etiqueta de estado:** ícone, palavra e cor, sem fundo colorido.
-- **Quadro de câmera (assinatura):** cantos marcados, `CAM-01`, instante em UTC e caixas estilizadas. No site, sempre com "ilustração".
+- **Quadro de câmera (assinatura):** cantos marcados, `CAM-01`, instante em UTC e caixas estilizadas. No site, a página diz que as cenas são ilustrações com dados simulados.
 - **Selo de origem (assinatura):** "dados simulados", fixo, com `borda-controle`.
 - **Quatro estados (D-98):** carregando reserva o lugar, sem frase; vazio diz o que falta em uma linha; erro diz o que não abriu e traz "Tentar de novo"; sem permissão diz isso e não mostra o que a API recusaria.
 
@@ -249,6 +251,6 @@ Cada animação explica um passo. Se tirar o movimento não muda o entendimento,
 ### Don't:
 - **Don't** usar gradiente roxo, texto em gradiente, brilho neon, vidro fosco, blobs ou partículas.
 - **Don't** usar emoji como ícone, selo "Novo", depoimento ou logotipo de cliente.
-- **Don't** usar foto de pessoa nem silhueta identificável.
+- **Don't** usar foto de pessoa nem silhueta identificável. A única exceção prevista é a foto dos dois autores em `Quem.tsx`, que ainda não existe.
 - **Don't** dizer ou sugerir que o sistema evita acidentes, para máquinas ou é certificado.
 - **Don't** exibir a nota do `/jury` nem resultado não medido.

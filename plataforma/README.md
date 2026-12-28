@@ -26,9 +26,9 @@ npm run e2e -w @sst/web   # site e portal no navegador (Playwright)
 
 Os testes da API precisam do Docker no ar e usam um banco separado. A comparação da homografia com o código da borda precisa de Python com numpy; sem ele, esse teste é pulado.
 
-Para o `e2e` acabar antes, rode os arquivos em grupos, cada um com portas e banco próprios: `E2E_GRUPO=1 npx playwright test portal` junto com `E2E_GRUPO=2 npx playwright test interesse`, em `apps/web`. O `estados` (vazio, carregando, erro e sem permissão) também pode ser dividido, com `-g "claro"` e `-g "escuro"`. Deixe o `site` por último, sozinho: ele desenha 3D por software e disputa a CPU com os outros. O teste "narrativa" tem limite próprio de 120 s (D-101); o geral é 60 s.
+Para o `e2e` acabar antes, rode os arquivos em grupos, cada um com portas e banco próprios: `E2E_GRUPO=1 npx playwright test portal` junto com `E2E_GRUPO=2 npx playwright test interesse`, em `apps/web`. O `estados` (vazio, carregando, erro e sem permissão) também pode ser dividido, com `-g "claro"` e `-g "escuro"`. Deixe o `site` por último, sozinho: ele desenha 3D por software e disputa a CPU com os outros. Ele também se divide, com `-g "1440 px"` e `-g "390 px"`. O `build` confere a trava do e-mail e os endereços do site em um build de teste. O limite de cada teste é 60 s.
 
-O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-f/` (portal); as telas da F5 nos dois temas estão em `docs/screenshots/fase-f/f5/index.html`, feitas à parte, `fase-5/`, `fase-6/` (site, com e sem 3D) e `faseE/` (formulário de interesse e painel Interessados). As portas de desenvolvimento ficam livres.
+O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-f/` (portal); as telas da F5 nos dois temas estão em `docs/screenshots/fase-f/f5/index.html`, feitas à parte, `fase-5/`, `site-novo/` (site e formulário) e `faseE/` (painel Interessados). As de `fase-6/` são do site antigo. As portas de desenvolvimento ficam livres.
 
 ## Estado
 
@@ -42,19 +42,25 @@ O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a
 | 6. Site | Concluída |
 | 7. Demonstração | Pronta para revisão |
 | E. Formulário e painel de interessados | Pronta para revisão |
+| Site novo | Pronto para revisão |
 
 ## Site
 
-Em `http://localhost:5173/`. Uma página com onze seções ("Do pixel ao piso"): a rolagem conduz uma única cena 3D, do quadro da CAM-01 à homografia, às zonas, à fila offline e ao portal.
+| Endereço | O que tem |
+|---|---|
+| `/` | A cena 3D em seis etapas, "Assistir" (50 s), a travessia, os 39 segundos, a montagem de hoje, quem fez e o contato |
+| `/como-funciona` | A imagem em cinco folhas, o cabo da internet e o que o técnico vê |
+| `/privacidade` | O que é guardado, o que ele não faz e o que ainda não foi medido |
+| `/contato` | O formulário |
 
-- `/?estatico=1` mostra a versão sem 3D, a mesma que aparece sem WebGL ou com movimento reduzido.
-- "Ler o TCC" abre `/tcc.pdf`, cópia local de `TCC_OFICIAL.pdf`. Se o PDF mudar, copie de novo para `apps/web/public/tcc.pdf`.
-- **Créditos:** ficam em `CREDITOS`, no topo de `apps/web/src/site/Site.tsx`, iguais à capa do TCC: UNASP, campus Engenheiro Coelho; Ensino Médio com Habilitação Profissional de Técnico em Informática; Lucas Helou Perine e Victor Rodrigues Ferreira; orientação do Prof. Henrique Fernandes Costa; Engenheiro Coelho, SP, 2027.
-- **Capa estática:** o `index.html` traz o título e as chamadas para aparecerem antes do JavaScript. Se mudar o texto do início em `Site.tsx`, mude lá também. O e2e avisa se divergirem.
-- **Hospedagem:** o servidor precisa devolver o `index.html` para as rotas do portal (`/app/...`), como faz o `vite preview`. A `public/404.html` é só para endereços que não existem. Com um domínio definido, acrescente `canonical`, `sitemap.xml` e a URL absoluta do `og:image`.
-- **Formulário de interesse** (seção "Tem interesse? Fale com a gente.", antes dos créditos): nome, e-mail, empresa opcional, mensagem e autorização desmarcada, com o aviso de privacidade logo acima. Envia para `POST /api/v1/interesse`; se a API falhar, o texto fica no formulário. Limite de 30 envios por IP em 1 hora (`INTERESSE_LIMITE_HORA`).
-- **E-mail do projeto:** fica em `apps/web/src/site/contato.ts` e ainda é [PREENCHER]. `npm run build -w @sst/web` falha até ele ser preenchido, de propósito.
-- **Medições** das metas B.9 (LCP, Lighthouse, FPS, contraste): [docs/ensaios/site-metas-B9.md](docs/ensaios/site-metas-B9.md).
+- `/?estatico=1` mostra a versão sem 3D, a mesma que aparece sem WebGL ou com movimento reduzido. O Three.js só carrega em `/`.
+- O link do TCC (rodapé e Como funciona) abre `/tcc.pdf`, cópia local de `TCC_OFICIAL.pdf`. Se o PDF mudar, copie de novo para `apps/web/public/tcc.pdf` e confira o número de páginas escrito em `Estrutura.tsx` e em `Paginas.tsx`.
+- **Créditos:** em `apps/web/src/site/Quem.tsx` e no rodapé (`Estrutura.tsx`). A foto da dupla entra em `Quem.tsx`, onde há um comentário.
+- **Capa estática:** o `index.html` traz o cabeçalho e a abertura para aparecerem antes do JavaScript, só em `/`. Se mudar o texto da abertura em `Filme.tsx` ou o menu em `Estrutura.tsx`, mude lá também. O e2e avisa se divergirem.
+- **Hospedagem:** o servidor precisa devolver o `index.html` para `/como-funciona`, `/privacidade`, `/contato` e as rotas do portal (`/app/...`), como faz o `vite preview`. A API não serve o site. A `public/404.html` é só para endereços que não existem. Com um domínio definido, acrescente `canonical`, `sitemap.xml` e a URL absoluta do `og:image`.
+- **Formulário** ("Fale com a gente", no fim da página inicial e em `/contato`): mensagem, com três começos prontos, nome, e-mail e autorização desmarcada, com o aviso "Como usamos seus dados". Envia para `POST /api/v1/interesse`; se a API falhar, o texto fica no formulário. Limite de 30 envios por IP em 1 hora (`INTERESSE_LIMITE_HORA`).
+- **E-mail do projeto:** fica em `apps/web/src/site/contato.ts` e ainda é [PREENCHER]. `npm run build -w @sst/web` falha até ele ser preenchido, de propósito. Para testar o build sem publicar: `npx vite build --mode teste` em `apps/web`, que grava em `node_modules/.build-teste`.
+- **Medições** do site antigo nas metas B.9 (LCP, Lighthouse, FPS, contraste): [docs/ensaios/site-metas-B9.md](docs/ensaios/site-metas-B9.md).
 - **Portão do júri:** [docs/JURY.md](docs/JURY.md).
 
 ## Portal
