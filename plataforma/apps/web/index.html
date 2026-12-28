@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Câmera comum e placa Arduino UNO Q apoiam o monitoramento de capacete e colete e localizam cada pessoa no piso, em metros, sem reconhecimento facial. TCC." />
+    <meta name="description" content="Confere: câmera que confere capacete e colete. TCC no UNASP. Roda em uma placa pequena, funciona sem internet e não usa reconhecimento facial." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
-    <meta property="og:title" content="Do pixel ao piso · Confere" />
-    <meta property="og:description" content="Câmera comum e placa Arduino UNO Q apoiam o monitoramento de capacete e colete e localizam cada pessoa no piso, em metros, sem reconhecimento facial." />
+    <meta property="og:title" content="Confere: câmera que confere capacete e colete" />
+    <meta property="og:description" content="TCC no UNASP. Roda em uma placa pequena, funciona sem internet e não usa reconhecimento facial." />
     <meta property="og:image" content="/og.png" />
-    <meta property="og:image:alt" content="Piso de 6 por 8 metros em grade, com cápsulas no lugar de pessoas e as coordenadas de duas delas em metros." />
+    <meta property="og:image:alt" content="Uma câmera que confere capacete e colete. Ao lado, um piso de 6 por 8 metros em grade, com cápsulas no lugar de pessoas." />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Confere","description":"Sistema embarcado de visão computacional para apoio ao monitoramento do uso de EPI e da presença em zonas de risco, com projeção espacial por homografia.","inLanguage":"pt-BR"}</script>
-    <meta name="theme-color" content="#0E1011" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Confere","description":"Confere: câmera que confere capacete e colete. Ferramenta de apoio à segurança do trabalho.","inLanguage":"pt-BR"}</script>
+    <meta name="theme-color" content="#16191B" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>Do pixel ao piso · Confere</title>
+    <title>Confere: câmera que confere capacete e colete</title>
   </head>
   <body>
     <script>
@@ -29,37 +29,35 @@
     <style>[data-sem-capa] #capa { display: none; }</style>
     <div id="raiz">
       <!--
-        Capa estática do site: o título e as chamadas aparecem antes do JavaScript. O React substitui tudo ao montar.
-        Mantenha igual a Cabecalho e Inicio em src/site/Site.tsx (o e2e site.spec.ts confere o título).
+        Capa estática do site, só em "/": o cabeçalho e a abertura aparecem antes do JavaScript. O React substitui tudo ao montar.
+        Mantenha igual a Cabecalho (src/site/Estrutura.tsx) e Abertura (src/site/Filme.tsx). O e2e site.spec.ts compara os textos.
       -->
-      <div id="capa" class="relative bg-grafite">
-        <header class="absolute inset-x-0 top-0 z-20">
-          <div class="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-6 lg:px-16">
-            <a href="/" class="flex items-center gap-2.5 font-semibold">
-              <img src="/marca/confere-horizontal-cor-fundo-escuro.svg" alt="Confere" width="78" height="22" class="h-[22px] w-auto" />
-            </a>
-            <nav aria-label="Site" class="flex items-center gap-5 text-sm text-texto-secundario">
-              <a href="/?estatico=1" class="inline-flex min-h-11 items-center hover:text-texto">Versão sem 3D</a>
-              <a href="/app" class="inline-flex min-h-11 items-center text-texto hover:underline">Portal</a>
+      <div id="capa" class="bg-grafite text-[1.0625rem]">
+        <header data-tema="escuro" class="sticky top-0 z-20 bg-superficie">
+          <div class="mx-auto flex h-16 w-full max-w-[1280px] items-center gap-7 px-6">
+            <a href="/" class="flex min-h-11 items-center" aria-label="Confere, início"><img src="/marca/confere-horizontal-cor-fundo-escuro.svg" alt="Confere" width="78" height="22" class="h-6 w-auto" /></a>
+            <nav aria-label="Site" class="hidden flex-1 gap-7 md:flex">
+              <a href="/como-funciona" class="inline-flex min-h-11 items-center text-menu hover:text-texto">Como funciona</a>
+              <a href="/privacidade" class="inline-flex min-h-11 items-center text-menu hover:text-texto">Privacidade e limites</a>
             </nav>
+            <a href="/app/entrar" class="inline-flex min-h-11 items-center text-menu hover:text-texto max-md:hidden">Entrar no portal</a>
+            <a href="/contato" class="inline-flex min-h-11 items-center rounded-sm bg-sinal px-4 font-semibold whitespace-nowrap text-[#16191b] hover:bg-[#ffbb1f] max-md:ml-auto">Fale com a gente</a>
+            <span aria-hidden="true" class="-mr-2.5 -ml-4 inline-flex size-11 items-center justify-center md:hidden">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" class="size-6"><path d="M4 5h16M4 12h16M4 19h16" /></svg>
+            </span>
           </div>
         </header>
-        <main class="relative z-10">
-          <section class="relative flex flex-col lg:min-h-svh">
-            <div class="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-4 content-center gap-x-6 px-6 pt-28 pb-16 max-lg:bg-grafite lg:grid-cols-12 lg:px-16 lg:pt-16">
-              <div class="col-span-4 lg:col-span-5">
-                <h1 class="titulo text-[clamp(2.75rem,6.5vw,6rem)] leading-[1.02] text-balance">Do pixel ao piso.</h1>
-                <p class="mt-6 max-w-[46ch] text-lg leading-relaxed text-texto-secundario">
-                  Uma câmera comum e uma placa Arduino UNO Q observam capacete e colete e localizam cada pessoa no piso, em metros, sem
-                  reconhecimento facial. A decisão acontece na placa, mesmo sem rede.
-                </p>
-                <div class="mt-10 flex flex-wrap gap-3">
-                  <a href="/app/entrar" class="inline-flex h-12 items-center rounded-sm bg-sinal px-6 font-semibold text-grafite">Ver a demonstração</a>
-                  <a href="/tcc.pdf" type="application/pdf" class="inline-flex h-12 items-center gap-2 rounded-sm border border-borda-controle px-6 font-semibold text-texto">Ler o TCC <span class="text-sm font-normal text-texto-secundario">PDF</span></a>
-                </div>
+        <main data-tema="escuro">
+          <div class="relative mx-auto h-[calc(100svh-64px)] w-full max-w-[1280px] px-6">
+            <div class="absolute inset-x-6 top-8 max-w-[34rem] lg:top-1/2 lg:-translate-y-1/2">
+              <h1 class="titulo text-[clamp(2.25rem,4.3vw,3.75rem)] leading-[1.06] text-balance">Uma câmera que confere capacete e colete</h1>
+              <p class="mt-5 max-w-[42ch] text-[1.125rem] leading-relaxed text-[#c5cacc] lg:text-[1.1875rem]">O Confere é o nosso TCC no UNASP. Ele roda em uma placa pequena, funciona sem internet e não usa reconhecimento facial.</p>
+              <div class="mt-7 flex flex-wrap gap-3">
+                <span class="inline-flex min-h-12 items-center gap-2.5 rounded-sm bg-texto px-5 font-semibold text-grafite"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-4"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>Assistir <span class="font-normal">50 s</span></span>
+                <span class="inline-flex min-h-12 items-center rounded-sm border border-borda-controle bg-grafite/70 px-5 font-semibold">Pular a animação</span>
               </div>
             </div>
-          </section>
+          </div>
         </main>
       </div>
     </div>
