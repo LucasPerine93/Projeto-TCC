@@ -1,6 +1,6 @@
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { projetar } from '../src/site/cenario.ts';
 
 // O site público: página inicial, Como funciona, Privacidade e limites, Fale com a gente. Não depende do banco (o formulário está em interesse.spec.ts).
@@ -23,6 +23,10 @@ async function abrirInicio(page: Page) {
   await expect(page.locator('canvas')).toHaveCount(1, { timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready);
 }
+/** Espera a página ser desenhada. O vídeo é emulado pelo processador, e o teste anterior pode deixar a fila cheia por alguns segundos. */
+const pintada = (page: Page) => page.evaluate(() => new Promise<void>((k) => requestAnimationFrame(() => requestAnimationFrame(() => k()))));
+/** Espera o elemento aparecer na tela de verdade, pelo mesmo sinal que o site usa para começar uma animação. */
+const naTela = (alvo: Locator) => alvo.evaluate((e) => new Promise<void>((k) => new IntersectionObserver((avisos) => avisos.at(-1)!.isIntersecting && k(), { threshold: 0.5 }).observe(e)));
 async function semRolagemLateral(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 }
@@ -150,6 +154,7 @@ for (const largura of LARGURAS) {
         await tocar(5.05, 0.4);
       };
       await expect(jogo.getByText('Nada até agora.')).toBeVisible();
+      await pintada(page);
       return { jogo, sala, tocar, peloLadoDaBancada };
     };
 
@@ -183,8 +188,14 @@ for (const largura of LARGURAS) {
 
     test('travessia só pelo teclado, com e sem registro', async ({ page }) => {
       const { jogo, sala } = await abrirTravessia(page);
-      /** Segura a seta como uma pessoa: repete até a condição valer. */
-      const andar = async (tecla: string, vezes: number) => { for (let i = 0; i < vezes; i++) { await page.keyboard.press(tecla); await page.waitForTimeout(430); } };
+      /** Uma seta por vez, esperando o fim do passo: a marca do destino some quando a pessoa chega. */
+      const andar = async (tecla: string, vezes: number) => {
+        for (let i = 0; i < vezes; i++) {
+          await page.keyboard.press(tecla);
+          await pintada(page);
+          await expect.poll(() => sala.locator('ellipse[rx="11"]').count(), { intervals: [100] }).toBe(0);
+        }
+      };
       await jogo.getByRole('button', { name: /^Colete/ }).focus();
       await page.keyboard.press('Enter');
       await sala.focus();
@@ -213,6 +224,7 @@ for (const largura of LARGURAS) {
       await page.goto('/como-funciona');
       const folhas = page.getByRole('region', { name: 'Uma imagem, separada em cinco folhas' });
       // Abrem sozinhas quando aparecem na tela.
+      await naTela(folhas.locator('.folhas'));
       await expect(folhas.getByRole('button', { name: 'Juntar tudo' })).toBeVisible();
       for (const [nome, titulo] of [['Imagem', 'Primeiro, só uma imagem'], ['Equipamentos', 'A IA procura capacete e colete'], ['Posição', 'Os pés dizem onde a pessoa está'], ['Área', 'Cada área tem a sua regra'], ['Registro', 'O que sobra é um registro']] as const) {
         const b = folhas.getByRole('group', { name: 'Folhas da imagem' }).getByRole('button', { name: nome, exact: true });
@@ -253,7 +265,8 @@ for (const largura of LARGURAS) {
       expect(lugares.size).toBe(5);
       await expect(page.locator('.lupa-marca')).toHaveCount(0);
 
-      await expect(page.getByRole('main').getByRole('link', { name: /leia o TCC em PDF/ })).toHaveAttribute('href', '/tcc.pdf');
+      // O link do TCC, ligado e desligado, é conferido em build.spec.ts.
+      await expect(page.getByText(/^As cenas são ilustrações com dados simulados\./)).toBeVisible();
       await page.waitForTimeout(800);
       await foto(page, 'como-funciona', largura, true);
       expect(erros).toEqual([]);
