@@ -56,3 +56,4 @@ Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fo
 - Turnos e fuso só em `packages/contracts/src/turnos.ts`; a regra de risco só em `packages/contracts/src/risco.ts`.
 - Decisão que afete a monografia vai para `docs/DECISOES.md`.
 - Trabalhar uma fase por vez: testes, screenshots em `docs/screenshots/<fase>/`, README, commit local e parada para revisão. Nenhum push (regra 7).
+- Mensagem de commit sem a linha "Co-Authored-By: Claude". A configuração está em `.claude/settings.json`, na raiz do repositório.
