@@ -54,6 +54,7 @@ O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a
 | `/contato` | O formulário |
 
 - `/?estatico=1` mostra a versão sem 3D, a mesma que aparece sem WebGL ou com movimento reduzido. O Three.js só carrega em `/`.
+- **Voz do "Assistir":** `apps/web/public/voz/1.mp3` a `7.mp3`, um por legenda. É provisória, feita no ElevenLabs (plano grátis: uso não comercial e crédito obrigatório). Para trocar pela gravação, substitua os sete arquivos e mude `NARRACAO_IA` para `false` em `apps/web/src/site/narracao.ts` (D-119).
 - **TCC no site:** desligado até ficar pronto. Quando o `TCC_OFICIAL.pdf` da raiz for a versão final, ligue `TCC_PRONTO` em `apps/web/src/site/contato.ts`: os links voltam (rodapé e Como funciona), e o build copia o PDF para `/tcc.pdf`. Se ele ainda tiver "PENDÊNCIA DA DUPLA", o build de produção falha e diz as páginas.
 - **Créditos:** em `apps/web/src/site/Quem.tsx` e no rodapé (`Estrutura.tsx`). A foto da dupla entra em `Quem.tsx`, onde há um comentário.
 - **Capa estática:** o `index.html` traz o cabeçalho e a abertura para aparecerem antes do JavaScript, só em `/`. Se mudar o texto da abertura em `Filme.tsx` ou o menu em `Estrutura.tsx`, mude lá também. O e2e avisa se divergirem.
