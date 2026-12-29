@@ -1,20 +1,23 @@
-import { ArrowDown, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { ArrowDown, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Marca } from '@/ui/Marca.tsx';
+import { NARRACAO_IA, useNarracao } from './narracao.ts';
 import { CLAREOU, DURACAO, LEGENDAS, legendaEm, narrativa, quadroDoFilme, sairDoFilme } from './narrativa.ts';
 
 const BOTAO = 'inline-flex size-11 items-center justify-center rounded-sm text-texto hover:bg-elevada';
 
-/** O filme: a cena roda sozinha, com legenda. Espaço pausa, Esc sai. */
+/** O filme: a cena roda sozinha, com legenda e voz. Espaço pausa, Esc sai. */
 export function Assistir({ aoSair }: { aoSair: (etapa: string) => void }) {
   const [rodando, setRodando] = useState(true);
   const [t, setT] = useState(0);
+  const [salto, setSalto] = useState(0);
   const tempo = useRef(0);
   const caixa = useRef<HTMLDivElement>(null);
   const continuar = useRef<HTMLButtonElement>(null);
   const fim = t >= DURACAO;
   const n = legendaEm(t);
   const claro = t >= CLAREOU;
+  const [mudo, alternarMudo] = useNarracao({ n, tempo, rodando, salto });
   const sair = () => aoSair(LEGENDAS[legendaEm(tempo.current)]!.etapa);
   const sairRef = useRef(sair);
   sairRef.current = sair;
@@ -61,6 +64,7 @@ export function Assistir({ aoSair }: { aoSair: (etapa: string) => void }) {
     tempo.current = s;
     quadroDoFilme(s);
     setT(s);
+    setSalto((x) => x + 1);
     setRodando(true);
   };
 
@@ -98,8 +102,10 @@ export function Assistir({ aoSair }: { aoSair: (etapa: string) => void }) {
                 );
               })}
             </div>
+            <button type="button" className={BOTAO} onClick={alternarMudo} aria-label={mudo ? 'Ligar a voz' : 'Desligar a voz'}>{mudo ? <VolumeX aria-hidden className="size-5" /> : <Volume2 aria-hidden className="size-5" />}</button>
           </div>
         )}
+        {fim && NARRACAO_IA && <p className="surgir mt-4 text-center text-[0.9375rem] text-texto-secundario">Narração feita com IA, elevenlabs.io</p>}
       </div>
     </div>
   );
