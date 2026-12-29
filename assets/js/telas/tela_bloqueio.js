@@ -1,5 +1,4 @@
 import { navegarPara} from "../app.js";
-import { ui } from "../core/conexao_ui.js";
 
 export const campoSenha = document.getElementById("caixa-senha");
 const botaoSenha = document.getElementById("enviar-senha");
@@ -7,31 +6,46 @@ const mensagemErro = document.getElementById("mensagem-erro");
 
 let timerTelaBloqueio = null;
 
-botaoSenha.addEventListener("click", () => {
+botaoSenha.addEventListener("click", async () => {
   const senha = String(campoSenha.value).trim();
 
   if (senha === "") {
-    mostrarMensagem("Senha incorreta, tente novamente");
-
+    mostrarMensagem("O campo da senha está vazio");
     return;
   }
 
-  ui.send_message("senha", { senha });
-  campoSenha.value = "";
+  try {
+    const resposta = await fetch("/login", {
+      method: "POST", 
+      headers: { "Content-Type": "application/json" }, 
+      body: JSON.stringify({ senha })
+    });
+
+    if (!resposta.ok) {
+      try {
+        const erro = await resposta.json();
+        if (erro.detail) mostrarMensagem(erro.detail);
+        campoSenha.value = "";
+
+      } catch (erro) {
+        console.error(`Falha na requisição: ${erro}`);
+      }
+      return;
+    }
+
+    navegarPara("camera");
+
+    campoSenha.value = "";
+  } catch (erro) {
+    mostrarMensagem("Falha de conexão com o servidor");
+    console.error(`Falha de conexão com o servidor: ${erro}`);
+  }
 });
 
 campoSenha.addEventListener("keydown", (evento) => {
   if (evento.key === "Enter") {
     botaoSenha.click();
   }
-});
-
-ui.on_message("liberado", () => navegarPara("camera"));
-
-ui.on_message("rejeitado", () => {
-  navegarPara("telaBloqueio");
-
-  mostrarMensagem("Senha incorreta, tente novamente");
 });
 
 function mostrarMensagem(mensagem) {

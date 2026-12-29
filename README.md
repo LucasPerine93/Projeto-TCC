@@ -65,7 +65,7 @@ O sistema opera **100% no dispositivo (Edge Computing) e totalmente offline**, c
 - **Arquitetura Limpa com Orquestrador Central (*Composition Root*)**: Todo o backend (19 arquivos Python organizados em `visao/camera/`, `sistema/llm/`, `sistema/` e `web/`) utiliza **Injeção de Dependências** centralizada exclusivamente em `python/main.py` — zero imports cruzados entre módulos internos, zero variáveis `global`, zero `import config` fora da `main.py` e injeção análoga de callbacks de notificação nos exportadores JavaScript do frontend.
 - **Validação Anatômica Espacial**: Algoritmo geométrico com faixas configuráveis em `python/config.py` que restringe a validação do capacete à região da cabeça/testa e do colete à região do tronco/peito, associando o EPI ao operário mais próximo via distância euclidiana.
 - **Demarcação Dinâmica de Área de Risco (2D *Fail-Safe*)**: Ferramenta interativa no frontend onde o operador clica e arrasta sobre a transmissão de vídeo para delimitar uma zona perigosa retangular em vermelho translúcido, operando diretamente no espaço 2D da imagem de forma independente da calibração 3D e tolerante à oclusão parcial de membros inferiores.
-- **Controle Autenticado de Pausa e Resiliência de Hardware**: Pausa e retomada do hardware da câmera (`CameraPausavel`, com `threading.Lock`), limpeza automática do HUD ao vivo e habilitação coordenada do Assistente LLM mediante senha `scrypt`. Configura `camera.first_connection_max_retries = 2` com política *Fail-Fast* (`CameraError` + `sys.exit(1)`) no boot e *backoff* de `1 s` contra desconexão USB em operação.
+- **Controle Autenticado de Sessão HTTP (`HttpOnly` Cookie + `scrypt`) e Pausa de Hardware**: Protege o acesso ao painel e a todas as rotas REST de leitura, imagens, telemetria e exclusão via `Depends(exigir_login)` no FastAPI, emitindo cookies de sessão criptográficos (`secrets.token_urlsafe(32)`, `HttpOnly`, `SameSite=strict`) com expiração deslizante por inatividade (`30 min`) e revogação explícita (`POST /logout`). Mantém também autenticação `scrypt` para pausar/retomar o hardware da câmera (`CameraPausavel`, com `threading.Lock`), limpeza automática do HUD ao vivo, habilitação coordenada do Assistente LLM e resiliência contra desconexão USB (`first_connection_max_retries = 2`, *Fail-Fast* no boot e *backoff* de `1 s`).
 - **Visualização Espacial 3D ao Vivo (Offline)**: Cena interativa em **Three.js** (`OrbitControls`) 100% local que projeta a posição real dos operários em metros no plano $XZ$ a partir da base da caixa delimitadora (`y2`), utilizando matriz de homografia $3 \times 3$ calculada via **DLT/SVD** (`numpy`). Os operários são renderizados como cápsulas (`CapsuleGeometry`) com interpolação suave, expiração em `1,5 s` e cores semânticas por estado.
 - **Calibração 3D por 4 Pontos**: Lê instantaneamente o último quadro em memória (`GET /foto_calibrar`, sem disputar `/dev/video0`), permite marcar 4 pontos no plano do chão e informar largura/comprimento reais em metros, persistindo em `/app/pendrive/dados.json`.
 - **Rastreamento Multi-operário, Cooldown e Fuso Horário BRT (`UTC-3`)**: Associa operários entre quadros por distância euclidiana ($< 120$ px), aplica cooldown de `20 s` por `#ID` para gravações no SQLite, *throttle* de `5 s` para logs de falha de armazenamento, *rollback* físico de imagens em caso de erro de banco e gravação explícita no fuso horário de Brasília (`UTC-3`), contornando o relógio UTC padrão do contêiner Docker.
@@ -121,8 +121,8 @@ Projeto-TCC/
 │   │       └── detector.py                   # Classe Deteccao (threads de stream e IA, zonas anatômicas, tracking e 3D)
 │   ├── web/                                  # Pacote de comunicação web e autenticação criptográfica
 │   │   ├── __init__.py
-│   │   ├── seguranca.py                      # Classe Seguranca (hashlib.scrypt, Name Mangling e secrets.compare_digest)
-│   │   └── servidor.py                       # Classe Servidor (WebUI, inicialização em 2 fases, rotas HTTP e WebSockets)
+│   │   ├── seguranca.py                      # Classe Seguranca (hashlib.scrypt, Name Mangling e gestão de sessões TTL)
+│   │   └── servidor.py                       # Classe Servidor (WebUI/FastAPI, Depends HttpOnly, rotas HTTP e WebSockets)
 │   └── sistema/                              # Pacote de persistência, telemetria física e inteligência generativa
 │       ├── __init__.py
 │       ├── banco.py                          # Classe Banco (SQLite em fuso UTC-3, JPEGs, KPIs, rollback e throttle 5s)
@@ -333,9 +333,10 @@ O módulo [`python/visao/homografia.py`](python/visao/homografia.py) encapsula n
 
 ### 7. Autenticação e Segurança Criptográfica (`web/seguranca.py` & `config.py`)
 
-O módulo [`python/web/seguranca.py`](python/web/seguranca.py) protege o login do sistema e a alternância de pausa da câmera:
+O módulo [`python/web/seguranca.py`](python/web/seguranca.py) protege o login do sistema, a alternância de pausa da câmera e o ciclo de vida das sessões HTTP em memória (100% Python puro, desacoplado do FastAPI):
 
-- Armazena `salt_salvo` e `hash_salvo` privados via *Name Mangling* (`__salt_salvo`, `__hash_salvo`), rejeita entradas não textuais e valida tentativas com `hashlib.scrypt(..., n=16384, r=8, p=1)` + `secrets.compare_digest` (tempo constante).
+- **Derivação `scrypt` e Tempo Constante**: Armazena `salt_salvo` e `hash_salvo` privados via *Name Mangling* (`__salt_salvo`, `__hash_salvo`), rejeita entradas não textuais e valida tentativas com `hashlib.scrypt(..., n=16384, r=8, p=1)` + `secrets.compare_digest`.
+- **Gestão de Sessões com TTL Deslizante**: Mantém o dicionário privado `self.__sessoes_ativas: dict[str, float]` (`_TEMPO_EXPIRAR = 1800` s / 30 minutos). `criar_sessao()` purga tokens vencidos (`_limpar_expiradas()`) e gera tokens criptográficos de 256 bits (`secrets.token_urlsafe(32)`); `validar_sessao(token)` verifica validade e renova automaticamente a janela de 30 minutos a cada requisição autenticada; `encerrar_sessao(token)` invalida o token imediatamente no logout.
 
 ---
 
@@ -343,8 +344,9 @@ O módulo [`python/web/seguranca.py`](python/web/seguranca.py) protege o login d
 
 O módulo [`python/web/servidor.py`](python/web/servidor.py) centraliza o brick `WebUI` (FastAPI + Socket.IO):
 
+- **Autenticação de Rotas HTTP via Cookie `HttpOnly` (`Depends`)**: Expõe `POST /login` (que grava o cookie `token_sessao` com `httponly=True` e `samesite="strict"`) e `POST /logout` (que invalida a sessão em `Seguranca` e remove o cookie no navegador), protegendo todas as 6 rotas REST de dados, imagens e exclusão com `dependencies=[Depends(self.exigir_login)]` — garantindo envio automático do cookie tanto em chamadas `fetch()` quanto em tags HTML `<img src="...">` sem acoplar `Banco` ou `Telemetria` ao FastAPI.
 - **Coordenação Câmera $\leftrightarrow$ LLM**: Em `alternar_pausa`, ao validar a senha e alterar o estado físico da câmera, aciona imediatamente `self._chat_llm.interromper_inferencia()`, garantindo parada limpa de qualquer geração em curso antes que o YOLO volte a operar.
-- **Isolamento Multi-Cliente (`room=cliente`)**: Além dos eventos de autenticação (`liberado`, `rejeitado`, `estado_camera_negada`, `estado_camera_erro`) e calibração (`dados_salvos`), todos os eventos individuais do Assistente LLM (`criar_novo_campo`, `resposta`, `erro`) e os disparos de download das tools (`baixar_pdf` e `baixar_csv`, via `self._chat_llm.cliente_atual()`) são entregues exclusivamente à aba/sessão solicitante.
+- **Isolamento Multi-Cliente (`room=cliente`)**: Eventos individuais de controle (`estado_camera_negada`, `estado_camera_erro`, `dados_salvos`), todo o streaming e feedback de erros do Assistente LLM (`criar_novo_campo`, `resposta`, `erro`) e os disparos de download das tools (`baixar_pdf` e `baixar_csv`, via `self._chat_llm.cliente_atual()`) são entregues exclusivamente à aba/sessão solicitante.
 
 ---
 
@@ -441,13 +443,13 @@ A interface web foi projetada sob a identidade visual **Confere** como uma Singl
                          │      Tela de Bloqueio     │
                          │     (#tela-bloqueio)      │
                          └─────────────┬─────────────┘
-                                       │ Senha correta (WS: liberado)
+                                       │ POST /login (Cookie HttpOnly)
                                        ▼
   ┌───────────────────────────────────────────────────────────────────────────────────┐
   │                    Barra Lateral Persistente (#barra-lateral)                     │
   │ [Câmera] [Dashboard] [Galeria] [Modelo 3D] [Chat IA] │ [Telemetria] │ [Bloquear]  │
   └───┬──────────┬──────────┬──────────┬──────────┬──────┴──────┬───────┴──────┬──────┘
-      │          │          │          │          │             │ Hover        └──► #tela-bloqueio
+      │          │          │          │          │             │ Hover        └──► POST /logout + #tela-bloqueio
       ▼          ▼          ▼          ▼          ▼             ▼
 ┌───────────┐┌────────┐┌────────┐┌────────┐┌───────────┐ ┌──────────────────┐
 │  Câmera   ││ Painel ││Galeria ││ Modelo ││Assistente │ │    Popover de    │
@@ -469,9 +471,9 @@ A interface web foi projetada sob a identidade visual **Confere** como uma Singl
 ### Componentes e Recursos Visuais
 
 1. **Tela de Bloqueio (`telas/tela_bloqueio.js` & `tela_bloqueio.css`)**:
-   - Exibe o logotipo oficial `confere-horizontal.svg`, bloqueia o acesso inicial (ocultando a barra lateral via CSS `:has()`) e valida a senha via WebSocket com *toast* protegido por `clearTimeout`.
+   - Exibe o logotipo oficial `confere-horizontal.svg`, bloqueia o acesso inicial (ocultando a barra lateral via CSS `:has()`) e autentica via `POST /login` (recebendo o cookie `HttpOnly` `token_sessao`) com *toast* protegido por `clearTimeout`.
 2. **Barra Lateral Persistente (`#barra-lateral`)**:
-   - Menu fixo à esquerda com o símbolo `confere-simbolo.svg` (convertido em barra inferior responsiva em telas $\le 820\text{ px}$), navegando entre Câmera, Painel Analítico, Galeria, Modelo 3D, Assistente de IA Local, Popover de Telemetria e Bloqueio.
+   - Menu fixo à esquerda com o símbolo `confere-simbolo.svg` (convertido em barra inferior responsiva em telas $\le 820\text{ px}$), navegando entre Câmera, Painel Analítico, Galeria, Modelo 3D, Assistente de IA Local, Popover de Telemetria e Bloqueio (que aciona `POST /logout` revogando a sessão).
 3. **Painel Flutuante de Telemetria (`componentes/telemetria_placa.js`)**:
    - Polling HTTP sob demanda (`1000 ms` via *hover*, com flag `buscandoDados`) exibindo CPU %, Temperatura °C, RAM (GiB) e estado/espaço do pendrive.
 4. **Tela da Câmera ao Vivo em 3 Camadas (`telas/camera/tela_camera.js` & `tela_canvas.js`)**:
@@ -496,28 +498,27 @@ A interface web foi projetada sob a identidade visual **Confere** como uma Singl
 
 ### Rotas HTTP REST (FastAPI)
 
-Registradas em `Servidor._registrar_rotas_http()` ([`python/web/servidor.py`](python/web/servidor.py)):
+Registradas em `Servidor._registrar_rotas_http()` ([`python/web/servidor.py`](python/web/servidor.py)) via `self._ui.app.add_api_route`:
 
-| Método | Rota | Parâmetros | Tipo Retorno | Descrição |
-| :---: | :--- | :--- | :---: | :--- |
-| `GET` | `/foto/{nome_foto}` | `nome_foto` (path) | `image/jpeg` | Consulta `Banco.pegar_foto` (sanitizado com `os.path.basename`) e retorna a imagem via `FileResponse` (ou `"Foto não encontrada"` se ausente). |
-| `GET` | `/listar_ocorrencias` | N/A | `application/json` | Retorna a lista de ocorrências do SQLite ordenada por `id DESC`, com `caminho_foto` reduzido ao basename e `deteccoes_frame` desserializado. |
-| `GET` | `/foto_calibrar` | N/A | `image/jpeg` | Codifica o último quadro em memória (`Deteccao.capturar_imagem`, JPEG `quality=85`) para calibração 3D (ou HTTP `503` se pausada/indisponível). |
-| `GET` | `/dashboard_dados` | N/A | `application/json` | Retorna total de observações, resumo quantitativo, taxas percentuais e eventos recentes (`Banco.calcular_dados_dashboard`), consumido pelo Dashboard e pelas tools de exportação do Chat LLM. |
-| `GET` | `/telemetria_placa` | N/A | `application/json` | Retorna uso/temperatura de CPU, RAM usada/total (GiB) e status/espaço do pendrive (`Telemetria.coletar_telemetria`). |
-| `DELETE` | `/excluir_ocorrencias` | `imagem_deletar` (query),<br>`id` (query) | `application/json` (`null`) | Remove o JPEG correspondente no pendrive (`os.path.basename`) e apaga o registro pelo `id` no SQLite (`Banco.excluir_ocorrencias`). |
+| Método | Rota | Autenticação | Parâmetros | Tipo Retorno | Descrição |
+| :---: | :--- | :---: | :--- | :---: | :--- |
+| `POST` | `/login` | Pública | `{"senha": "<str>"}` (JSON body) | `application/json` | Valida a senha via `Seguranca.validar_senha`, cria sessão em memória e define o cookie `token_sessao` (`HttpOnly`, `SameSite=strict`), ou retorna HTTP `401`. |
+| `POST` | `/logout` | Pública | `token_sessao` (cookie) | `application/json` | Revoga o token ativo em `Seguranca.encerrar_sessao` e remove o cookie `token_sessao` do navegador. |
+| `GET` | `/foto/{nome_foto}` | Cookie `HttpOnly` | `nome_foto` (path) | `image/jpeg` | Protegida por `Depends(exigir_login)`. Consulta `Banco.pegar_foto` (`os.path.basename`) e retorna via `FileResponse`. |
+| `GET` | `/listar_ocorrencias` | Cookie `HttpOnly` | N/A | `application/json` | Protegida por `Depends(exigir_login)`. Retorna ocorrências do SQLite ordenadas por `id DESC`. |
+| `GET` | `/foto_calibrar` | Cookie `HttpOnly` | N/A | `image/jpeg` | Protegida por `Depends(exigir_login)`. Codifica o último quadro em memória (`Deteccao.capturar_imagem`, JPEG `quality=85`) ou retorna HTTP `503`. |
+| `GET` | `/dashboard_dados` | Cookie `HttpOnly` | N/A | `application/json` | Protegida por `Depends(exigir_login)`. Retorna KPIs, taxas percentuais e eventos recentes (`Banco.calcular_dados_dashboard`). |
+| `GET` | `/telemetria_placa` | Cookie `HttpOnly` | N/A | `application/json` | Protegida por `Depends(exigir_login)`. Retorna CPU %, Temperatura °C, RAM (GiB) e estado/espaço do pendrive (`Telemetria.coletar_telemetria`). |
+| `DELETE` | `/excluir_ocorrencias` | Cookie `HttpOnly` | `imagem_deletar` (query),<br>`id` (query) | `application/json` (`null`) | Protegida por `Depends(exigir_login)`. Remove o JPEG no pendrive (`os.path.basename`) e apaga o registro no SQLite. |
 
 ---
 
 ### Mensageria WebSocket (`WebUI`)
 
-Comunicação bidirecional via Socket.IO gerenciada pela classe `Servidor` ([`python/web/servidor.py`](python/web/servidor.py)) — **10 eventos recebidos** e **19 eventos emitidos**:
+Comunicação bidirecional via Socket.IO gerenciada pela classe `Servidor` ([`python/web/servidor.py`](python/web/servidor.py)) — **9 eventos recebidos** e **17 eventos emitidos**:
 
 | Evento | Direção | Escopo | Payload | Descrição |
 | :--- | :---: | :---: | :--- | :--- |
-| `senha` | Cliente ➔ Servidor | — | `{"senha": "<string>"}` | Submete a senha da tela de bloqueio para validação via `Seguranca.validar_senha`. |
-| `liberado` | Servidor ➔ Cliente | `room=cliente` | `{}` | Autoriza o desbloqueio da interface apenas na sessão solicitante. |
-| `rejeitado` | Servidor ➔ Cliente | `room=cliente` | `{}` | Indica senha inválida no login. |
 | `frame_camera` | Servidor ➔ Cliente | Broadcast | `{"frame": "<base64_jpeg>"}` | Transmite quadros ao vivo (~15 FPS, JPEG `quality=55`). |
 | `caixas_inferencia` | Servidor ➔ Cliente | Broadcast | `{"operarios": [...]}` | Transmite caixas delimitadoras, `#ID`, EPIs associados e classificações para o HUD `#overlay-camera`. |
 | `area_marcada` | Cliente ➔ Servidor | — | `{"x1": N, "y1": N, "x2": N, "y2": N}` | Define e ativa as coordenadas do retângulo 2D de área de risco. |
@@ -660,6 +661,7 @@ Por segurança, `python/config.py` não é versionado pelo Git (incluso em [`.gi
 | **Threads NCNN (OpenMP)** | [`python/main.py`](python/main.py) — `ModeloYoloNCNN(..., num_threads=...)` | `3` | Núcleos Cortex-A53 dedicados ao YOLO (`lightmode=True`, `openmp_blocktime=0`). |
 | **Janela de Contexto LLM** | [`app.yaml`](app.yaml) — `LLAMA_ARG_CTX_SIZE` / `LLAMA_ARG_THREADS` | `"1280"` / `"4"` | Teto do KV Cache no `llama.cpp` dimensionado para estabilidade nos ~1,7 GiB de RAM da UNO Q. |
 | **Geração e Memória LLM** | [`python/main.py`](python/main.py) — `LargeLanguageModel(...)` | `max_tokens=512`, `temp=0.1`, `mem=6` | Limite de saída, temperatura baixa para determinismo nas tools e janela de 6 mensagens. |
+| **Expiração de Sessão HTTP** | [`python/web/seguranca.py`](python/web/seguranca.py) — `_TEMPO_EXPIRAR` | `1800` s (`30` min) | TTL deslizante dos tokens de cookie `HttpOnly` em memória antes de exigir novo login. |
 | **Fuso Horário do Banco** | [`python/sistema/banco.py`](python/sistema/banco.py) — `self._FUSO_BR` | `UTC-3` (`timedelta(hours=-3)`) | Garante timestamps em horário de Brasília independente do fuso UTC do Docker. |
 | **Qualidade JPEG (Stream / Banco)** | [`python/visao/camera/detector.py`](python/visao/camera/detector.py) | `55` / `85` | Compressão leve para baixa latência no stream e alta nitidez nas evidências/calibração. |
 | **Throttle de Logs e Erros** | [`python/visao/camera/detector.py`](python/visao/camera/detector.py) & [`python/sistema/banco.py`](python/sistema/banco.py) | `5` s | Intervalo mínimo entre alertas de detecção e entre avisos repetidos de erro de armazenamento. |

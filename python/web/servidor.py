@@ -1,4 +1,5 @@
 from arduino.app_bricks.web_ui import WebUI
+from fastapi import Cookie, Depends, HTTPException, Body
 from fastapi.responses import Response, FileResponse
 
 class Servidor:
@@ -27,21 +28,6 @@ class Servidor:
 
     def obter_area_risco(self):
         return (self.risco, self.box_risco)
-
-    def verificar_senha(self, cliente, data):
-        senha = data.get("senha")
-
-        """ room=cliente direciona a ação apenas
-            para o cliente que a executou, evitando
-            que outro usuario na tela de login tenha
-            a interface desbloqueada """
-        acesso = self._seguranca.validar_senha(senha)
-        
-        if acesso == True: 
-            self._ui.send_message("liberado", {}, room=cliente)
-
-        else:
-            self._ui.send_message("rejeitado", {}, room=cliente)
 
     def enviar_frame_camera(self, frame: dict):
         self._ui.send_message("frame_camera", frame)
@@ -141,6 +127,27 @@ class Servidor:
         cliente_atual = self._chat_llm.cliente_atual()
         self._ui.send_message("baixar_csv", {}, room=cliente_atual)
 
+    def exigir_login(self, token_sessao: str | None = Cookie(default=None)):
+        if not self._seguranca.validar_sessao(token_sessao):
+            raise HTTPException(status_code=401, detail="Não autorizado")
+
+    def rota_login(self, response: Response, dados: dict = Body(...)):
+        if self._seguranca.validar_senha(dados.get("senha")):
+            token = self._seguranca.criar_sessao()
+            response.set_cookie(
+                key="token_sessao",
+                value=token,
+                httponly=True,
+                samesite="strict"
+            )
+            return { "ok": True }
+        raise HTTPException(status_code=401, detail="Senha incorreta")
+
+    def rota_logout(self, response: Response, token_sessao: str | None = Cookie(default=None)):
+        self._seguranca.encerrar_sessao(token_sessao)
+        response.delete_cookie("token_sessao")
+        return { "ok": True }
+
     def conectar_rotas(self, telemetria, homografia, seguranca, detector, camera, banco, chat_llm):
         self._telemetria = telemetria
         self._homografia = homografia
@@ -154,7 +161,6 @@ class Servidor:
         self._registrar_rotas_http()
 
     def _registrar_websockets(self):
-        self._ui.on_message("senha", self.verificar_senha)
         self._ui.on_message("area_marcada", self.calcular_area)
         self._ui.on_message("limpar_box_risco", self.limpar_box_risco)
         self._ui.on_message("retornar_box_risco", lambda *args : self._ui.send_message("box_risco", self.box_risco))
@@ -166,10 +172,43 @@ class Servidor:
         self._ui.on_message("executar_comando_llm", self._chat_llm.executar_comando)
 
     def _registrar_rotas_http(self):
+        self._ui.app.add_api_route("/login", self.rota_login, methods=["POST"])
+        self._ui.app.add_api_route("/logout", self.rota_logout, methods=["POST"])
+
         # O FastAPI entende que {nome_foto} recebe o nome do arquivo da foto
-        self._ui.expose_api("GET", "/foto/{nome_foto}", self.enviar_imagem_jpeg)
-        self._ui.expose_api("GET", "/listar_ocorrencias", self._banco.dados_ocorrencias)
-        self._ui.expose_api("GET", "/foto_calibrar", self.pegar_imagem_bytes)
-        self._ui.expose_api("GET", "/dashboard_dados", self._banco.calcular_dados_dashboard)
-        self._ui.expose_api("GET", "/telemetria_placa", self._telemetria.coletar_telemetria)
-        self._ui.expose_api("DELETE", "/excluir_ocorrencias", self._banco.excluir_ocorrencias)
+        self._ui.app.add_api_route(
+            "/foto/{nome_foto}",
+            self.enviar_imagem_jpeg,
+            methods=["GET"],
+            dependencies=[Depends(self.exigir_login)],
+        )
+        self._ui.app.add_api_route(
+            "/listar_ocorrencias",
+            self._banco.dados_ocorrencias,
+            methods=["GET"],
+            dependencies=[Depends(self.exigir_login)],
+        )
+        self._ui.app.add_api_route(
+            "/foto_calibrar",
+            self.pegar_imagem_bytes,
+            methods=["GET"],
+            dependencies=[Depends(self.exigir_login)],
+        )
+        self._ui.app.add_api_route(
+            "/dashboard_dados",
+            self._banco.calcular_dados_dashboard,
+            methods=["GET"],
+            dependencies=[Depends(self.exigir_login)],
+        )
+        self._ui.app.add_api_route(
+            "/telemetria_placa",
+            self._telemetria.coletar_telemetria,
+            methods=["GET"],
+            dependencies=[Depends(self.exigir_login)],
+        )
+        self._ui.app.add_api_route(
+            "/excluir_ocorrencias",
+            self._banco.excluir_ocorrencias,
+            methods=["DELETE"],
+            dependencies=[Depends(self.exigir_login)],
+        )

@@ -176,4 +176,7 @@ botaoTela3d.addEventListener("click", () => navegarPara("tela3d"));
 
 botaoChatLLM.addEventListener("click", () => navegarPara("chatllm"));
 
-botaoBloquear.addEventListener("click", () => navegarPara("telaBloqueio"));
+botaoBloquear.addEventListener("click", () => {
+  fetch("/logout", { method: "POST" });
+  navegarPara("telaBloqueio");
+});
