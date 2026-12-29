@@ -53,6 +53,8 @@ test.describe.serial('build', () => {
     page.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && erros.push(m.text()));
     const scripts: string[] = [];
     page.on('request', (r) => /\.js$/.test(r.url()) && scripts.push(r.url()));
+    const vozes: string[] = [];
+    page.on('request', (r) => r.url().includes('/voz/') && vozes.push(r.url()));
     for (const [url, titulo] of [['/como-funciona', 'Como funciona'], ['/privacidade', 'Privacidade e limites'], ['/contato', 'Fale com a gente']] as const) {
       await page.goto(U + url);
       await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
@@ -66,6 +68,9 @@ test.describe.serial('build', () => {
     await page.goto(`${U}/`);
     await expect(page.locator('canvas')).toHaveCount(1, { timeout: 20_000 });
     expect(scripts.filter((s) => /CenaSite/.test(s))).toHaveLength(1);
+    // A voz do filme vai no build, mas a página não a baixa ao abrir.
+    expect(vozes).toEqual([]);
+    for (let n = 1; n <= 7; n++) expect((await page.request.get(`${U}/voz/${n}.mp3`)).headers()['content-type']).toContain('audio');
     expect(erros).toEqual([]);
   });
 

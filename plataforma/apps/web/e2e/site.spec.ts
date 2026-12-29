@@ -36,6 +36,47 @@ async function axe(page: Page, nome: string) {
   const graves = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect.soft(graves.map((v) => `${nome}: ${v.id} (${v.nodes.length}) ${v.help}: ${v.nodes.map((n) => `${n.target} ${n.any[0]?.message ?? ''}`).join(' | ')}`)).toEqual([]);
 }
+type Voz = { sons: HTMLAudioElement[]; juntas: number; inicios: { arquivo: string; em: number }[] };
+/** Guarda todo som que a página cria: o que começou a tocar, de que ponto, e se duas vozes já se cruzaram. */
+async function ouvir(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { voz: Voz };
+    w.voz = { sons: [], juntas: 0, inicios: [] };
+    const Original = window.Audio;
+    window.Audio = class extends Original {
+      constructor(src?: string) {
+        super(src);
+        w.voz.sons.push(this);
+        this.addEventListener('play', () => { w.voz.juntas = Math.max(w.voz.juntas, w.voz.sons.filter((s) => !s.paused).length); });
+        this.addEventListener('playing', () => w.voz.inicios.push({ arquivo: new URL(this.src).pathname, em: this.currentTime }));
+      }
+    };
+  });
+  const pedidos: string[] = [];
+  page.on('request', (r) => r.url().includes('/voz/') && pedidos.push(new URL(r.url()).pathname));
+  const inicios = () => page.evaluate(() => (window as unknown as { voz: Voz }).voz.inicios);
+  let ouvidos = 0;
+  return {
+    pedidos,
+    /** Desde a última conferência, só este arquivo começou a tocar, e o som andou. Devolve o ponto em que ele começou. */
+    toca: async (n: number) => {
+      await expect.poll(async () => (await inicios()).slice(ouvidos).map((i) => i.arquivo), { intervals: [100] }).toEqual([`/voz/${n}.mp3`]);
+      const { em } = (await inicios()).at(-1)!;
+      ouvidos++;
+      await expect.poll(() => page.evaluate(() => (window as unknown as { voz: Voz }).voz.sons.at(-1)!.currentTime), { intervals: [100] }).toBeGreaterThan(em);
+      return em;
+    },
+    /** Nada toca, nem volta a tocar logo depois. */
+    silencio: async () => {
+      const parados = () => page.evaluate(() => (window as unknown as { voz: Voz }).voz.sons.every((s) => s.paused));
+      await expect.poll(parados, { intervals: [100] }).toBe(true);
+      await page.waitForTimeout(400);
+      expect(await parados()).toBe(true);
+      expect(await inicios()).toHaveLength(ouvidos);
+    },
+    juntas: () => page.evaluate(() => (window as unknown as { voz: Voz }).voz.juntas),
+  };
+}
 const telasDoFilme = (page: Page) => page.getByRole('region', { name: 'Como o Confere trabalha' }).evaluate((e) => e.getBoundingClientRect().height / (window.innerHeight - 64));
 const foto = (page: Page, nome: string, largura: number, inteira = false) => page.screenshot({ path: path.join(CAPTURAS, `${nome}-${largura}.png`), fullPage: inteira });
 
@@ -114,6 +155,137 @@ for (const largura of LARGURAS) {
       expect(await telasDoFilme(page)).toBeCloseTo(5.5, 1);
       await expect(page.locator('canvas')).toHaveCount(1);
       expect(erros).toEqual([]);
+    });
+
+    test('voz do Assistir: só baixa no clique, e cada parte toca o seu arquivo', async ({ page }) => {
+      const erros = vigiar(page);
+      const voz = await ouvir(page);
+      await abrirInicio(page);
+      await etapa(page, 'Mapa').click();
+      await expect(etapa(page, 'Mapa')).toHaveAttribute('aria-current', 'step');
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(800);
+      expect(voz.pedidos).toEqual([]);
+
+      await page.getByRole('button', { name: /^Assistir/ }).click();
+      const filme = page.getByRole('dialog', { name: 'Animação do Confere' });
+      await voz.toca(1);
+      // A troca de legenda, sozinha, troca o arquivo.
+      await expect(filme.getByText('Uma câmera comum olha a cena')).toBeVisible({ timeout: 15_000 });
+      await voz.toca(2);
+      for (const n of [3, 4, 5, 6, 7, 1]) {
+        await filme.getByRole('button', { name: `Parte ${n}` }).click();
+        await voz.toca(n);
+      }
+      expect(await voz.juntas()).toBe(1);
+      expect(erros).toEqual([]);
+    });
+
+    test('voz do Assistir: pausar e sair calam a voz, e retomar continua do mesmo ponto', async ({ page }) => {
+      const erros = vigiar(page);
+      const voz = await ouvir(page);
+      await abrirInicio(page);
+      await page.getByRole('button', { name: /^Assistir/ }).click();
+      const filme = page.getByRole('dialog', { name: 'Animação do Confere' });
+      await voz.toca(1);
+      await filme.getByRole('button', { name: 'Parte 3' }).click();
+      await voz.toca(3);
+      await page.waitForTimeout(500);
+      await filme.getByRole('button', { name: 'Pausar' }).click();
+      await voz.silencio();
+      await axe(page, 'filme pausado');
+      await filme.getByRole('button', { name: 'Retomar' }).click();
+      // Retoma de onde parou, e não do começo da frase.
+      expect(await voz.toca(3)).toBeGreaterThan(0.3);
+      await filme.getByRole('button', { name: 'Sair' }).click();
+      await expect(filme).toHaveCount(0);
+      await voz.silencio();
+      expect(await voz.juntas()).toBe(1);
+      expect(erros).toEqual([]);
+    });
+
+    test('voz do Assistir: o fim do filme cala a voz e mostra o crédito', async ({ page }) => {
+      const erros = vigiar(page);
+      const voz = await ouvir(page);
+      const credito = page.getByText('Narração feita com IA, elevenlabs.io', { exact: true });
+      await abrirInicio(page);
+      await page.getByRole('button', { name: /^Assistir/ }).click();
+      const filme = page.getByRole('dialog', { name: 'Animação do Confere' });
+      await voz.toca(1);
+      await expect(credito).toHaveCount(0);
+      await filme.getByRole('button', { name: 'Parte 7' }).click();
+      await voz.toca(7);
+      await expect(filme.getByRole('button', { name: 'Continuar' })).toBeFocused({ timeout: 25_000 });
+      await voz.silencio();
+      await expect(credito).toBeVisible();
+      await expect(credito).toBeInViewport({ ratio: 1 });
+      await page.waitForTimeout(600);
+      await axe(page, 'fim do filme');
+      await foto(page, 'assistir-fim', largura);
+      expect(await voz.juntas()).toBe(1);
+      expect(erros).toEqual([]);
+    });
+
+    test('voz do Assistir: o botão desliga e liga, e quem desligou continua sem voz ao rever', async ({ page }) => {
+      const erros = vigiar(page);
+      const voz = await ouvir(page);
+      await abrirInicio(page);
+      const assistir = page.getByRole('button', { name: /^Assistir/ });
+      await assistir.click();
+      const filme = page.getByRole('dialog', { name: 'Animação do Confere' });
+      const ligar = filme.getByRole('button', { name: 'Ligar a voz' });
+      const desligar = filme.getByRole('button', { name: 'Desligar a voz' });
+      await voz.toca(1);
+      await desligar.click();
+      await voz.silencio();
+      await filme.getByRole('button', { name: 'Parte 4' }).click();
+      await expect(filme.getByText('Quatro pontos marcados')).toBeVisible();
+      await voz.silencio();
+      await ligar.click();
+      await voz.toca(4);
+      await desligar.click();
+      await voz.silencio();
+      await filme.getByRole('button', { name: 'Sair' }).click();
+
+      // Ao rever, nem baixa.
+      const pedidos = voz.pedidos.length;
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await assistir.click();
+      await expect(ligar).toBeVisible();
+      await voz.silencio();
+      await filme.getByRole('button', { name: 'Parte 7' }).click();
+      await expect(filme.getByRole('button', { name: 'Continuar' })).toBeFocused({ timeout: 25_000 });
+      await filme.getByRole('button', { name: 'Ver de novo' }).click();
+      await expect(ligar).toBeVisible();
+      await voz.silencio();
+      expect(voz.pedidos).toHaveLength(pedidos);
+      await ligar.click();
+      await voz.toca(1);
+      expect(await voz.juntas()).toBe(1);
+      expect(erros).toEqual([]);
+    });
+
+    test('sem os arquivos de voz, o filme segue com a legenda até o fim', async ({ page }) => {
+      const quebras: string[] = [];
+      page.on('pageerror', (e) => quebras.push(String(e)));
+      // Os dois jeitos de faltar: erro 404, e a hospedagem que devolve o index.html no lugar do arquivo.
+      await page.route('**/voz/*.mp3', (r) => (/[1357]\.mp3/.test(r.request().url()) ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ contentType: 'text/html', body: '<!doctype html>' })));
+      const voz = await ouvir(page);
+      await abrirInicio(page);
+      await page.getByRole('button', { name: /^Assistir/ }).click();
+      const filme = page.getByRole('dialog', { name: 'Animação do Confere' });
+      await expect(filme.getByText('Este é um trabalhador.')).toBeVisible();
+      await expect(filme.getByText('Uma câmera comum olha a cena')).toBeVisible({ timeout: 15_000 });
+      await filme.getByRole('button', { name: 'Pausar' }).click();
+      await filme.getByRole('button', { name: 'Retomar' }).click();
+      await filme.getByRole('button', { name: 'Parte 7' }).click();
+      await expect(filme.getByText('tudo vira um mapa')).toBeVisible();
+      const continuar = filme.getByRole('button', { name: 'Continuar' });
+      await expect(continuar).toBeFocused({ timeout: 25_000 });
+      expect(voz.pedidos.length).toBeGreaterThan(0);
+      await continuar.click();
+      await expect(page.getByRole('heading', { name: 'Visto de cima, vira um mapa' })).toBeVisible();
+      expect(quebras).toEqual([]);
     });
 
     test('sair no meio do Assistir continua da mesma etapa', async ({ page }) => {
