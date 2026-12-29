@@ -1,10 +1,10 @@
 # Plataforma Confere
 
-Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fontes de verdade, em ordem: `C:\dev\CONTEXTO_CONFERE.md` (decisões mais recentes; vence este arquivo, o prompt original e o `docs/DECISOES.md` em conflito), `../TCC_OFICIAL.md` (3.4, 3.6, 4.1, 5.2), o relatório em `../docs/`, `../LEVANTAMENTO_TECNICO_TCC.md`. O `AGENTS.md` da pasta externa descreve outra stack; não usar.
+Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fontes de verdade, em ordem: `C:\dev\CONTEXTO_CONFERE.md` (decisões mais recentes; vence este arquivo, o prompt original e o `docs/DECISOES.md` em conflito), `../TCC_OFICIAL.md` (3.4, 3.6, 4.1, 5.2), o relatório em `../docs/`, `../LEVANTAMENTO_TECNICO_TCC.md`. Os documentos do TCC estão fora do Git por enquanto: só existem no PC do Victor (D-120). Nunca usar `git add -f` neles. O `AGENTS.md` da pasta externa descreve outra stack; não usar.
 
 ## Regras invioláveis
 1. Não alterar `../python/`, `../assets/` nem `../app.yaml`: são do Lucas; se achar um problema, avise o Victor. `git diff origin/main -- python assets app.yaml` deve ficar vazio. Os documentos do TCC (`../TCC_OFICIAL.md` e afins) são do Victor e só mudam na Fase C, depois da aprovação dele.
-7. Nenhum push, de nenhuma branch. Nenhum commit na `main` local.
+7. Nenhum push sem o Victor pedir, de nenhuma branch. O pedido vale só para aquele envio. Nenhum commit na `main` local.
 8. Nunca abrir, copiar ou mostrar `python/config.py` ou `.env`.
 9. Encerrar só processos que você mesmo iniciou, pelo PID (guarde o PID ao iniciar). Nunca usar `taskkill` (nem `pkill`, `killall` ou `Stop-Process -Name`) por nome de programa: no PC do Victor rodam outros programas node.
 2. O sistema é apoio complementar. Nunca escrever que evita acidentes, para máquinas ou é certificado.
@@ -55,5 +55,5 @@ Parte planejada do TCC (seção 3.6): API, portal, site e simulador da borda. Fo
 - Zero e "sem dado" são coisas diferentes: contador nulo ou minuto sem janela nunca vira zero (D-74).
 - Turnos e fuso só em `packages/contracts/src/turnos.ts`; a regra de risco só em `packages/contracts/src/risco.ts`.
 - Decisão que afete a monografia vai para `docs/DECISOES.md`.
-- Trabalhar uma fase por vez: testes, screenshots em `docs/screenshots/<fase>/`, README, commit local e parada para revisão. Nenhum push (regra 7).
+- Trabalhar uma fase por vez: testes, screenshots em `docs/screenshots/<fase>/`, README, commit local e parada para revisão. Push só quando o Victor pedir (regra 7).
 - Mensagem de commit sem a linha "Co-Authored-By: Claude". A configuração está em `.claude/settings.json`, na raiz do repositório.

@@ -13,7 +13,13 @@ const WEB = path.resolve(import.meta.dirname, '..');
 const PORTA = 5280 + GRUPO;
 const U = `http://localhost:${PORTA}`;
 const vite = path.resolve(WEB, '../../node_modules/vite/bin/vite.js');
+// O TCC está fora do Git por enquanto (D-120): quem baixa o projeto não tem o PDF, e os testes que o leem são pulados.
 const PDF = path.resolve(WEB, '../../../TCC_OFICIAL.pdf');
+const SEM_PDF = 'TCC_OFICIAL.pdf não está na raiz do repositório: ele fica fora do Git até o TCC ficar pronto (D-120)';
+const pularSemPdf = () => {
+  if (!existsSync(PDF)) console.warn(`Teste pulado: ${SEM_PDF}.`);
+  test.skip(!existsSync(PDF), SEM_PDF);
+};
 let servidor: ChildProcess | undefined;
 
 const ambiente = (tcc: boolean) => ({ ...process.env, API_PORT: String(PORTAS.api), CONFERE_TESTE_TCC: tcc ? 'ligado' : '' });
@@ -90,6 +96,7 @@ test.describe.serial('build', () => {
   });
 
   test('TCC ligado com pendência no PDF: o build de produção falha e diz as páginas', () => {
+    pularSemPdf();
     const paginas = paginasPendentes(readFileSync(PDF));
     test.skip(!paginas.length, 'o PDF já não tem pendência');
     const r = construir(['--outDir', 'node_modules/.build-travado'], true);
@@ -106,6 +113,10 @@ test.describe.serial('build', () => {
     expect(paginasPendentes(pdf('(Referências) Tj', '(Texto final) Tj'))).toEqual([]);
     expect(() => paginasPendentes(pdf('(???) Tj'))).toThrow('não consegui ler');
     expect(() => paginasPendentes(Buffer.from('isto não é um PDF'))).toThrow('não consegui ler');
+  });
+
+  test('a leitura abre o PDF de verdade do TCC', () => {
+    pularSemPdf();
     expect(textoPorPagina(readFileSync(PDF)).length).toBeGreaterThan(50);
   });
 
@@ -123,6 +134,7 @@ test.describe.serial('build', () => {
   });
 
   test('TCC ligado: os links voltam e abrem o PDF', async ({ page }) => {
+    pularSemPdf();
     const pasta = 'node_modules/.build-teste-tcc';
     const b = construir(['--mode', 'teste', '--outDir', pasta], true);
     expect(b.status, b.stderr).toBe(0);
