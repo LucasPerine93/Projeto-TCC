@@ -1,4 +1,5 @@
 import { Cabo } from './Cabo.tsx';
+import { TCC_PRONTO } from './contato.ts';
 import { DoRegistroAoCaso } from './DoRegistroAoCaso.tsx';
 import { EmailDoProjeto } from './EmailDoProjeto.tsx';
 import { Folhas } from './Folhas.tsx';
@@ -14,7 +15,7 @@ export function ComoFunciona() {
         <Cabo />
         <DoRegistroAoCaso />
       </div>
-      <p className="mt-20 border-t border-texto pt-5 text-lg">As cenas são ilustrações com dados simulados. Para o detalhe de tudo, <AbrirTcc className="underline">leia o TCC em PDF, 88 páginas</AbrirTcc>.</p>
+      <p className="mt-20 border-t border-texto pt-5 text-lg">As cenas são ilustrações com dados simulados.{TCC_PRONTO && <> Para o detalhe de tudo, <AbrirTcc className="underline">leia o TCC em PDF</AbrirTcc>.</>}</p>
     </Pagina>
   );
 }

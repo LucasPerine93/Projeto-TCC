@@ -3,6 +3,7 @@ import { Menu, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { Marca } from '@/ui/Marca.tsx';
+import { TCC_PRONTO } from './contato.ts';
 import { useMalha } from './malha.ts';
 import { PontoFinal } from './PontoFinal.tsx';
 import { AbrirTcc, EntrarNoPortal } from './saidas.tsx';
@@ -42,7 +43,7 @@ export function Rodape() {
       <div className={cn(LARGURA, 'flex flex-wrap items-center gap-x-7 py-4')}>
         <p className="min-w-[260px] flex-1 py-2">Trabalho de Conclusão de Curso, UNASP, Engenheiro Coelho, SP, <span className="whitespace-nowrap">2027<PontoFinal /></span></p>
         <Link to="/contato" className={cn(ITEM, 'underline')}>Contato</Link>
-        <AbrirTcc className={cn(ITEM, 'underline')}>TCC (PDF, 88 páginas)</AbrirTcc>
+        {TCC_PRONTO && <AbrirTcc className={cn(ITEM, 'underline')}>TCC (PDF)</AbrirTcc>}
         <Link to="/privacidade" className={cn(ITEM, 'underline')}>Privacidade</Link>
       </div>
     </footer>
