@@ -7,7 +7,7 @@
 web
 
 ## Stack
-Express 5, Prisma 7 e PostgreSQL 16 na API; Vite, React 19, Tailwind 4, shadcn/ui, React Three Fiber e GSAP na web. Definida pela dupla no prompt do projeto.
+Express 5, Prisma 7 e PostgreSQL 16 na API; Vite, React 19, Tailwind 4, shadcn/ui e React Three Fiber na web. Definida pela dupla no prompt do projeto.
 
 ## Users
 - **Técnico de SST:** revisa casos, abre tratativas e mantém as zonas. É o usuário principal do portal, em desktop.

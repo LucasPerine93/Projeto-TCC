@@ -26,7 +26,7 @@ npm run e2e -w @sst/web   # site e portal no navegador (Playwright)
 
 Os testes da API precisam do Docker no ar e usam um banco separado. A comparação da homografia com o código da borda precisa de Python com numpy; sem ele, esse teste é pulado.
 
-Para o `e2e` acabar antes, rode os arquivos em grupos, cada um com portas e banco próprios: `E2E_GRUPO=1 npx playwright test portal` junto com `E2E_GRUPO=2 npx playwright test interesse`, em `apps/web`. O `estados` (vazio, carregando, erro e sem permissão) também pode ser dividido, com `-g "claro"` e `-g "escuro"`. Deixe o `site` por último, sozinho: ele desenha 3D por software e disputa a CPU com os outros. Ele também se divide, com `-g "1440 px"` e `-g "390 px"`. O `build` confere a trava do e-mail e os endereços do site em um build de teste. O limite de cada teste é 60 s.
+Para o `e2e` acabar antes, rode os arquivos em grupos, cada um com portas e banco próprios: `E2E_GRUPO=1 npx playwright test portal` junto com `E2E_GRUPO=2 npx playwright test interesse`, em `apps/web`. O `estados` (vazio, carregando, erro e sem permissão) também pode ser dividido, com `-g "claro"` e `-g "escuro"`. Deixe o `site` por último, sozinho: ele desenha 3D por software e disputa a CPU com os outros. Ele também se divide, com `-g "1440 px"` e `-g "390 px"`. O `build` confere as travas de produção (e-mail e TCC), os endereços do site e o TCC ligado e desligado, em builds de teste. O limite de cada teste é 60 s.
 
 O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a web na 5180, o simulador com controle na 4110 e a torre na 4210, carrega um histórico de 24 h **simulado** e grava as capturas em `docs/screenshots/fase-f/` (portal); as telas da F5 nos dois temas estão em `docs/screenshots/fase-f/f5/index.html`, feitas à parte, `fase-5/`, `site-novo/` (site e formulário) e `faseE/` (painel Interessados). As de `fase-6/` são do site antigo. As portas de desenvolvimento ficam livres.
 
@@ -54,7 +54,7 @@ O `e2e` sobe sozinho a API na porta 4010 (banco próprio `sst_edge_e2e_test`), a
 | `/contato` | O formulário |
 
 - `/?estatico=1` mostra a versão sem 3D, a mesma que aparece sem WebGL ou com movimento reduzido. O Three.js só carrega em `/`.
-- O link do TCC (rodapé e Como funciona) abre `/tcc.pdf`, cópia local de `TCC_OFICIAL.pdf`. Se o PDF mudar, copie de novo para `apps/web/public/tcc.pdf` e confira o número de páginas escrito em `Estrutura.tsx` e em `Paginas.tsx`.
+- **TCC no site:** desligado até ficar pronto. Quando o `TCC_OFICIAL.pdf` da raiz for a versão final, ligue `TCC_PRONTO` em `apps/web/src/site/contato.ts`: os links voltam (rodapé e Como funciona), e o build copia o PDF para `/tcc.pdf`. Se ele ainda tiver "PENDÊNCIA DA DUPLA", o build de produção falha e diz as páginas.
 - **Créditos:** em `apps/web/src/site/Quem.tsx` e no rodapé (`Estrutura.tsx`). A foto da dupla entra em `Quem.tsx`, onde há um comentário.
 - **Capa estática:** o `index.html` traz o cabeçalho e a abertura para aparecerem antes do JavaScript, só em `/`. Se mudar o texto da abertura em `Filme.tsx` ou o menu em `Estrutura.tsx`, mude lá também. O e2e avisa se divergirem.
 - **Hospedagem:** o servidor precisa devolver o `index.html` para `/como-funciona`, `/privacidade`, `/contato` e as rotas do portal (`/app/...`), como faz o `vite preview`. A API não serve o site. A `public/404.html` é só para endereços que não existem. Com um domínio definido, acrescente `canonical`, `sitemap.xml` e a URL absoluta do `og:image`.
