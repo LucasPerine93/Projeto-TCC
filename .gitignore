@@ -2,3 +2,13 @@
 /testes_desenvolvimento
 /DOCS-UNO-Q
 /bricks
+
+# Documentos do TCC: ficam só no computador do Victor por enquanto e voltam ao Git quando o TCC estiver pronto.
+# Como voltar: plataforma/docs/DECISOES.md, D-120.
+/TCC_OFICIAL.md
+/TCC_OFICIAL.docx
+/TCC_OFICIAL.pdf
+/LEVANTAMENTO_TECNICO_TCC.md
+/Relatorio_Tecnico_Analise_e_Expansao_TCC_Edge_EPI.pdf
+/docs/Relatorio_Tecnico_Analise_e_Expansao_TCC_Edge_EPI.pdf
+/plataforma/apps/web/public/tcc.pdf
