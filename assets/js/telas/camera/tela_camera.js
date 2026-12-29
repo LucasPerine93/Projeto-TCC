@@ -85,6 +85,8 @@ ui.on_message("log_deteccao", (log) => {
   novoLog.classList.add("mostrar-logs");
   novoLog.innerText = log + "\n";
   mostrarLogs.appendChild(novoLog);
+
+  mostrarLogs.scrollTop = mostrarLogs.scrollHeight;
 });
 
 botaoPausaCamera.addEventListener("click", () => {

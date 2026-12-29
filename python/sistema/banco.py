@@ -5,6 +5,7 @@ import sqlite3
 import json
 import time
 import os
+import shutil
 
 class Banco:
     def __init__(
@@ -18,12 +19,21 @@ class Banco:
         self._verificar_pendrive = verificar_pendrive
         self._log = log
 
-        self._ultimo_aviso_pendrive = 0
+        self._primeiro_aviso_pendrive = 0
+        self._segundo_aviso_pendrive = 0
         self._ultimo_aviso_banco = 0
         self._ultimo_aviso_arquivo = 0
+        self._ultimo_aviso_pendrive_cheio = 0
+        self._aviso_caminho = 0
+
+        self._aviso_tabela_pronta = False
+        self._aviso_pendrive_conectado = False
 
         self._CAMINHO_BANCO = os.path.join(self._caminho_pendrive, "seguranca.db")
         self._PASTA_FOTOS = os.path.join(self._caminho_pendrive, "evidencias")
+
+        self._LIMITE_LIVRE_BYTES = 100 * 1024 ** 2
+        self._LIMITE_TENTATIVAS = 3
 
         self._FUSO_BR = timezone(timedelta(hours=-3))
 
@@ -53,10 +63,14 @@ class Banco:
                     caminho_foto TEXT
                 )
             """)
-            conexao.commit()
-            mensagem = "[BANCO]: Tabela de ocorrências pronta!"
-            print(mensagem)
-            self._log(mensagem)
+
+            conexao.commit()    
+            if not self._aviso_tabela_pronta:
+                mensagem = "[BANCO]: Tabela de ocorrências pronta!"
+                print(mensagem)
+                self._log(mensagem)
+                self._aviso_tabela_pronta = True
+
             return True
         
         except sqlite3.Error as e:
@@ -72,12 +86,16 @@ class Banco:
     def salvar_ocorrencias(self, tipo_infracao: str, dados_ocorrencia):
         
         if not self._verificar_pendrive(self._caminho_pendrive):
+            self._aviso_tabela_pronta = False
+            self._aviso_pendrive_conectado = False
+            
             tempo_atual = time.time()
-            if abs(self._ultimo_aviso_pendrive - tempo_atual) > 5:
+            if abs(self._primeiro_aviso_pendrive - tempo_atual) > 5:
+
                 mensagem = "[ERRO]: Pendrive não encontrado"
                 print(mensagem)
                 self._log(mensagem)
-                self._ultimo_aviso_pendrive = tempo_atual
+                self._primeiro_aviso_pendrive = tempo_atual
 
             return False
 
@@ -91,6 +109,40 @@ class Banco:
 
             return False
 
+        if not self._verificar_pendrive_disponivel():
+            tempo_atual = time.time()
+            if abs(self._segundo_aviso_pendrive - tempo_atual) > 5:
+                mensagem = "[AVISO]: Pendrive está cheio, removendo ocorrencias mais antigas"
+                print(mensagem)
+                self._log(mensagem)
+                self._segundo_aviso_pendrive = tempo_atual
+
+            liberado = False
+            i = 0
+            while i < self._LIMITE_TENTATIVAS:
+                i += 1
+
+                if not self._liberar_memoria(): 
+                    break
+
+                if self._verificar_pendrive_disponivel():
+                    mensagem = "[SUCESSO]: Armazenamento liberado"
+                    print(mensagem)
+                    self._log(mensagem)
+                    liberado = True
+                    break
+
+            if not liberado:
+                tempo_atual = time.time()
+                if abs(self._ultimo_aviso_pendrive_cheio - tempo_atual) > 5:
+                    mensagem = "[ERRO]: Não foi possível liberar espaço suficiente no pendrive"
+                    print(mensagem)
+                    self._log(mensagem)
+                    self._ultimo_aviso_pendrive_cheio = tempo_atual
+
+                return False
+
+
         ( posicao_operario, 
           conf_pessoa, 
           conf_capacete, 
@@ -98,9 +150,11 @@ class Banco:
           lista_frame,
           frame ) = dados_ocorrencia
 
-        mensagem = "[SUCESSO]: Pendrive conectado"
-        print(mensagem)
-        self._log(mensagem)
+        if not self._aviso_pendrive_conectado:
+            mensagem = "[SUCESSO]: Pendrive conectado"
+            print(mensagem)
+            self._log(mensagem)
+            self._aviso_pendrive_conectado = True
 
         nome_imagem = f"foto_{int(time.time())}_{tipo_infracao}_{posicao_operario}.jpg"
         dados_frame = json.dumps(lista_frame)
@@ -237,6 +291,55 @@ class Banco:
                 conexao.close()
         return registros
 
+    def _ids_banco(self, limite: int) -> tuple:
+        conexao = None
+        ids = []
+        try:
+            conexao = sqlite3.connect(self._CAMINHO_BANCO)
+
+            conexao.row_factory = sqlite3.Row
+            cursor = conexao.cursor()
+
+            requisicao = """
+                SELECT id, caminho_foto
+                FROM ocorrencias
+                ORDER BY id ASC
+                LIMIT ?
+            """
+
+            cursor.execute(requisicao, ([limite]))
+            linhas = cursor.fetchall()
+
+            for linha in linhas:
+                ids.append((linha["id"], linha["caminho_foto"]))
+
+        except sqlite3.Error as e:
+            mensagem = f"[ERRO]: Falha no banco de dados | detalhes do erro: {e}"
+            print(mensagem)
+            self._log(mensagem)
+
+        finally:
+            if conexao:
+                conexao.close()
+        return tuple(ids)
+            
+    def _verificar_pendrive_disponivel(self) -> bool:
+        return shutil.disk_usage(self._caminho_pendrive).free >= self._LIMITE_LIVRE_BYTES
+
+    def _liberar_memoria(self) -> bool:
+        uso = shutil.disk_usage(self._caminho_pendrive)
+        if uso.free >= self._LIMITE_LIVRE_BYTES:
+            return True
+
+        ids_antigos = self._ids_banco(10)
+        if not ids_antigos:
+            return False
+
+        for id, caminho_arq in ids_antigos:
+            self.excluir_ocorrencias(caminho_arq or "", id)
+
+        return True
+        
     def excluir_ocorrencias(self, imagem_deletar: str, id):
         """ O JS retorna o nome da foto, por conta da função 
             dados ocorrencia que está configurada para fornecer
@@ -248,9 +351,12 @@ class Banco:
             os.remove(caminho_ocorrencia)
 
         else:
-            mensagem = "[AVISO]: Não existe registros nesse caminho!"
-            print(mensagem)
-            self._log(mensagem)
+            tempo_agora = time.time()
+            if abs(self._aviso_caminho - tempo_agora) > 5:
+                mensagem = "[AVISO]: Não existe registros nesse caminho!"
+                print(mensagem)
+                self._log(mensagem)
+                self._aviso_caminho = tempo_agora
 
         conexao = None
         try:
