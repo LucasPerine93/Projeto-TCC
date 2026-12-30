@@ -90,7 +90,7 @@ function renderizarGraficos(dados) {
         plugins: {
           legend: {
             position: "bottom",
-            labels: { color: CORES.fundo },
+            labels: { color: CORES.fundo, font: { size: 17 }, boxWidth: 20 },
           },
         },
       },

@@ -1,79 +1,62 @@
-const containerTelemetria = document.getElementById("container-telemetria");
-const usoCPU = document.getElementById("uso-cpu");
-const tempCPU = document.getElementById("temp-cpu");
-const totalRAM = document.getElementById("total-ram");
-const usoRAM = document.getElementById("uso-ram");
-const pendriveMontado = document.getElementById("pendrive-montado");
-const totalPendrive = document.getElementById("total-pendrive");
-const livrePendrive = document.getElementById("livre-pendrive");
-
-let buscandoDados = false;
-
-async function buscarDados() {
-    if (buscandoDados) return;
-
-    buscandoDados = true;
-    let dados = null;
-
-    try {
-        const resposta = await fetch("/telemetria_placa");
-
-        if (!resposta.ok) {
-            throw new Error(`[ERRO]: Erro na requisição: ${resposta.status}`);
-        }
-
-        dados = await resposta.json();
-        imprimirDados(dados);
-
-    } catch (erro) {
-        console.error('[ERRO]:', erro);
-
-    } finally {
-        buscandoDados = false;
-    }
-}
-
-function imprimirDados(dadosTelemetria) {
-    usoCPU.innerText = dadosTelemetria.uso_cpu !== null 
-        ? `Uso da CPU: ${dadosTelemetria.uso_cpu}%` 
-        : "Uso da CPU: --";
-
-    tempCPU.innerText = dadosTelemetria.temp_cpu !== null 
-        ? `Temperatura da CPU: ${dadosTelemetria.temp_cpu}°C` 
-        : "Temperatura da CPU: --";
-
-    if (dadosTelemetria.ram_usada !== null && dadosTelemetria.ram_total !== null) {
-        usoRAM.innerText = `Uso de RAM: ${dadosTelemetria.ram_usada}GB`;
-        totalRAM.innerText = ` / ${dadosTelemetria.ram_total}GB`;
-    } else {
-        usoRAM.innerText = "Uso de RAM: --";
-        totalRAM.innerText = " / --";
-    }
-
-    if (dadosTelemetria.pendrive_montado === true) {
-        pendriveMontado.innerText = "Pendrive: Conectado";
-        totalPendrive.innerText = `Capacidade: ${dadosTelemetria.pendrive_total}GB`;
-        livrePendrive.innerText = `Livre: ${dadosTelemetria.pendrive_livre}GB`;
-    } else {
-        pendriveMontado.innerText = "Pendrive: Desconectado";
-        totalPendrive.innerText = "Capacidade: --";
-        livrePendrive.innerText = "Livre: --";
-    }
-}
+// Situação da placa. Só busca os dados enquanto o painel está aberto.
+const botao = document.getElementById("botao-telemetria");
+const painel = document.getElementById("painel-telemetria");
+const $ = (id) => document.getElementById(id);
+const numero = (v) => Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 let timer = null;
+let buscando = false;
 
-containerTelemetria.addEventListener("mouseenter", () => {
-    document.getElementById("painel-telemetria").style.display = "block";
-    buscarDados();
+async function buscar() {
+  if (buscando) return;
+  buscando = true;
+  try {
+    const resposta = await fetch("/telemetria_placa");
+    if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+    mostrar(await resposta.json());
+  } catch (erro) {
+    console.error("Falha ao ler a telemetria:", erro);
+    mostrar({});
+  } finally {
+    buscando = false;
+  }
+}
 
-    if (!timer) {
-        timer = setInterval(buscarDados, 1000);
-    }
+function linha(id, medidor, texto, porcento) {
+  $(id).textContent = texto ?? "sem leitura";
+  if (medidor) {
+    $(medidor).value = porcento ?? 0;
+    $(medidor).hidden = porcento == null;
+  }
+}
+
+function mostrar(d) {
+  linha("uso-cpu", "medidor-cpu", d.uso_cpu != null ? `${numero(d.uso_cpu)}%` : null, d.uso_cpu);
+  linha("temp-cpu", null, d.temp_cpu != null ? `${numero(d.temp_cpu)} °C` : null);
+  const ram = d.ram_usada != null && d.ram_total ? (d.ram_usada / d.ram_total) * 100 : null;
+  linha("uso-ram", "medidor-ram", ram != null ? `${numero(d.ram_usada)} de ${numero(d.ram_total)} GB` : null, ram);
+  const cheio = d.pendrive_montado && d.pendrive_total ? (1 - d.pendrive_livre / d.pendrive_total) * 100 : null;
+  linha("pendrive-montado", "medidor-pendrive", d.pendrive_montado ? `${numero(d.pendrive_livre)} GB livres de ${numero(d.pendrive_total)}` : d.pendrive_montado === false ? "Desconectado: nada está sendo gravado" : null, cheio);
+  $("pendrive-montado").classList.toggle("ruim", d.pendrive_montado === false);
+}
+
+function abrir(sim) {
+  painel.hidden = !sim;
+  botao.setAttribute("aria-expanded", String(sim));
+  clearInterval(timer);
+  if (sim) {
+    buscar();
+    timer = setInterval(buscar, 2000);
+  }
+}
+
+botao.addEventListener("click", () => abrir(painel.hidden));
+document.addEventListener("click", (e) => {
+  if (!painel.hidden && !painel.contains(e.target) && !botao.contains(e.target)) abrir(false);
 });
-
-containerTelemetria.addEventListener("mouseleave", () => {
-    document.getElementById("painel-telemetria").style.display = "none";
-    clearInterval(timer);
-    timer = null;
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !painel.hidden) {
+    abrir(false);
+    botao.focus();
+  }
 });

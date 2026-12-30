@@ -61,12 +61,12 @@ O sistema opera **100% no dispositivo (Edge Computing) e totalmente offline**, c
   - Executa localmente a ~7 tokens/s via `arduino:llm` (`llama.cpp`, `LLAMA_ARG_CTX_SIZE="1280"`, `LLAMA_ARG_THREADS="4"`, `max_tokens=512`, `temperature=0.1`), com *streaming* de tokens em tempo real via WebSocket, interrupção imediata (`stop_stream`) e janela deslizante de memória conversacional (`.with_memory(max_messages=6)`).
   - **Trava Mútua de Recursos (*Defense in Depth*)**: Bloqueado tanto no frontend quanto no backend (`ChatLLM`) enquanto a câmera estiver ativa — garantindo que o YOLO e o LLM jamais disputem largura de banda LPDDR4 ou RAM simultaneamente. Caso a câmera seja retomada em qualquer aba durante uma resposta, o stream do LLM é interrompido instantaneamente e o cliente ativo é notificado.
   - **3 Ferramentas Atômicas Zero-Argumento (`ToolsLLM`)**: Decomposição projetada especificamente para máxima precisão de chamada em modelos sub-1B quantizados: `consultar_estatisticas()` (lê KPIs reais do SQLite sem alucinação, com data/hora formatada em `pt-BR`), `baixar_pdf()` e `baixar_csv()` (disparam a exportação client-side diretamente no navegador do cliente solicitante via `room=cliente_atual`).
-- **HUD de Detecção ao Vivo em CSS (`#overlay-camera`)**: Sobreposto em `%` diretamente acima da tag `<img id="video">`, renderiza em tempo real as caixas dos operários com etiqueta `#ID`, caixas tracejadas de capacete e colete validados anatomicamente e código de cores da paleta **Confere** sincronizado com o modelo 3D (**Seguro** em verde `#3fa66b`, **Alerta** em âmbar `#f2a900` para ausência parcial de EPI e **Perigo** em vermelho pulsante `#d9473f` para incursão em área de risco ou ausência simultânea de capacete e colete).
+- **Detecção ao Vivo sobre o Vídeo (`#overlay-camera`)**: Sobreposto em `%` diretamente acima da tag `<img id="video">`, desenha em tempo real as caixas dos operários e, tracejadas, as dos capacetes e coletes validados anatomicamente. Quem está com os EPIs recebe um traço verde fino, sem texto; quem não está recebe traço grosso e uma etiqueta que diz o problema (ex.: "sem capacete"), em **âmbar** `#f2a900` quando falta um EPI e em **vermelho** `#d9473f` quando faltam os dois ou há incursão em área de risco. Acima do vídeo, um quadro de situação resume a imagem em uma frase ("Tudo certo", "1 pessoa sem capacete", "Sem imagem da câmera").
 - **Arquitetura Limpa com Orquestrador Central (*Composition Root*)**: Todo o backend (19 arquivos Python organizados em `visao/camera/`, `sistema/llm/`, `sistema/` e `web/`) utiliza **Injeção de Dependências** centralizada exclusivamente em `python/main.py` — zero imports cruzados entre módulos internos, zero variáveis `global`, zero `import config` fora da `main.py` e injeção análoga de callbacks de notificação nos exportadores JavaScript do frontend.
 - **Validação Anatômica Espacial**: Algoritmo geométrico com faixas configuráveis em `python/config.py` que restringe a validação do capacete à região da cabeça/testa e do colete à região do tronco/peito, associando o EPI ao operário mais próximo via distância euclidiana.
-- **Demarcação Dinâmica de Área de Risco (2D *Fail-Safe*)**: Ferramenta interativa no frontend onde o operador clica e arrasta sobre a transmissão de vídeo para delimitar uma zona perigosa retangular em vermelho translúcido, operando diretamente no espaço 2D da imagem de forma independente da calibração 3D e tolerante à oclusão parcial de membros inferiores.
+- **Demarcação Dinâmica de Área de Risco (2D *Fail-Safe*)**: Depois de apertar **Marcar área de risco**, o operador arrasta sobre a transmissão de vídeo (mouse, caneta ou dedo) para delimitar uma zona perigosa retangular em vermelho translúcido, operando diretamente no espaço 2D da imagem de forma independente da calibração 3D e tolerante à oclusão parcial de membros inferiores.
 - **Controle Autenticado de Sessão HTTP (`HttpOnly` Cookie + `scrypt`) e Pausa de Hardware**: Protege o acesso ao painel e a todas as rotas REST de leitura, imagens, telemetria e exclusão via `Depends(exigir_login)` no FastAPI, emitindo cookies de sessão criptográficos (`secrets.token_urlsafe(32)`, `HttpOnly`, `SameSite=strict`) com expiração deslizante por inatividade (`30 min`) e revogação explícita (`POST /logout`). Mantém também autenticação `scrypt` para pausar/retomar o hardware da câmera (`CameraPausavel`, com `threading.Lock`), limpeza automática do HUD ao vivo, habilitação coordenada do Assistente LLM e resiliência contra desconexão USB (`first_connection_max_retries = 2`, *Fail-Fast* no boot e *backoff* de `1 s`).
-- **Visualização Espacial 3D ao Vivo (Offline)**: Cena interativa em **Three.js** (`OrbitControls`) 100% local que projeta a posição real dos operários em metros no plano $XZ$ a partir da base da caixa delimitadora (`y2`), utilizando matriz de homografia $3 \times 3$ calculada via **DLT/SVD** (`numpy`). Os operários são renderizados como cápsulas (`CapsuleGeometry`) com interpolação suave, expiração em `1,5 s` e cores semânticas por estado.
+- **Visualização Espacial 3D ao Vivo (Offline)**: Cena interativa em **Three.js** (`OrbitControls`) 100% local que projeta a posição real dos operários em metros no plano $XZ$ a partir da base da caixa delimitadora (`y2`), utilizando matriz de homografia $3 \times 3$ calculada via **DLT/SVD** (`numpy`). Os operários são renderizados como cápsulas (`CapsuleGeometry`) que aparecem com capacete e colete só quando o EPI foi detectado, com um anel no chão na cor do estado, interpolação suave e expiração em `1,5 s`.
 - **Calibração 3D por 4 Pontos**: Lê instantaneamente o último quadro em memória (`GET /foto_calibrar`, sem disputar `/dev/video0`), permite marcar 4 pontos no plano do chão e informar largura/comprimento reais em metros, persistindo em `/app/pendrive/dados.json`.
 - **Rastreamento Multi-operário, Cooldown e Fuso Horário BRT (`UTC-3`)**: Associa operários entre quadros por distância euclidiana ($< 120$ px), aplica cooldown de `20 s` por `#ID` para gravações no SQLite, *throttle* de `5 s` para logs de falha de armazenamento, *rollback* físico de imagens em caso de erro de banco e gravação explícita no fuso horário de Brasília (`UTC-3`), contornando o relógio UTC padrão do contêiner Docker.
 - **Classificação em 4 Categorias de Ocorrência (com prioridade)**: Centralizada em `Deteccao._classificar_operario()`:
@@ -75,10 +75,10 @@ O sistema opera **100% no dispositivo (Edge Computing) e totalmente offline**, c
   3. `Sem capacete`
   4. `Sem capacete e colete`
   *(Operários `Operario seguro` são exibidos em verde no HUD e no 3D, incluídos no contexto `deteccoes_frame` quando coexistem com um infrator e registrados apenas no log periódico `[OK]`.)*
-- **Painel Analítico (Dashboard) e Exportação Offline CSV/PDF com Gráfico *Offscreen***:
-  - 4 KPIs, gráfico em rosca (**Chart.js v4.4.4**) com cores fixas por tipo de infração (`CORES_INFRACAO`) e tabela rolável `sticky`.
-  - **Exportação 100% Client-Side (via botão ou comando de voz/texto no Chat LLM)**: Gera CSV (UTF-8 BOM, `;`) e PDF A4 (**jsPDF** + **AutoTable**) renderizando o gráfico em um **`<canvas>` temporário em memória (`500×500`, `responsive: false`, `animation: false`)** com destruição imediata (`grafico.destroy()`), garantindo gráficos nítidos mesmo quando solicitado fora da aba do Dashboard.
-- **Identidade Visual Autoral Confere & Notificações com *Debounce***: Design industrial escuro de alto contraste com tipografia local **Hanken Grotesk** (`woff2` OFL), logotipos vetoriais dedicados (`assets/marca/`), sprite de **28 ícones SVG** e sistema padronizado de notificações *toast* com cancelamento de timers sobrepostos (`clearTimeout`) em todas as 6 telas interativas.
+- **Painel Analítico e Exportação Offline CSV/PDF com Gráfico *Offscreen***:
+  - Resumo em uma frase para hoje, 7 ou 30 dias, com comparação com o período anterior, gráfico por tipo (rosca ou barras), colunas por hora ou por dia e tabela das ocorrências mais recentes. Os gráficos da tela são desenhados em HTML e SVG.
+  - **Exportação 100% Client-Side (via botão no Painel ou pedido por texto ao Assistente)**: Gera CSV (UTF-8 BOM, `;`) e PDF A4 (**jsPDF** + **AutoTable**) renderizando o gráfico de rosca com **Chart.js v4.4.4** em um **`<canvas>` temporário em memória (`500×500`, `responsive: false`, `animation: false`)** com destruição imediata (`grafico.destroy()`), garantindo gráficos nítidos mesmo quando solicitado fora da tela do Painel.
+- **Identidade Visual Autoral Confere e Aviso Único**: Design industrial escuro de alto contraste com tipografia local **Hanken Grotesk** (`woff2` OFL), logotipos vetoriais dedicados (`assets/marca/`), sprite de **35 ícones SVG** e um aviso curto no rodapé (`componentes/aviso.js`), igual em todas as telas, com cancelamento de timers sobrepostos (`clearTimeout`).
 
 ---
 
@@ -133,53 +133,60 @@ Projeto-TCC/
 │           ├── chat_llm.py                   # Classe ChatLLM (trava de câmera, lock de concorrência, stream e memória)
 │           └── tools_llm.py                  # Classe ToolsLLM (3 tools atômicas zero-arg: estatísticas, PDF e CSV)
 └── assets/                                   # Frontend da Interface Web Confere (SPA 100% offline)
-    ├── index.html                            # Marcação da tela de bloqueio + 6 seções, palco em 3 camadas e 4 modais
-    ├── icones.svg                            # Sprite com 28 ícones vetoriais SVG reutilizáveis
+    ├── index.html                            # Marcação da entrada, do menu, das telas e das duas janelas (ocorrência e senha)
+    ├── icones.svg                            # Sprite com 35 ícones vetoriais SVG reutilizáveis
     ├── marca/                                # Ativos vetoriais oficiais da identidade visual Confere
-    │   ├── confere-horizontal.svg            # Logotipo horizontal completo (tela de bloqueio)
+    │   ├── confere-horizontal.svg            # Logotipo horizontal completo (entrada, menu e topo no celular)
     │   ├── confere-icone.svg                 # Ícone da marca / favicon
-    │   └── confere-simbolo.svg               # Símbolo compacto (topo da barra lateral)
-    ├── css/                                  # Folhas de estilo modulares com CSS Cascade Layers (@layer global, telas)
-    │   ├── style.css                         # Orquestrador (@layer/@import), paleta Confere (:root), fonte e sidebar
-    │   ├── telemetria_placa.css              # Popover flutuante de telemetria, moldura animada e responsividade
-    │   ├── tela_bloqueio.css                 # Layout e animações da tela de autenticação Confere
-    │   ├── tela_camera.css                   # Stream <img>, HUD CSS ao vivo (#overlay-camera), canvas de risco e logs
-    │   ├── tela_dashboard.css                # Cards de KPI, gráfico, tabela sticky, modal de exportação e toast
-    │   ├── tela_galeria.css                  # Grade de evidências, modal ampliado, barras de confiança e exclusão
-    │   ├── tela_3d.css                       # Janela do ambiente 3D interativo e legenda de conformidade
-    │   ├── calibrar_3d.css                   # Palco de marcação dos 4 pontos e formulário de dimensões reais
-    │   └── tela_chat_llm.css                 # Palco do Assistente IA, balões ímpar/par, animação de espera e barra fixa
+    │   └── confere-simbolo.svg               # Símbolo compacto (menu estreito, entre 821 e 1180 px)
+    ├── css/                                  # Folhas de estilo modulares, uma por tela
+    │   ├── style.css                         # Só reúne os demais arquivos, por @import
+    │   ├── base.css                          # Cores (:root), fonte, botões, campos, caixas de detecção, janelas e aviso
+    │   ├── menu.css                          # Menu, painel da placa, faixa de câmera pausada e adaptação a telas menores
+    │   ├── tela_bloqueio.css                 # Entrada com senha
+    │   ├── tela_camera.css                   # Quadro de situação, vídeo em camadas, últimas ocorrências, registro técnico e modo TV
+    │   ├── tela_galeria.css                  # Ocorrências por dia, janela de uma ocorrência e janela de senha
+    │   ├── tela_dashboard.css                # Rosca, barras, colunas e tabela do painel
+    │   ├── tela_3d.css                       # Palco do piso em 3D e legenda
+    │   ├── calibrar_3d.css                   # Marcação dos 4 cantos e formulário de medidas
+    │   └── tela_chat_llm.css                 # Conversa, sugestões e campo de pergunta do Assistente
     ├── js/                                   # Módulos ES6 organizados por responsabilidade e tela
-    │   ├── app.js                            # Roteador central entre as 7 visualizações e sync inicial (DOMContentLoaded)
+    │   ├── app.js                            # Navegação entre as 7 telas (body[data-tela]), bloqueio e sync inicial (DOMContentLoaded)
     │   ├── core/
-    │   │   └── conexao_ui.js                 # Instância compartilhada do cliente WebUI (Socket.IO)
+    │   │   ├── conexao_ui.js                 # Instância compartilhada do cliente WebUI (Socket.IO)
+    │   │   └── registros.js                  # Busca única de /listar_ocorrencias para câmera, ocorrências e painel
     │   ├── componentes/
-    │   │   └── telemetria_placa.js           # Polling sob demanda (1 s via hover) e renderização da telemetria
+    │   │   ├── aviso.js                      # Aviso curto no rodapé, igual em todas as telas
+    │   │   ├── pausa.js                      # Pausar e retomar a câmera com senha, de qualquer tela
+    │   │   └── telemetria_placa.js           # Situação da placa (busca a cada 2 s, só com o painel aberto)
     │   ├── telas/
-    │   │   ├── tela_bloqueio.js              # Login, submissão de senha e toast com debounce (clearTimeout)
+    │   │   ├── tela_bloqueio.js              # Login com senha e mensagens de erro
     │   │   ├── galeria/
-    │   │   │   ├── tela_galeria.js           # Grade de fotos, modal de inspeção, barras de confiança e exclusão
-    │   │   │   └── overlay_deteccoes.js      # Overlay interativo em % sobre evidências salvas no pendrive
+    │   │   │   ├── tela_galeria.js           # Ocorrências por dia, filtros por tipo e "Mostrar mais"
+    │   │   │   └── detalhe.js                # Janela de uma ocorrência: fotos, pessoas, confiança e exclusão
     │   │   ├── camera/
-    │   │   │   ├── tela_camera.js            # Recepção de frames WS, HUD CSS ao vivo, logs, pausa e navegação lateral
+    │   │   │   ├── tela_camera.js            # Vídeo, caixas, situação em uma frase, últimas ocorrências, registro e modo TV
     │   │   │   └── tela_canvas.js            # Desenho interativo e sincronização do retângulo 2D de área de risco
     │   │   ├── 3d/
-    │   │   │   ├── tela_3d.js                # Cena Three.js offline, OrbitControls e cápsulas 3D dos operários
-    │   │   │   └── calibrar_3d.js            # Snapshot de referência, marcação dos 4 pontos e envio da calibração
+    │   │   │   ├── tela_3d.js                # Cena Three.js offline, vistas "Do canto" e "De cima" e operários em 3D
+    │   │   │   └── calibrar_3d.js            # Imagem parada, marcação dos 4 cantos na ordem e envio da calibração
     │   │   ├── dashboard/
-    │   │   │   ├── tela_dashboard.js         # Carregamento de KPIs, gráfico Chart.js, tabela e modal de exportação
+    │   │   │   ├── tela_dashboard.js         # Resumo por período, gráficos em HTML/SVG, tabela e botões de PDF e CSV
     │   │   │   ├── exportar_csv.js           # Geração pura client-side de CSV (UTF-8 BOM, ';') com callback de aviso
     │   │   │   └── exportar_pdf.js           # Geração client-side de PDF (jsPDF + AutoTable + gráfico offscreen 500×500)
     │   │   └── chat_llm/
-    │   │       ├── llm.js                    # Interface do chat, trava sincronizada com câmera, auto-scroll e comandos
+    │   │       ├── llm.js                    # Conversa, sugestões, trava sincronizada com a câmera, parar e nova conversa
     │   │       └── tools_llm.js              # Listeners WS das tools (fetch sob demanda + disparo de PDF/CSV no browser)
     │   └── utils/
-    │       ├── cores.js                      # Constantes da paleta Confere (CORES e CORES_INFRACAO) para JS/3D/Chart/PDF
-    │       ├── formatarCoord.js              # Formatação de coordenadas numéricas (1 casa decimal)
-    │       └── formatarDataHora.js           # Conversão de timestamps ISO 8601 (UTC-3) para formato brasileiro (pt-BR)
+    │       ├── caixas.js                     # Caixas de detecção em % e texto do problema (ao vivo e nas fotos)
+    │       ├── cores.js                      # Paleta Confere para 3D, canvas, rosca e PDF
+    │       ├── enderecos.js                  # Endereços das fotos e da imagem de calibração
+    │       ├── formatarDataHora.js           # Conversão de timestamps ISO 8601 (UTC-3) para formato brasileiro (pt-BR)
+    │       ├── ocorrencias.js                # Agrupa as fotos em ocorrências; nomes, níveis, datas e duração
+    │       └── recorte.js                    # Miniatura aproximada na pessoa da ocorrência
     └── libs/                                 # Dependências e fontes de terceiros embarcadas localmente (100% offline)
         ├── arduino.js                        # Camada cliente WebUI do Arduino App Lab
-        ├── chart.umd.min.js                  # Chart.js v4.4.4 para gráficos analíticos e renderização offscreen
+        ├── chart.umd.min.js                  # Chart.js v4.4.4 para o gráfico do PDF (renderização offscreen)
         ├── socket.io.min.js                  # Cliente Socket.IO v4.8.1
         ├── fontes/                           # Tipografia oficial Hanken Grotesk (pesos 400, 500, 600, 700 em WOFF2 + OFL)
         │   ├── hanken-grotesk-400.woff2
@@ -434,63 +441,68 @@ Persistido em `/app/pendrive/dados.json` pela classe `Homografia`:
 
 ## 💻 Interface do Usuário (Frontend SPA — Identidade Confere)
 
-A interface web foi projetada sob a identidade visual **Confere** como uma Single Page Application industrial, responsiva e 100% offline, estruturada em ES6 Modules (`core/`, `componentes/`, `telas/` e `utils/`) e CSS modular orquestrado por **CSS Cascade Layers** (`@layer global, telas` em [`assets/css/style.css`](assets/css/style.css)).
+A interface web foi projetada sob a identidade visual **Confere** como uma Single Page Application industrial, responsiva e 100% offline, estruturada em ES6 Modules (`core/`, `componentes/`, `telas/` e `utils/`) e CSS modular, com um arquivo por tela reunido por `@import` em [`assets/css/style.css`](assets/css/style.css). A tela visível é a que está em `body[data-tela]`, trocada por `navegarPara()` em [`assets/js/app.js`](assets/js/app.js).
 
 ### Fluxo de Telas e Navegação
 
 ```text
-                         ┌───────────────────────────┐
-                         │      Tela de Bloqueio     │
-                         │     (#tela-bloqueio)      │
-                         └─────────────┬─────────────┘
-                                       │ POST /login (Cookie HttpOnly)
-                                       ▼
-  ┌───────────────────────────────────────────────────────────────────────────────────┐
-  │                    Barra Lateral Persistente (#barra-lateral)                     │
-  │ [Câmera] [Dashboard] [Galeria] [Modelo 3D] [Chat IA] │ [Telemetria] │ [Bloquear]  │
-  └───┬──────────┬──────────┬──────────┬──────────┬──────┴──────┬───────┴──────┬──────┘
-      │          │          │          │          │             │ Hover        └──► POST /logout + #tela-bloqueio
-      ▼          ▼          ▼          ▼          ▼             ▼
-┌───────────┐┌────────┐┌────────┐┌────────┐┌───────────┐ ┌──────────────────┐
-│  Câmera   ││ Painel ││Galeria ││ Modelo ││Assistente │ │    Popover de    │
-│ + HUD CSS ││Analít. ││  de    ││   3D   ││ IA Local  │ │    Telemetria    │
-│(#video-   ││(#dash- ││Infraç. ││(#tela- ││(#chat-llm)│ │(#painel-         │
-│ camera)   ││ board) ││(#capt.)││  3d)   ││[Requer    │ │ telemetria)      │
-└─────┬─────┘└───┬────┘└───┬────┘└───┬────┘│ Câm.Pausa]│ └──────────────────┘
-      │          │         │         ▲     └─────┬─────┘
-      │ Pausar/  │ Botão   │ Clique  │ Calibrar/ │ Tools baixar_pdf / baixar_csv
-      │ Retomar  │Exportar │ no Card ▼ Voltar    ▼
-┌───────────┐┌───┴────┐┌───┴────┐┌────────────┐ [Download Automático PDF / CSV]
-│Modal Senha││ Modal  ││Modal de││Calibração  │
-│  Câmera   ││Exportar││Detalhes││    3D      │
-└───────────┘└───┬────┘└───┬────┘└────────────┘
-                 ▼         ▼
-            [CSV / PDF] [Confirmação Delete]
+                             ┌───────────────────────────┐
+                             │      Tela de Bloqueio     │
+                             │      (#tela-bloqueio)     │
+                             └─────────────┬─────────────┘
+                                           │ POST /login (Cookie HttpOnly)
+                                           ▼
+  ┌──────────────────────────────────────────────────────────────────────────────────┐
+  │                              Menu (#barra-lateral)                               │
+  │   [Câmera] [Ocorrências] [Painel] [Piso 3D] [Assistente] │ [Placa] [Bloquear]    │
+  └─────┬─────────────┬─────────────┬─────────────┬─────────────┬─────────────┬──────┘
+        ▼             ▼             ▼             ▼             ▼             ▼
+  ┌────────────┐┌────────────┐┌────────────┐┌────────────┐┌────────────┐┌────────────┐
+  │   Câmera   ││Ocorrências ││   Painel   ││ Piso em 3D ││ Assistente ││   Placa    │
+  │  (#video-  ││(#capturas- ││(#dashboard)││ (#tela-3d) ││(#chat-llm) ││ (#painel-  │
+  │  camera)   ││ infracoes) ││            ││            ││requer pausa││telemetria) │
+  └─────┬──────┘└─────┬──────┘└─────┬──────┘└─────┬──────┘└─────┬──────┘└────────────┘
+        │ foto        │ foto        │ "Ver"       │Calibrar      │ tools
+        ▼             ▼             ▼             ▼             ▼
+  ┌────────────────────────────────────────┐┌────────────┐┌────────────┐
+  │        Janela de uma ocorrência        ││ Calibrar o ││Baixa o PDF │
+  │        (#mostrar-dados-imagem)         ││piso (#tela-││ou o CSV no │
+  │      fotos, confiança e exclusão       ││ calibrar)  ││ navegador  │
+  └────────────────────────────────────────┘└────────────┘└────────────┘
 ```
+
+**Bloquear** aciona `POST /logout` e volta para a entrada. Pausar ou retomar a câmera abre a janela de senha (`#campo-senha-camera`) a partir de qualquer tela em que o botão apareça.
 
 ### Componentes e Recursos Visuais
 
 1. **Tela de Bloqueio (`telas/tela_bloqueio.js` & `tela_bloqueio.css`)**:
-   - Exibe o logotipo oficial `confere-horizontal.svg`, bloqueia o acesso inicial (ocultando a barra lateral via CSS `:has()`) e autentica via `POST /login` (recebendo o cookie `HttpOnly` `token_sessao`) com *toast* protegido por `clearTimeout`.
-2. **Barra Lateral Persistente (`#barra-lateral`)**:
-   - Menu fixo à esquerda com o símbolo `confere-simbolo.svg` (convertido em barra inferior responsiva em telas $\le 820\text{ px}$), navegando entre Câmera, Painel Analítico, Galeria, Modelo 3D, Assistente de IA Local, Popover de Telemetria e Bloqueio (que aciona `POST /logout` revogando a sessão).
-3. **Painel Flutuante de Telemetria (`componentes/telemetria_placa.js`)**:
-   - Polling HTTP sob demanda (`1000 ms` via *hover*, com flag `buscandoDados`) exibindo CPU %, Temperatura °C, RAM (GiB) e estado/espaço do pendrive.
-4. **Tela da Câmera ao Vivo em 3 Camadas (`telas/camera/tela_camera.js` & `tela_canvas.js`)**:
-   - Empilha `<img id="video">` (stream 15 FPS), `<div id="overlay-camera">` (HUD vetorial em `%` com caixas `.seguro`, `.alerta`, `.perigo` e EPIs tracejados) e `<canvas id="area-risco">` (demarcação retangular 2D), acompanhados do controle autenticado de pausa (`#controle-camera`) e console lateral de logs.
-5. **Monitoramento Espacial 3D e Calibração (`telas/3d/tela_3d.js` & `calibrar_3d.js`)**:
-   - Cena WebGL em **Three.js** offline com piso redimensionável conforme `calibracao_3d` e representação dos operários em cápsulas tridimensionais (`THREE.CapsuleGeometry(0.25, 1.2, 8, 16)`) coloridas pela paleta Confere (`CORES.conforme`, `CORES.alerta`, `CORES.perigo`) com interpolação linear (`0.15`/frame).
-6. **Painel Analítico e Exportadores Desacoplados (`telas/dashboard/`)**:
-   - KPIs, gráfico de rosca com cores determinísticas por tipo de infração (`CORES_INFRACAO` em [`assets/js/utils/cores.js`](assets/js/utils/cores.js)) e exportadores `exportarDadosCSV(dados, mostrarMensagem)` e `exportarDadosPDF(dados, mostrarMensagem)` que recebem o notificador por injeção de callback e renderizam o gráfico do PDF em um `<canvas>` *offscreen* (`500×500`) independente de visibilidade de aba.
-7. **Galeria de Evidências Multi-operário (`telas/galeria/`)**:
-   - Grade com `loading="lazy"`, modal de inspeção com overlay clicável por operário sobre o JPEG original limpo, barras de confiança e exclusão confirmada com *toast* temporizado (`timerGaleria`).
-8. **Assistente de IA Local (`telas/chat_llm/llm.js`, `tools_llm.js` & `tela_chat_llm.css`)**:
-   - Galeria conversacional com balões alinhados por paridade CSS (`:nth-child(odd)` para perguntas à direita, `:nth-child(even)` para respostas à esquerda e indicador pulsante `:empty::after` `"Gerando resposta..."`), auto-scroll contínuo, botões de **Limpar conversa** e **Parar resposta**, bloqueio automático sincronizado aos eventos `estado_camera` / `estado_camera_aprovado` e execução transparente de downloads PDF/CSV acionados pelas tools do modelo.
+   - Exibe o logotipo oficial `confere-horizontal.svg` e o campo de senha, esconde o restante do sistema e autentica via `POST /login` (recebendo o cookie `HttpOnly` `token_sessao`). Os erros aparecem abaixo do campo. Se a sessão expirar (HTTP `401` ao ler as ocorrências), o sistema volta para esta tela.
+2. **Menu (`#barra-lateral`)**:
+   - Fixo à esquerda, com Câmera, Ocorrências, Painel, Piso 3D e Assistente e, no rodapé, **Placa** (telemetria) e **Bloquear** (`POST /logout`). Fica estreito, com o símbolo `confere-simbolo.svg`, entre 821 e 1180 px, e vira barra inferior em telas de até 820 px.
+3. **Situação da Placa (`componentes/telemetria_placa.js`)**:
+   - Abre ao clicar em **Placa** e mostra processador, memória, pendrive e temperatura. Busca `GET /telemetria_placa` a cada 2 s, somente enquanto está aberta, e avisa quando o pendrive está desconectado.
+4. **Pausa da Câmera (`componentes/pausa.js`)**:
+   - Janela única de senha para pausar e retomar. Enquanto a câmera está pausada, uma faixa amarela em todas as telas (na Câmera, o próprio quadro de situação) avisa que ninguém está sendo monitorado.
+5. **Câmera ao Vivo (`telas/camera/tela_camera.js` & `tela_canvas.js`)**:
+   - Quadro de situação que resume a imagem em uma frase, com ícone e cor por nível. Um aviso novo só aparece depois de 600 ms, para o texto não piscar.
+   - Vídeo em 3 camadas: `<img id="video">`, `<div id="overlay-camera">` (caixas em `%`) e `<canvas id="area-risco">` (área de risco retangular, marcada só depois de apertar **Marcar área de risco**).
+   - Lista **Últimas ocorrências** com miniatura aproximada na pessoa, **Registro técnico** recolhível com os logs mais novos em cima (até 200 linhas) e **Modo TV**, em tela cheia, para um monitor na parede.
+6. **Ocorrências (`telas/galeria/`)**:
+   - Junta em uma ocorrência as fotos do mesmo tipo tiradas com até 5 minutos de diferença (`utils/ocorrencias.js`), separa por dia, filtra por tipo (todas, sem capacete, sem colete, área de risco) e carrega 24 por vez.
+   - A janela de uma ocorrência, também aberta pela Câmera e pelo Painel, passa pelas fotos (botões ou setas do teclado), permite clicar em cada pessoa sobre o JPEG original limpo para ver a confiança da detecção e apaga a foto e o registro após confirmação.
+7. **Painel e Exportadores Desacoplados (`telas/dashboard/`)**:
+   - Resumo em uma frase para hoje, 7 ou 30 dias, comparado com o período anterior; tipos em rosca ou barras; colunas por hora (hoje) ou por dia; e tabela com as 10 ocorrências mais recentes do período. Os gráficos são HTML e SVG, sem Chart.js.
+   - Exportadores `exportarDadosCSV(dados, mostrarMensagem)` e `exportarDadosPDF(dados, mostrarMensagem)`, que recebem o notificador por injeção de callback. O PDF renderiza a rosca com Chart.js em um `<canvas>` *offscreen* (`500×500`). PDF e CSV usam `GET /dashboard_dados` e trazem todas as fotos, uma por linha, sem o filtro de período da tela.
+8. **Piso em 3D e Calibração (`telas/3d/tela_3d.js` & `calibrar_3d.js`)**:
+   - Cena WebGL em **Three.js** offline com piso redimensionado conforme `calibracao_3d`, linhas de 1 em 1 metro e as vistas **Do canto** e **De cima**. Cada operário é uma cápsula (`THREE.CapsuleGeometry(0.23, 1.2, 8, 24)`) com capacete e colete visíveis só quando detectados e um anel no chão na cor do estado (`CORES.conforme`, `CORES.alerta`, `CORES.perigo`), com interpolação linear (`0.15`/frame). Sem calibração, a tela avisa que o piso de 4 por 3 metros é só um exemplo.
+   - A calibração guia a marcação dos 4 cantos na ordem, recusa cantos fora de ordem e pede largura e comprimento em metros.
+9. **Assistente de IA Local (`telas/chat_llm/llm.js`, `tools_llm.js` & `tela_chat_llm.css`)**:
+   - Só aceita perguntas com a câmera pausada e oferece o botão para pausar ali mesmo. Traz três sugestões prontas, mostra "Pensando…" até o primeiro trecho da resposta, acompanha o texto com auto-scroll e tem **Parar** e **Nova conversa**. Os downloads de PDF e CSV pedidos na conversa são executados pelas tools do modelo.
 
 ### Identidade Visual Confere e Sprite de Ícones SVG
 
-- **Tipografia e Paleta Centralizadas**: Fonte local **Hanken Grotesk** (`assets/libs/fontes/`, pesos 400–700) e tokens de cor espelhados entre `:root` ([`assets/css/style.css`](assets/css/style.css)) e [`assets/js/utils/cores.js`](assets/js/utils/cores.js) — superfícies escuras opacas (`#0e1011`, `#16191b`), destaque *off-white* (`#eceae4`) para ações principais e cores semânticas restritas a estados (**Verde `#3fa66b`**, **Âmbar `#f2a900`** e **Vermelho `#d9473f`**).
-- **Sprite Vetorial ([`assets/icones.svg`](assets/icones.svg))**: Reúne **28 ícones SVG** nativos 100% offline (`#escudo`, `#camera`, `#clipboard`, `#alerta`, `#tendencia`, `#relogio`, `#grafico`, `#tabela`, `#mouse`, `#limpar`, `#cadeado`, `#imagem`, `#atualizar`, `#voltar`, `#fechar`, `#confere`, `#x`, `#dashboard`, `#cubo-3d`, `#calibrar`, `#enviar`, `#play`, `#placa`, `#baixar`, `#limpar-chat`, `#parar-stream`, `#seta-cima` e `#chat-ia`).
+- **Tipografia e Paleta Centralizadas**: Fonte local **Hanken Grotesk** (`assets/libs/fontes/`, pesos 400–700) e tokens de cor em `:root` ([`assets/css/base.css`](assets/css/base.css)) e, para 3D, canvas, rosca e PDF, em [`assets/js/utils/cores.js`](assets/js/utils/cores.js) — superfícies escuras opacas (`#0e1011`, `#16191b`), destaque *off-white* (`#eceae4`) para ações principais e cores semânticas restritas a estados (**Verde `#6fd39b`** na interface e `#3fa66b` no 3D, **Âmbar `#f2a900`** e **Vermelho `#d9473f`**).
+- **Sprite Vetorial ([`assets/icones.svg`](assets/icones.svg))**: Reúne **35 ícones SVG** nativos 100% offline (`#escudo`, `#camera`, `#clipboard`, `#alerta`, `#tendencia`, `#relogio`, `#grafico`, `#tabela`, `#mouse`, `#limpar`, `#cadeado`, `#imagem`, `#atualizar`, `#voltar`, `#fechar`, `#confere`, `#x`, `#dashboard`, `#cubo-3d`, `#calibrar`, `#enviar`, `#play`, `#placa`, `#baixar`, `#limpar-chat`, `#parar-stream`, `#seta-cima`, `#chat-ia`, `#area`, `#tela-cheia`, `#pausa`, `#seta-esq`, `#seta-dir`, `#pessoa` e `#sem-sinal`).
 
 ---
 
@@ -536,13 +548,13 @@ Comunicação bidirecional via Socket.IO gerenciada pela classe `Servidor` ([`py
 | `retornar_calibracao` | Cliente ➔ Servidor | — | `{}` | Solicita a calibração 3D ativa ao abrir `#tela-3d`. |
 | `calibracao_3d` | Servidor ➔ Cliente | Broadcast | `{"pontos_foto": [...], "largura": N, "comprimento": N}` | Retorna dimensões calibradas para ajustar piso e grade no Three.js. |
 | `operarios_3d` | Servidor ➔ Cliente | Broadcast | `[{"id": N, "x": N, "z": N, "tem_capacete": bool, "tem_colete": bool, "risco": bool}, ...]` | Transmite coordenadas em metros e conformidade para as cápsulas 3D. |
-| `log_deteccao` | Servidor ➔ Cliente | Broadcast | `<string>` | Envia logs operacionais e alertas em tempo real para o console lateral. |
+| `log_deteccao` | Servidor ➔ Cliente | Broadcast | `<string>` | Envia logs operacionais e alertas em tempo real para o **Registro técnico** da tela Câmera. |
 | `rodar_inferencia_llm` | Cliente ➔ Servidor | — | `{"prompt": "<string>"}` | Envia uma pergunta ou comando de exportação ao Assistente de IA Local (`ChatLLM.executar_inferencia`). |
 | `executar_comando_llm` | Cliente ➔ Servidor | — | `{"comando": "parar" \| "limpar"}` | Interrompe o stream em andamento ou limpa a memória conversacional do LLM. |
-| `criar_novo_campo` | Servidor ➔ Cliente | `room=cliente` | `{}` | Cria o balão de resposta da IA na galeria do cliente solicitante antes do primeiro token. |
+| `criar_novo_campo` | Servidor ➔ Cliente | `room=cliente` | `{}` | Cria o campo de resposta da IA na conversa do cliente solicitante antes do primeiro token. |
 | `resposta` | Servidor ➔ Cliente | `room=cliente` | `<string chunk>` | Transmite cada token/trecho gerado pelo `chat_stream` do Qwen 3.5 em tempo real. |
 | `estado_inferencia` | Servidor ➔ Cliente | Broadcast | `<bool>` | Sinaliza via *push* se o motor LLM está ocupado (`true`) ou livre (`false`), tratando respostas interrompidas. |
-| `erro` | Servidor ➔ Cliente | `room=cliente` | `<string>` | Exibe notificações *toast* de trava de câmera, inferência concorrente ou interrupção no Chat LLM. |
+| `erro` | Servidor ➔ Cliente | `room=cliente` | `<string>` | Exibe, acima do campo de pergunta, avisos de trava de câmera, inferência concorrente ou interrupção no Chat LLM. |
 | `baixar_pdf` | Servidor ➔ Cliente | `room=cliente_atual` | `{}` | Disparado pela tool `baixar_pdf()` para iniciar a geração e download do PDF no navegador do solicitante. |
 | `baixar_csv` | Servidor ➔ Cliente | `room=cliente_atual` | `{}` | Disparado pela tool `baixar_csv()` para iniciar a geração e download do CSV no navegador do solicitante. |
 
@@ -632,18 +644,18 @@ Por segurança, `python/config.py` não é versionado pelo Git (incluso em [`.gi
 
 ### Calibrando o Espaço 3D
 
-1. Com a **câmera ativa (não pausada)** e o **pendrive montado**, acesse **Modelo 3D** (`#modelo-3d`) na barra lateral e clique em **Calibrar** (`#calibrar-3d`).
+1. Com a **câmera ativa (não pausada)** e o **pendrive montado**, acesse **Piso 3D** (`#modelo-3d`) no menu e clique em **Calibrar** (`#calibrar-3d`).
 2. Sobre o quadro capturado, marque **4 pontos no plano do chão** formando um retângulo real na ordem sequencial:
    - **Ponto 1** $\rightarrow (0,\; 0)$ *(canto fundo-esquerdo)*
    - **Ponto 2** $\rightarrow (\text{largura},\; 0)$ *(canto fundo-direito)*
    - **Ponto 3** $\rightarrow (\text{largura},\; \text{comprimento})$ *(canto frontal-direito)*
    - **Ponto 4** $\rightarrow (0,\; \text{comprimento})$ *(canto frontal-esquerdo)*
-3. Informe **largura** e **comprimento** reais em metros (`> 0`) e clique em **Enviar**. Após o toast de confirmação, clique em **Voltar** para visualizar a projeção 3D calibrada.
+3. Informe **largura** e **comprimento** reais em metros (`> 0`) e clique em **Salvar**. Após a confirmação, o sistema volta sozinho para o **Piso em 3D**, já calibrado. Para refazer a marcação, use **Recomeçar**.
 
 ### Utilizando o Assistente de IA Local
 
-1. Na tela de **Câmera**, clique em **Pausar câmera** (`#controle-camera`) e confirme sua senha para suspender a visão computacional e liberar os recursos de hardware da placa.
-2. Acesse o ícone **Assistente de IA Local** (`#botao-chat-llm`) na barra lateral.
+1. Na tela **Câmera** (ou no próprio Assistente), clique em **Pausar câmera** e confirme sua senha para suspender a visão computacional e liberar os recursos de hardware da placa.
+2. Acesse **Assistente** (`#botao-chat-llm`) no menu.
 3. Faça perguntas analíticas sobre o banco de dados (ex.: *"Quantos registros o banco tem?"*, *"Qual foi a última ocorrência registrada?"*, *"Quais são as porcentagens por infração?"*) ou solicite relatórios (ex.: *"Exportar banco em PDF"*, *"Baixar relatório em CSV"*).
 
 ---

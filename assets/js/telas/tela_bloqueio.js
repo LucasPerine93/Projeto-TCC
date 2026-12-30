@@ -1,60 +1,53 @@
-import { navegarPara} from "../app.js";
+import { navegarPara } from "../app.js";
 
-export const campoSenha = document.getElementById("caixa-senha");
+const formulario = document.getElementById("form-senha");
+const campoSenha = document.getElementById("caixa-senha");
 const botaoSenha = document.getElementById("enviar-senha");
 const mensagemErro = document.getElementById("mensagem-erro");
 
-let timerTelaBloqueio = null;
+export function focarSenha() {
+  mensagemErro.textContent = "";
+  campoSenha.value = "";
+  campoSenha.focus();
+}
 
-botaoSenha.addEventListener("click", async () => {
-  const senha = String(campoSenha.value).trim();
+formulario.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const senha = campoSenha.value.trim();
 
   if (senha === "") {
-    mostrarMensagem("O campo da senha está vazio");
+    mostrarErro("Digite a senha");
     return;
   }
 
+  botaoSenha.disabled = true;
   try {
     const resposta = await fetch("/login", {
-      method: "POST", 
-      headers: { "Content-Type": "application/json" }, 
-      body: JSON.stringify({ senha })
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ senha }),
     });
 
     if (!resposta.ok) {
-      try {
-        const erro = await resposta.json();
-        if (erro.detail) mostrarMensagem(erro.detail);
-        campoSenha.value = "";
-
-      } catch (erro) {
-        console.error(`Falha na requisição: ${erro}`);
-      }
+      const erro = await resposta.json().catch(() => ({}));
+      campoSenha.value = "";
+      mostrarErro(erro.detail ?? "Não foi possível entrar");
       return;
     }
 
-    navegarPara("camera");
-
     campoSenha.value = "";
+    navegarPara("camera");
   } catch (erro) {
-    mostrarMensagem("Falha de conexão com o servidor");
-    console.error(`Falha de conexão com o servidor: ${erro}`);
+    mostrarErro("Sem conexão com a placa. Confira a rede e tente de novo");
+    console.error("Falha de conexão com o servidor:", erro);
+  } finally {
+    botaoSenha.disabled = false;
   }
 });
 
-campoSenha.addEventListener("keydown", (evento) => {
-  if (evento.key === "Enter") {
-    botaoSenha.click();
-  }
-});
+campoSenha.addEventListener("input", () => (mensagemErro.textContent = ""));
 
-function mostrarMensagem(mensagem) {
-  if (timerTelaBloqueio) {
-    clearTimeout(timerTelaBloqueio);
-  }
-  
-  mensagemErro.innerText = mensagem;
-  timerTelaBloqueio = setTimeout(() => {
-    mensagemErro.innerHTML = "";
-  }, 2000);
+function mostrarErro(mensagem) {
+  mensagemErro.textContent = mensagem;
+  campoSenha.focus();
 }

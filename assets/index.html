@@ -3,523 +3,276 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Confere - Detecção de EPIs</title>
+    <meta name="theme-color" content="#0e1011" />
+    <title>Confere</title>
     <link rel="icon" type="image/svg+xml" href="marca/confere-icone.svg" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
-  <body>
+  <body data-tela="telaBloqueio">
     <!-- Ícones: ficam em icones.svg e são usados via
          <svg class="ic"><use href="icones.svg#nome" /></svg> -->
 
-    <!-- ================= TELA DE BLOQUEIO ================= -->
-    <section id="tela-bloqueio" style="display: block">
-      <img class="logo-bloqueio" src="marca/confere-horizontal.svg" alt="Confere" />
-      <h1>Detecção de EPIs</h1>
-      <h2>Acesso Restrito ao Painel</h2>
-      <p class="instrucao-bloqueio">
-        Digite sua senha para desbloquear o sistema de monitoramento:
-      </p>
-      <input type="password" id="caixa-senha" placeholder="Digite sua senha..." />
-      <button id="enviar-senha" class="botao botao-primario">Enviar</button>
-      <span id="mensagem-erro"></span>
+    <!-- ================= ENTRADA ================= -->
+    <section id="tela-bloqueio">
+      <form id="form-senha" class="entrada" novalidate>
+        <img src="marca/confere-horizontal.svg" alt="Confere" />
+        <label for="caixa-senha">Senha</label>
+        <input type="password" id="caixa-senha" autocomplete="current-password" />
+        <p id="mensagem-erro" class="erro" role="alert"></p>
+        <button id="enviar-senha" type="submit" class="botao botao-primario">Entrar</button>
+      </form>
     </section>
 
-    <!-- ================= BARRA LATERAL DE NAVEGAÇÃO ================= -->
-    <nav id="barra-lateral" aria-label="Navegação principal">
-      <div class="nav-marca">
-        <img src="marca/confere-simbolo.svg" alt="Confere" />
-      </div>
-
-      <div class="nav-grupo">
-        <button id="nav-camera" class="nav-botao" data-tooltip="Câmera ao Vivo" aria-label="Câmera ao Vivo">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#camera" /></svg>
-        </button>
-        <button id="botao-dashboard" class="nav-botao" data-tooltip="Painel Analítico" aria-label="Painel Analítico">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#dashboard" /></svg>
-        </button>
-        <button id="ver-galeria" class="nav-botao" data-tooltip="Galeria de Infrações" aria-label="Galeria de Infrações">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#imagem" /></svg>
-        </button>
-        <button id="modelo-3d" class="nav-botao" data-tooltip="Modelo 3D" aria-label="Modelo 3D">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#cubo-3d" /></svg>
-        </button>
-        <button id="botao-chat-llm" class="nav-botao" data-tooltip="Assistente IA" aria-label="Assistente IA">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#chat-ia" /></svg>
-        </button>
-      </div>
-
-      <div class="nav-rodape">
-        <div id="container-telemetria">
-          <button id="botao-telemetria" class="nav-botao nav-botao-telemetria" aria-label="Telemetria da Placa">
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#placa" /></svg>
-          </button>
-          <div id="painel-telemetria" style="display: none">
-            <div class="telemetria-conteudo">
-              <div class="telemetria-cabecalho">
-                <span class="telemetria-titulo">
-                  <svg class="ic" aria-hidden="true"><use href="icones.svg#placa" /></svg>
-                  Telemetria do Sistema
-                </span>
-                <span class="telemetria-status" aria-hidden="true"></span>
-              </div>
-              <div class="telemetria-grupos">
-                <div class="telemetria-bloco">
-                  <span class="telemetria-bloco-titulo">Arduino UNO Q</span>
-                  <div class="telemetria-lista">
-                    <span id="uso-cpu">Uso da CPU: --</span>
-                    <span id="temp-cpu">Temperatura da CPU: --</span>
-                    <div class="telemetria-linha-ram">
-                      <span id="uso-ram">Uso de RAM: --</span>
-                      <span id="total-ram"> / --</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="telemetria-bloco">
-                  <span class="telemetria-bloco-titulo">Pendrive</span>
-                  <div class="telemetria-lista">
-                    <span id="pendrive-montado">Pendrive: --</span>
-                    <span id="total-pendrive">Capacidade: --</span>
-                    <span id="livre-pendrive">Livre: --</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+    <div id="sistema">
+      <!-- ================= MENU ================= -->
+      <nav id="barra-lateral" aria-label="Telas">
+        <img class="nav-marca" src="marca/confere-horizontal.svg" alt="Confere" />
+        <img class="nav-simbolo" src="marca/confere-simbolo.svg" alt="" />
+        <div class="nav-grupo">
+          <button id="nav-camera" class="nav-botao" data-ir="camera"><svg class="ic" aria-hidden="true"><use href="icones.svg#camera" /></svg><span>Câmera</span></button>
+          <button id="ver-galeria" class="nav-botao" data-ir="galeria"><svg class="ic" aria-hidden="true"><use href="icones.svg#imagem" /></svg><span>Ocorrências</span></button>
+          <button id="botao-dashboard" class="nav-botao" data-ir="painel"><svg class="ic" aria-hidden="true"><use href="icones.svg#dashboard" /></svg><span>Painel</span></button>
+          <button id="modelo-3d" class="nav-botao" data-ir="tela3d"><svg class="ic" aria-hidden="true"><use href="icones.svg#cubo-3d" /></svg><span>Piso 3D</span></button>
+          <button id="botao-chat-llm" class="nav-botao" data-ir="chatllm"><svg class="ic" aria-hidden="true"><use href="icones.svg#chat-ia" /></svg><span>Assistente</span></button>
         </div>
-        <button id="bloquear" class="nav-botao nav-botao-bloquear" data-tooltip="Bloquear Painel" aria-label="Bloquear Painel">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#cadeado" /></svg>
-        </button>
-      </div>
-    </nav>
+        <div class="nav-rodape">
+          <button id="botao-telemetria" class="nav-botao" aria-expanded="false" aria-controls="painel-telemetria"><svg class="ic" aria-hidden="true"><use href="icones.svg#placa" /></svg><span>Placa</span></button>
+          <button id="bloquear" class="nav-botao"><svg class="ic" aria-hidden="true"><use href="icones.svg#cadeado" /></svg><span>Bloquear</span></button>
+        </div>
+      </nav>
 
-    <!-- ================= CÂMERA AO VIVO ================= -->
-    <section id="video-camera" style="display: none">
-      <h1>
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#camera" /></svg>
-        Sistema de Detecção de EPIs
-      </h1>
-      <p class="subtitulo">Transmissão e Monitoramento em Tempo Real</p>
-
-      <div class="video-container">
-        <img id="video" alt="Câmera ao vivo" draggable="false" />
-        <div id="overlay-camera"></div>
-        <canvas id="area-risco" width="640" height="480"></canvas>
-      </div>
-
-      <aside id="logs">
-        <h2>
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#clipboard" /></svg>
-          Logs do Sistema
-        </h2>
-        <button id="limpar-logs" class="botao botao-secundario botao-pequeno">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
-          Limpar logs
-        </button>
-        <div id="mostrar-logs"></div>
+      <!-- Situação da placa: abre pelo botão "Placa" -->
+      <aside id="painel-telemetria" aria-label="Situação da placa" hidden>
+        <h2>Placa Arduino UNO Q</h2>
+        <dl>
+          <div><dt>Processador</dt><dd id="uso-cpu">--</dd><meter id="medidor-cpu" min="0" max="100" high="85" optimum="0" value="0"></meter></div>
+          <div><dt>Memória</dt><dd id="uso-ram">--</dd><meter id="medidor-ram" min="0" max="100" high="85" optimum="0" value="0"></meter></div>
+          <div><dt>Pendrive</dt><dd id="pendrive-montado">--</dd><meter id="medidor-pendrive" min="0" max="100" high="90" optimum="0" value="0"></meter></div>
+          <div><dt>Temperatura</dt><dd id="temp-cpu">--</dd></div>
+        </dl>
       </aside>
 
-      <p class="instrucao-canvas">
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#mouse" /></svg>
-        Clique e arraste o mouse sobre o vídeo para demarcar a área de risco
-      </p>
-
-      <div class="camera-acoes">
-        <button id="limpar-box" class="botao botao-secundario">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
-          Limpar
-        </button>
-        <button id="controle-camera" class="botao botao-alerta">Pausar Câmera</button>
-      </div>
-
-      <div id="mensagem-monitoramento" style="display: none">
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#alerta" /></svg>
-        <span>MONITORAMENTO PAUSADO</span>
-      </div>
-
-      <span id="mensagem-camera"></span>
-
-      <div id="campo-senha-camera" style="display: none">
-        <div class="icone-alerta-modal icone-modal-camera">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#cadeado" /></svg>
+      <main id="conteudo">
+        <!-- Fica em todas as telas enquanto a câmera estiver pausada -->
+        <div id="mensagem-monitoramento" class="faixa-pausa" role="status" hidden>
+          <svg class="ic" aria-hidden="true"><use href="icones.svg#alerta" /></svg>
+          <p><strong>Câmera pausada.</strong> Ninguém está sendo monitorado agora.</p>
+          <button type="button" class="botao" data-pausar>Retomar câmera</button>
         </div>
-        <h3>Controle de Monitoramento</h3>
-        <p class="instrucao-modal-camera">
-          Digite sua senha para pausar ou retomar a câmera:
-        </p>
-        <input type="password" id="caixa-senha-camera" placeholder="Digite sua senha ..." />
-        <div class="acoes-confirmacao">
-          <button id="cancelar-senha" class="botao botao-secundario">
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#fechar" /></svg>
-            Cancelar
-          </button>
-          <button id="confirmar-senha" class="botao botao-primario">
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#confere" /></svg>
-            Confirmar
-          </button>
-        </div>
-      </div>
-    </section>
 
-    <!-- ====================== MODELO 3D ======================= -->
-    <section id="tela-3d" style="display: none">
-      <h1>
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#cubo-3d" /></svg>
-        Monitoramento Espacial 3D
-      </h1>
-      <p class="subtitulo">Visualização Tridimensional de Operários e Conformidade em Tempo Real</p>
+        <!-- ================= CÂMERA ================= -->
+        <section id="video-camera" class="tela" data-nome="camera" aria-label="Câmera ao vivo">
+          <div class="camera-coluna">
+            <div id="situacao" class="situacao" data-nivel="neutro" role="status">
+              <svg class="ic" aria-hidden="true"><use id="situacao-icone" href="icones.svg#camera" /></svg>
+              <div>
+                <h1 id="situacao-titulo">Esperando a imagem da câmera</h1>
+                <p id="situacao-texto">Assim que ela chegar, a situação aparece aqui.</p>
+              </div>
+            </div>
 
-      <div class="cartao janela-3d">
-        <div class="janela-cabecalho">
-          <div class="janela-titulo-grupo">
-            <h2>
-              <svg class="ic" aria-hidden="true"><use href="icones.svg#cubo-3d" /></svg>
-              Ambiente 3D Interativo
-            </h2>
-            <div class="legenda-3d" aria-label="Legenda de status dos operários">
-              <span class="legenda-item"><span class="legenda-ponto ponto-conforme"></span>Conforme</span>
-              <span class="legenda-item"><span class="legenda-ponto ponto-parcial"></span>Parcial</span>
-              <span class="legenda-item"><span class="legenda-ponto ponto-risco"></span>Risco</span>
+            <div class="video-container">
+              <img id="video" alt="Imagem da câmera ao vivo" draggable="false" />
+              <div id="overlay-camera" aria-hidden="true"></div>
+              <canvas id="area-risco" width="640" height="480"></canvas>
+              <p id="aviso-marcar" hidden>Arraste sobre a imagem para marcar a área de risco</p>
+            </div>
+
+            <div class="camera-acoes">
+              <button id="marcar-area" type="button" class="botao" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="icones.svg#area" /></svg><span>Marcar área de risco</span></button>
+              <button id="limpar-box" type="button" class="botao" hidden><svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>Tirar área</button>
+              <button id="controle-camera" type="button" class="botao" data-pausar><svg class="ic" aria-hidden="true"><use href="icones.svg#pausa" /></svg><span>Pausar câmera</span></button>
+              <button id="modo-tv" type="button" class="botao" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="icones.svg#tela-cheia" /></svg><span>Modo TV</span></button>
             </div>
           </div>
 
-          <button id="calibrar-3d" class="botao botao-primario">
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#calibrar" /></svg>
-            Calibrar
-          </button>
-        </div>
+          <aside class="recentes" aria-labelledby="recentes-t">
+            <header>
+              <h2 id="recentes-t">Últimas ocorrências</h2>
+              <p id="resumo-hoje">--</p>
+            </header>
+            <ol id="lista-recentes"></ol>
+            <details id="logs">
+              <summary>Registro técnico <span id="total-logs"></span></summary>
+              <div id="mostrar-logs"></div>
+              <button id="limpar-logs" type="button" class="botao botao-pequeno">Limpar registro</button>
+            </details>
+          </aside>
+        </section>
 
-        <div class="moldura-animada moldura-3d">
-          <div id="container-3d"></div>
-        </div>
+        <!-- ================= OCORRÊNCIAS ================= -->
+        <section id="capturas-infracoes" class="tela" data-nome="galeria">
+          <header class="tela-topo">
+            <h1>Ocorrências</h1>
+            <div id="filtro-tipo" class="escolha" role="group" aria-label="Mostrar">
+              <button type="button" data-filtro="todas" aria-pressed="true">Todas</button>
+              <button type="button" data-filtro="capacete" aria-pressed="false">Sem capacete</button>
+              <button type="button" data-filtro="colete" aria-pressed="false">Sem colete</button>
+              <button type="button" data-filtro="risco" aria-pressed="false">Área de risco</button>
+            </div>
+          </header>
+          <div id="galeria-fotos"></div>
+          <button id="mostrar-mais" type="button" class="botao" hidden>Mostrar mais</button>
+        </section>
 
-        <p class="instrucao-canvas instrucao-3d">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#mouse" /></svg>
-          Arraste para rotacionar a câmera · Role o scroll para aproximar ou afastar
-        </p>
-      </div>
-    </section>
-
-    <!-- ==================== CALIBRAR 3D ===================== -->
-    <section id="tela-calibrar" style="display: none">
-      <h1>
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#calibrar" /></svg>
-        Calibração do Espaço 3D
-      </h1>
-      <p class="subtitulo">Mapeamento de Perspectiva e Dimensões Reais da Área Monitorada</p>
-
-      <div class="calibracao-grid">
-        <div class="cartao janela-calibracao">
-          <div class="janela-cabecalho">
-            <h2>
-              <svg class="ic" aria-hidden="true"><use href="icones.svg#camera" /></svg>
-              Imagem de Referência da Câmera
-            </h2>
-            <span class="badge-pontos">4 pontos obrigatórios</span>
+        <!-- ================= PAINEL ================= -->
+        <section id="dashboard" class="tela" data-nome="painel">
+          <header class="tela-topo">
+            <h1 id="painel-frase">Painel</h1>
+            <div class="topo-acoes">
+              <div id="filtro-periodo" class="escolha" role="group" aria-label="Período">
+                <button type="button" data-dias="1" aria-pressed="true">Hoje</button>
+                <button type="button" data-dias="7" aria-pressed="false">7 dias</button>
+                <button type="button" data-dias="30" aria-pressed="false">30 dias</button>
+              </div>
+              <button id="exportar-pdf" type="button" class="botao"><svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>PDF</button>
+              <button id="exportar-csv" type="button" class="botao"><svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>CSV</button>
+            </div>
+          </header>
+          <p id="painel-apoio" class="apoio"></p>
+          <div id="painel-conteudo" class="painel-grade">
+            <section class="bloco" aria-labelledby="g-tipo"><div class="bloco-topo"><h2 id="g-tipo">O que aconteceu</h2>
+              <div id="jeito-tipos" class="escolha escolha-pequena" role="group" aria-label="Tipo de gráfico"><button type="button" data-jeito="rosca" aria-pressed="true">Rosca</button><button type="button" data-jeito="barras" aria-pressed="false">Barras</button></div></div>
+              <div id="grafico-tipos"></div></section>
+            <section class="bloco" aria-labelledby="g-tempo"><h2 id="g-tempo">Em que hora</h2><div id="grafico-tempo" class="colunas"></div></section>
+            <section class="bloco bloco-largo" aria-labelledby="g-lista">
+              <h2 id="g-lista">Mais recentes</h2>
+              <div class="rolar"><table id="tabela-eventos"><thead><tr><th>Quando</th><th>O que aconteceu</th><th>Durou</th><th>Fotos</th><th><span class="so-leitor">Abrir</span></th></tr></thead><tbody id="tabela-eventos-corpo"></tbody></table></div>
+            </section>
           </div>
+          <p class="nota">Uma ocorrência junta as fotos do mesmo tipo tiradas com até 5 minutos de diferença. O PDF e o CSV trazem todas as fotos, uma por linha.</p>
+        </section>
 
-          <div class="moldura-animada moldura-calibracao">
-            <div class="janela-calibracao-palco">
-              <div class="container-foto-calibracao">
-                <img id="foto-calibracao" src="" alt="Imagem de referência para calibração 3D" />
-                <canvas id="area-calibrar" width="640" height="480"></canvas>
+        <!-- ================= PISO 3D ================= -->
+        <section id="tela-3d" class="tela" data-nome="tela3d">
+          <header class="tela-topo">
+            <div><h1>Piso em 3D</h1><p id="resumo-3d" class="apoio">Ninguém no piso agora.</p></div>
+            <div class="topo-acoes">
+              <div id="vistas-3d" class="escolha" role="group" aria-label="Ver o piso">
+                <button type="button" data-vista="canto" aria-pressed="true">Do canto</button>
+                <button type="button" data-vista="cima" aria-pressed="false">De cima</button>
+              </div>
+              <button id="calibrar-3d" type="button" class="botao"><svg class="ic" aria-hidden="true"><use href="icones.svg#calibrar" /></svg>Calibrar</button>
+            </div>
+          </header>
+          <div class="palco-3d">
+            <div id="container-3d"></div>
+            <p id="sem-calibracao" class="aviso-palco" hidden>O piso ainda não foi calibrado. Este é só um exemplo de 4 por 3 metros.</p>
+            <ul class="legenda-3d">
+              <li><span class="anel ok"></span>Com capacete e colete</li>
+              <li><span class="anel alerta"></span>Falta um EPI</li>
+              <li><span class="anel perigo"></span>Faltam os dois, ou área de risco</li>
+            </ul>
+          </div>
+          <p class="nota">Arraste para girar e use a roda do mouse para aproximar. Cada quadrado do piso tem cerca de 1 metro.</p>
+        </section>
+
+        <!-- ================= CALIBRAÇÃO ================= -->
+        <section id="tela-calibrar" class="tela" data-nome="calibrar3d">
+          <header class="tela-topo">
+            <div><h1>Calibrar o piso</h1><p class="apoio">Marque um retângulo do chão que você mediu com trena. Ele diz à câmera quanto vale um metro.</p></div>
+            <button id="voltar-calibracao" type="button" class="botao"><svg class="ic" aria-hidden="true"><use href="icones.svg#voltar" /></svg>Voltar</button>
+          </header>
+          <div class="calibracao-grade">
+            <div class="container-foto-calibracao">
+              <img id="foto-calibracao" src="" alt="Imagem parada da câmera" />
+              <canvas id="area-calibrar" width="640" height="480"></canvas>
+              <p id="passo-calibracao" class="aviso-palco"></p>
+            </div>
+            <form id="form-calibracao" class="bloco" novalidate>
+              <ol id="passos-pontos">
+                <li>Canto do fundo, à esquerda</li>
+                <li>Canto do fundo, à direita</li>
+                <li>Canto da frente, à direita</li>
+                <li>Canto da frente, à esquerda</li>
+              </ol>
+              <label for="largura">Largura, do ponto 1 ao 2 (metros)</label>
+              <input type="number" step="0.1" min="0.1" inputmode="decimal" id="largura" placeholder="Ex.: 6" />
+              <label for="comprimento">Comprimento, do ponto 2 ao 3 (metros)</label>
+              <input type="number" step="0.1" min="0.1" inputmode="decimal" id="comprimento" placeholder="Ex.: 8" />
+              <p id="mesagem-calibracao" class="retorno" role="status"></p>
+              <div class="linha-botoes">
+                <button id="enviar-calibracao" type="submit" class="botao botao-primario">Salvar</button>
+                <button id="limpar-calibracao" type="button" class="botao">Recomeçar</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ================= ASSISTENTE ================= -->
+        <section id="chat-llm" class="tela" data-nome="chatllm">
+          <header class="tela-topo">
+            <div><h1>Assistente</h1><p class="apoio">Responde sobre as ocorrências guardadas aqui. Roda na própria placa, sem internet.</p></div>
+            <button id="limpar-chat-llm" type="button" class="botao"><svg class="ic" aria-hidden="true"><use href="icones.svg#limpar-chat" /></svg>Nova conversa</button>
+          </header>
+          <div class="chat-palco">
+            <div id="galeria-chat-llm" role="log" aria-live="polite"></div>
+            <div id="chat-bloqueado" class="chat-vazio">
+              <h2>O assistente precisa da câmera pausada</h2>
+              <p>A placa não dá conta dos dois ao mesmo tempo. Enquanto você conversa, ninguém é monitorado.</p>
+              <button type="button" class="botao botao-primario" data-pausar>Pausar câmera e conversar</button>
+            </div>
+            <div id="chat-sugestoes" class="chat-vazio" hidden>
+              <h2>O que você quer saber?</h2>
+              <div class="sugestoes">
+                <button type="button" class="botao">Quantas ocorrências sem capacete?</button>
+                <button type="button" class="botao">Qual a infração mais comum?</button>
+                <button type="button" class="botao">Baixar o relatório em PDF</button>
               </div>
             </div>
           </div>
-
-          <p class="instrucao-canvas">
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#mouse" /></svg>
-            Clique em 4 pontos de referência na imagem para calibrar o plano 3D
-          </p>
-        </div>
-
-        <aside class="cartao painel-calibracao">
-          <h2>
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#calibrar" /></svg>
-            Dimensões do Espaço
-          </h2>
-          <p class="calibracao-descricao">
-            Informe as medidas reais da área demarcada na imagem para calcular a projeção tridimensional.
-          </p>
-
-          <div class="campo-grupo">
-            <label for="largura">Largura do espaço (metros)</label>
-            <input type="number" step="0.1" id="largura" placeholder="Digite a largura do espaço..." />
-          </div>
-
-          <div class="campo-grupo">
-            <label for="comprimento">Comprimento do espaço (metros)</label>
-            <input type="number" step="0.1" id="comprimento" placeholder="Digite o comprimento do espaço..." />
-          </div>
-
-          <div class="calibracao-acoes">
-            <button id="enviar-calibracao" class="botao botao-primario">
-              <svg class="ic" aria-hidden="true"><use href="icones.svg#enviar" /></svg>
-              Enviar
-            </button>
-            <button id="limpar-calibracao" class="botao botao-secundario">
-              <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
-              Limpar
-            </button>
-          </div>
-
-          <div class="calibracao-voltar">
-            <button id="voltar-calibracao" class="botao botao-secundario">
-              <svg class="ic" aria-hidden="true"><use href="icones.svg#voltar" /></svg>
-              Voltar
-            </button>
-          </div>
-        </aside>
-      </div>
-
-      <span id="mesagem-calibracao"></span>
-    </section>
-
-    <!-- ================= GALERIA DE INFRAÇÕES ================= -->
-    <section id="capturas-infracoes" style="display: none">
-      <h1>
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#imagem" /></svg>
-        Galeria de Infrações de EPIs
-      </h1>
-      <p class="subtitulo">Registro Fotográfico das Ocorrências Capturadas</p>
-
-      <div class="cartao galeria">
-        <h2>
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#camera" /></svg>
-          Infrações Capturadas:
-        </h2>
-        <button id="botao-atualizar" class="botao botao-primario">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#atualizar" /></svg>
-          Atualizar Fotos
-        </button>
-        <div id="galeria-fotos"></div>
-        <span id="mensagem-status-apagar"></span>
-      </div>
-    </section>
-
-    <!-- ================= PAINEL ANALÍTICO ================= -->
-    <section id="dashboard" style="display: none">
-      <h1>
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#escudo" /></svg>
-        Painel Analítico de Conformidade
-      </h1>
-      <p class="subtitulo">Indicadores e Histórico de Ocorrências Registradas</p>
-
-      <div class="painel-conteudo">
-        <div class="painel-cards">
-          <article class="cartao kpi-card">
-            <svg class="ic kpi-icone" aria-hidden="true"><use href="icones.svg#clipboard" /></svg>
-            <span class="kpi-valor" id="kpi-total">0</span>
-            <span class="kpi-rotulo">Total de Observações</span>
-          </article>
-          <article class="cartao kpi-card">
-            <svg class="ic kpi-icone" aria-hidden="true"><use href="icones.svg#alerta" /></svg>
-            <span class="kpi-valor" id="kpi-tipos">0</span>
-            <span class="kpi-rotulo">Tipos de Infração</span>
-          </article>
-          <article class="cartao kpi-card">
-            <svg class="ic kpi-icone" aria-hidden="true"><use href="icones.svg#tendencia" /></svg>
-            <span class="kpi-valor kpi-valor-texto" id="kpi-comum">--</span>
-            <span class="kpi-rotulo">Infração Mais Comum</span>
-          </article>
-          <article class="cartao kpi-card">
-            <svg class="ic kpi-icone" aria-hidden="true"><use href="icones.svg#relogio" /></svg>
-            <span class="kpi-valor kpi-valor-texto" id="kpi-ultima">--</span>
-            <span class="kpi-rotulo">Última Ocorrência</span>
-          </article>
-        </div>
-
-        <div class="cartao painel-grafico">
-          <h2>
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#grafico" /></svg>
-            Distribuição das Infrações
-          </h2>
-          <canvas id="grafico-conformidade"></canvas>
-        </div>
-
-        <div class="cartao painel-tabela">
-          <h2>
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#tabela" /></svg>
-            Eventos Recentes
-          </h2>
-          <table id="tabela-eventos">
-            <thead>
-              <tr>
-                <th>Data</th>
-                <th>Infração</th>
-                <th>Pos. X</th>
-                <th>Pos. Y</th>
-                <th>Conf. Pessoa</th>
-              </tr>
-            </thead>
-            <tbody id="tabela-eventos-corpo"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="painel-acoes">
-        <button id="botao-atualizar-painel" class="botao botao-primario">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#atualizar" /></svg>
-          Atualizar
-        </button>
-
-        <button id="exportar" class="botao botao-primario">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>
-          Exportar
-        </button>
-        <span id="mensagem-dashboard"></span>
-        <div id="modos-exportacao" style="display: none;">
-          <button id="cancelar-exportar" class="botao botao-secundario botao-pequeno">
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#fechar" /></svg>
-            Fechar
-          </button>
-          <div class="icone-alerta-modal icone-modal-exportar">
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>
-          </div>
-          <h3>Exportar Relatório</h3>
-          <p class="instrucao-modal-exportar">
-            Escolha o formato desejado para baixar os dados do painel:
-          </p>
-          <div class="acoes-exportacao">
-            <button id="exportar-csv" class="botao botao-primario">
-              <svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>
-              Exportar CSV
-            </button>
-            <button id="exportar-pdf" class="botao botao-primario">
-              <svg class="ic" aria-hidden="true"><use href="icones.svg#baixar" /></svg>
-              Exportar PDF
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= MODAL DE DETALHES DA FOTO ================= -->
-    <div id="mostrar-dados-imagem" style="display: none">
-      <div class="container-foto-ampliada">
-        <div class="palco-foto-ampliada">
-          <img id="foto-ampliada" alt="Imagem ampliada" />
-          <div id="overlay-deteccoes"></div>
-        </div>
-      </div>
-      <button id="fechar-dados-imagem" class="botao botao-secundario botao-pequeno">
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#fechar" /></svg>
-        Fechar
-      </button>
-      <button id="botao-deletar-foto" class="botao botao-perigo botao-pequeno">
-        <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
-        Deletar
-      </button>
-
-      <div id="permissao-apagar" style="display: none;">
-        <div class="icone-alerta-modal">
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#alerta" /></svg>
-        </div>
-        <h3>Tem certeza que deseja apagar a imagem ?</h3>
-        <div class="acoes-confirmacao">
-          <button id="botao-cancelar" class="botao botao-secundario">
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#fechar" /></svg>
-            Cancelar
-          </button>
-          <button id="botao-apagar" class="botao botao-perigo">
-            <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar" /></svg>
-            Apagar
-          </button>
-        </div>
-      </div>
-
-      <div class="detalhes-conteudo">
-        <h2>
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#grafico" /></svg>
-          Detalhes da Ocorrência
-        </h2>
-
-        <div class="detalhe-linha">
-          <span class="detalhe-rotulo">Data / Hora</span>
-          <span class="detalhe-valor" id="data-infracao">--</span>
-        </div>
-
-        <div class="detalhe-linha">
-          <span class="detalhe-rotulo">Infração</span>
-          <span class="detalhe-valor" id="tipo-infracao">--</span>
-        </div>
-
-        <div class="detalhe-coords">
-          <div class="coord-celula">
-            <span class="detalhe-rotulo">Posição X</span>
-            <span class="detalhe-valor" id="posicaox-infracao">--</span>
-          </div>
-          <div class="coord-celula">
-            <span class="detalhe-rotulo">Posição Y</span>
-            <span class="detalhe-valor" id="posicaoy-infracao">--</span>
-          </div>
-        </div>
-
-        <div class="conf-secao">
-          <span class="conf-titulo">Confiança das Detecções</span>
-
-          <div class="conf-item">
-            <span class="conf-nome">Pessoa</span>
-            <span class="conf-valor" id="confiancap-infracao">--</span>
-            <div class="conf-trilha">
-              <div class="conf-preenchimento" id="barra-conf-pessoa"></div>
-            </div>
-          </div>
-
-          <div class="conf-item">
-            <span class="conf-nome">Capacete</span>
-            <span class="conf-valor" id="confiancacp-infracao">--</span>
-            <div class="conf-trilha">
-              <div class="conf-preenchimento" id="barra-conf-capacete"></div>
-            </div>
-          </div>
-
-          <div class="conf-item">
-            <span class="conf-nome">Colete</span>
-            <span class="conf-valor" id="confiancacl-infracao">--</span>
-            <div class="conf-trilha">
-              <div class="conf-preenchimento" id="barra-conf-colete"></div>
-            </div>
-          </div>
-        </div>
-      </div>
+          <p id="mensagem-erro-llm" class="retorno" role="status"></p>
+          <form id="form-llm" class="chat-entrada">
+            <label for="campo-texto-llm" class="so-leitor">Sua pergunta</label>
+            <input type="text" id="campo-texto-llm" autocomplete="off" />
+            <button id="parar-resposta-llm" type="button" class="botao" hidden><svg class="ic" aria-hidden="true"><use href="icones.svg#parar-stream" /></svg>Parar</button>
+            <button id="botao-enviar-llm" type="submit" class="botao botao-primario">Perguntar</button>
+          </form>
+        </section>
+      </main>
     </div>
 
-    <!-- ================= CHAT COM IA LOCAL ================= -->
-    <section id="chat-llm" style="display: none">
-      <header class="chat-cabecalho">
-        <h1>
-          <svg class="ic" aria-hidden="true"><use href="icones.svg#chat-ia" /></svg>
-          Assistente de IA Local
-        </h1>
-        <p class="subtitulo">Consultas e Análises de Segurança 100% Offline</p>
+    <!-- ================= UMA OCORRÊNCIA ================= -->
+    <dialog id="mostrar-dados-imagem" aria-labelledby="tipo-infracao">
+      <header>
+        <div><h2 id="tipo-infracao">--</h2><p id="data-infracao">--</p></div>
+        <button id="fechar-dados-imagem" type="button" class="botao botao-icone" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="icones.svg#fechar" /></svg></button>
       </header>
-
-      <div class="chat-palco">
-        <div id="galeria-chat-llm"></div>
-
-        <span id="mensagem-erro-llm"></span>
-
-        <div class="chat-barra-inferior">
-          <div class="chat-acoes-esquerda">
-            <button id="limpar-chat-llm" class="chat-botao chat-botao-limpar" title="Limpar conversa" aria-label="Limpar conversa">
-              <svg class="ic" aria-hidden="true"><use href="icones.svg#limpar-chat" /></svg>
-            </button>
-            <button id="parar-resposta-llm" class="chat-botao chat-botao-parar" title="Parar resposta" aria-label="Parar resposta">
-              <svg class="ic" aria-hidden="true"><use href="icones.svg#parar-stream" /></svg>
-            </button>
+      <div class="ocorrencia-corpo">
+        <div>
+          <div class="palco-foto-ampliada"><img id="foto-ampliada" alt="Foto da ocorrência" /><div id="overlay-deteccoes"></div></div>
+          <div id="fotos-grupo" class="passar">
+            <button id="foto-anterior" type="button" class="botao botao-icone" aria-label="Foto anterior"><svg class="ic" aria-hidden="true"><use href="icones.svg#seta-esq" /></svg></button>
+            <span id="foto-conta" aria-live="polite"></span>
+            <button id="foto-seguinte" type="button" class="botao botao-icone" aria-label="Próxima foto"><svg class="ic" aria-hidden="true"><use href="icones.svg#seta-dir" /></svg></button>
           </div>
-
-          <div class="chat-caixa-entrada">
-            <input type="text" id="campo-texto-llm" placeholder="Digite aqui sua pergunta..." autocomplete="off" />
-            <button id="botao-enviar-llm" class="chat-botao chat-botao-enviar" title="Enviar mensagem" aria-label="Enviar mensagem">
-              <svg class="ic" aria-hidden="true"><use href="icones.svg#seta-cima" /></svg>
-            </button>
+        </div>
+        <div class="detalhes-conteudo">
+          <h3>Certeza da câmera</h3>
+          <p id="pessoa-escolhida" class="apoio"></p>
+          <dl id="lista-confianca"></dl>
+          <button id="botao-deletar-foto" type="button" class="botao botao-pequeno">Apagar esta foto</button>
+          <div id="permissao-apagar" hidden>
+            <p>Apagar a foto e o registro? Não dá para desfazer.</p>
+            <div class="linha-botoes"><button id="botao-apagar" type="button" class="botao botao-perigo">Apagar</button><button id="botao-cancelar" type="button" class="botao">Cancelar</button></div>
           </div>
         </div>
       </div>
-    </section>
+    </dialog>
 
+    <!-- ================= SENHA PARA PAUSAR ================= -->
+    <dialog id="campo-senha-camera" aria-labelledby="pausa-t">
+      <form id="form-pausa" method="dialog" novalidate>
+        <h2 id="pausa-t">Pausar a câmera</h2>
+        <p id="pausa-texto">Enquanto ela estiver pausada, ninguém é monitorado.</p>
+        <label for="caixa-senha-camera">Senha</label>
+        <input type="password" id="caixa-senha-camera" autocomplete="current-password" />
+        <p id="erro-pausa" class="erro" role="alert"></p>
+        <div class="linha-botoes"><button id="confirmar-senha" type="submit" class="botao botao-primario">Pausar</button><button id="cancelar-senha" type="button" class="botao">Cancelar</button></div>
+      </form>
+    </dialog>
+
+    <p id="aviso" role="status" hidden></p>
 
     <script src="libs/socket.io.min.js"></script>
     <script src="libs/chart.umd.min.js"></script>

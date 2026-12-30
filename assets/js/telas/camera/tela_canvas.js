@@ -1,104 +1,84 @@
 import { ui } from "../../core/conexao_ui.js";
+import { avisar } from "../../componentes/aviso.js";
 import { CORES } from "../../utils/cores.js";
-import { mostrarMensagem } from "./tela_camera.js";
 
-let desenhando = false;
-let xInicio = 0;
-let yInicio = 0;
-
-let areaMarcada = null;
-
-const botaoLimpar = document.getElementById("limpar-box");
+// Área de risco: um retângulo na imagem. Só dá para desenhar depois de apertar "Marcar área de risco",
+// para ninguém mudar a área sem querer ao clicar no vídeo.
 const canvas = document.getElementById("area-risco");
 const ctx = canvas.getContext("2d");
+const botaoMarcar = document.getElementById("marcar-area");
+const botaoLimpar = document.getElementById("limpar-box");
+const dica = document.getElementById("aviso-marcar");
 
-function getMousePos(e) {
-  const rect = canvas.getBoundingClientRect();
-  return {
-    x: (e.clientX - rect.left) * (canvas.width / rect.width),
-    y: (e.clientY - rect.top) * (canvas.height / rect.height)
-  };
+let area = null;
+let inicio = null;
+
+function ponto(e) {
+  const r = canvas.getBoundingClientRect();
+  const limite = (v, max) => Math.round(Math.min(max, Math.max(0, v)));
+  return { x: limite((e.clientX - r.left) * (canvas.width / r.width), canvas.width), y: limite((e.clientY - r.top) * (canvas.height / r.height), canvas.height) };
 }
 
-canvas.addEventListener("mousedown", (e) => {
-  const pos = getMousePos(e);
-
-  xInicio = pos.x;
-  yInicio = pos.y;
-  desenhando = true;
-});
-
-canvas.addEventListener("mousemove", (e) => {
-  if (!desenhando) return;
-
-  const pos = getMousePos(e);
-  const xAtual = pos.x;
-  const yAtual = pos.y;
-
-  const width = xAtual - xInicio;
-  const height = yAtual - yInicio;
-
-  renderizarRetangulo(xInicio, yInicio, width, height);
-});
-
-function renderizarRetangulo(x1, y1, x2, y2) {
+function desenhar(a) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-
+  if (!a) return;
+  ctx.fillStyle = CORES.perigo + "2e";
   ctx.strokeStyle = CORES.perigo;
   ctx.lineWidth = 2;
-  ctx.fillStyle = CORES.perigo + "33";
-
-  ctx.fillRect(x1, y1, x2, y2);
-  ctx.strokeRect(x1, y1, x2, y2);
+  ctx.setLineDash([10, 6]);
+  ctx.fillRect(a.x1, a.y1, a.x2 - a.x1, a.y2 - a.y1);
+  ctx.strokeRect(a.x1, a.y1, a.x2 - a.x1, a.y2 - a.y1);
 }
+function guardar(nova) {
+  area = nova;
+  botaoLimpar.hidden = !area;
+  botaoMarcar.querySelector("span").textContent = area ? "Mudar área de risco" : "Marcar área de risco";
+  desenhar(area);
+}
+function marcando(sim) {
+  canvas.classList.toggle("marcando", sim);
+  botaoMarcar.setAttribute("aria-pressed", String(sim));
+  dica.hidden = !sim;
+  inicio = null;
+}
+const retangulo = (a, b) => ({ x1: Math.min(a.x, b.x), y1: Math.min(a.y, b.y), x2: Math.max(a.x, b.x), y2: Math.max(a.y, b.y) });
 
-canvas.addEventListener("mouseup", (e) => {
-  if (!desenhando) return;
-
-  desenhando = false;
-
-  const pos = getMousePos(e);
-  const xFinal = pos.x;
-  const yFinal = pos.y;
-
-  const x1 = Math.round(Math.min(xInicio, xFinal));
-  const y1 = Math.round(Math.min(yInicio, yFinal));
-  const x2 = Math.round(Math.max(xInicio, xFinal));
-  const y2 = Math.round(Math.max(yInicio, yFinal));
-
-  const width = xFinal - xInicio;
-  const height = yFinal - yInicio;
-
-  if (Math.abs(width) < 5 || Math.abs(height) < 5) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+// Eventos de ponteiro: servem para mouse, caneta e dedo.
+canvas.addEventListener("pointerdown", (e) => {
+  if (!canvas.classList.contains("marcando")) return;
+  inicio = ponto(e);
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", (e) => inicio && desenhar(retangulo(inicio, ponto(e))));
+canvas.addEventListener("pointercancel", () => {
+  inicio = null;
+  desenhar(area);
+});
+canvas.addEventListener("pointerup", (e) => {
+  if (!inicio) return;
+  const nova = retangulo(inicio, ponto(e));
+  inicio = null;
+  if (nova.x2 - nova.x1 < 12 || nova.y2 - nova.y1 < 12) {
+    desenhar(area);
     return;
   }
-
-  areaMarcada = { x1, y1, x2, y2 };
-
-  ui.send_message("area_marcada", areaMarcada);
+  guardar(nova);
+  marcando(false);
+  ui.send_message("area_marcada", nova);
+  avisar("Área de risco marcada");
 });
 
-ui.on_message("box_risco", (data) => {
-  if (!data || data.length !== 4) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    return;
-  }
-
-  const [x1, y1, x2, y2] = data;
-
-  const xComeco = Math.min(x1, x2);
-  const yComeco = Math.min(y1, y2);
-  const width = Math.abs(x2 - x1);
-  const height = Math.abs(y2 - y1);
-
-  renderizarRetangulo(xComeco, yComeco, width, height);
-});
-
+botaoMarcar.addEventListener("click", () => marcando(!canvas.classList.contains("marcando")));
 botaoLimpar.addEventListener("click", () => {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  areaMarcada = null;
-  mostrarMensagem("Área de risco marcada foi limpa");
-
+  guardar(null);
+  marcando(false);
   ui.send_message("limpar_box_risco", {});
+  avisar("Área de risco retirada");
 });
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !canvas.classList.contains("marcando")) return;
+  marcando(false);
+  desenhar(area);
+});
+
+ui.on_message("box_risco", (d) => guardar(d && d.length === 4 ? { x1: Math.min(d[0], d[2]), y1: Math.min(d[1], d[3]), x2: Math.max(d[0], d[2]), y2: Math.max(d[1], d[3]) } : null));

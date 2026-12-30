@@ -1,82 +1,9 @@
-/* ==========================================================================
-   TELA MODELO 3D (#tela-3d)
-   Espelha: js/telas/3d/tela_3d.js
-   ========================================================================== */
-
-.janela-titulo-grupo {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-
-.legenda-3d {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgb(var(--rgb-fundo) / 0.78);
-  border: 1px solid rgb(var(--rgb-realce) / 0.12);
-}
-
-.legenda-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--cor-texto-secundario);
-}
-
-.legenda-ponto {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.ponto-conforme {
-  background: var(--cor-sucesso);
-  box-shadow: 0 0 8px rgb(var(--rgb-sucesso) / 0.3);
-}
-
-.ponto-parcial {
-  background: var(--cor-alerta);
-  box-shadow: 0 0 8px rgb(var(--rgb-alerta) / 0.3);
-}
-
-.ponto-risco {
-  background: var(--cor-perigo);
-  box-shadow: 0 0 8px rgb(var(--rgb-perigo) / 0.3);
-}
-
-/* Janela do Modelo 3D */
-.janela-3d {
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-
-#container-3d {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: 62vh;
-  min-height: 480px;
-  max-height: 640px;
-  border-radius: 13px;
-  overflow: hidden;
-  background: var(--bg-poco);
-  display: block;
-}
-
-#container-3d canvas {
-  display: block;
-  width: 100% !important;
-  height: 100% !important;
-  border-radius: 13px;
-}
-
-.instrucao-3d {
-  margin-top: 16px;
-}
+.palco-3d { position: relative; overflow: hidden; height: calc(100dvh - 12.5rem); min-height: 380px; border-radius: 8px; background: #121618; }
+#container-3d { position: absolute; inset: 0; }
+#container-3d canvas { display: block; }
+.aviso-palco { position: absolute; top: 0.75rem; left: 0.75rem; max-width: calc(100% - 1.5rem); padding: 0.5rem 0.875rem; border-radius: var(--canto); background: var(--texto); color: var(--fundo); font-weight: 600; pointer-events: none; }
+.legenda-3d { position: absolute; left: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding: 0.75rem 1rem; list-style: none; pointer-events: none; }
+.legenda-3d li { display: flex; align-items: center; gap: 0.5rem; }
+.anel { width: 16px; height: 16px; border: 4px solid var(--ok); border-radius: 50%; }
+.anel.alerta { border-color: var(--alerta); }
+.anel.perigo { border-color: var(--perigo-forte); }
