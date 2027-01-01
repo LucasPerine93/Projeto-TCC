@@ -6,7 +6,7 @@ class WebUI {
   #socket;
 
   constructor(options = {}) {
-    this.#socket = io(`http://${window.location.host}`, options);
+    this.#socket = io(`${window.location.protocol}//${window.location.host}`, options);
   }
 
   /**

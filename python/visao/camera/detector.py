@@ -351,7 +351,7 @@ class Deteccao:
         if frame is None:
             return []
 
-        if self._camera.pausada: 
+        if self._camera.retornar_estado_pausa(): 
             return []
 
         box_risco = self._obter_area_risco()

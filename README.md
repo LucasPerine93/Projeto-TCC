@@ -65,7 +65,7 @@ O sistema opera **100% no dispositivo (Edge Computing) e totalmente offline**, c
 - **Arquitetura Limpa com Orquestrador Central (*Composition Root*)**: Todo o backend (19 arquivos Python organizados em `visao/camera/`, `sistema/llm/`, `sistema/` e `web/`) utiliza **Injeção de Dependências** centralizada exclusivamente em `python/main.py` — zero imports cruzados entre módulos internos, zero variáveis `global`, zero `import config` fora da `main.py` e injeção análoga de callbacks de notificação nos exportadores JavaScript do frontend.
 - **Validação Anatômica Espacial**: Algoritmo geométrico com faixas configuráveis em `python/config.py` que restringe a validação do capacete à região da cabeça/testa e do colete à região do tronco/peito, associando o EPI ao operário mais próximo via distância euclidiana.
 - **Demarcação Dinâmica de Área de Risco (2D *Fail-Safe*)**: Ferramenta interativa no frontend onde o operador clica e arrasta sobre a transmissão de vídeo para delimitar uma zona perigosa retangular em vermelho translúcido, operando diretamente no espaço 2D da imagem de forma independente da calibração 3D e tolerante à oclusão parcial de membros inferiores.
-- **Controle Autenticado de Sessão HTTP + WebSocket (`HttpOnly` Cookie + `scrypt` + Sala Criptográfica de 192 bits) e Pausa de Hardware**: Protege o acesso ao painel, às rotas REST (`Depends(exigir_login)` + restauração automática no F5 via `GET /verificar_login`) e a todo o barramento WebSocket (`autoConnect: false`, extração do cookie `HttpOnly` diretamente no handshake `socketio.AsyncServer`, isolamento de broadcasts em sala secreta efêmera de 192 bits `auth_<token>` e validação/renovação de sessão por comando), emitindo cookies criptográficos (`secrets.token_urlsafe(32)`, `HttpOnly`, `SameSite=strict`) com expiração deslizante (`30 min`) e revogação multi-aba no logout (`POST /logout`). Mantém também autenticação `scrypt` para pausar/retomar o hardware da câmera (`CameraPausavel`, com `threading.Lock`), limpeza automática do HUD ao vivo, habilitação coordenada do Assistente LLM e resiliência contra desconexão USB (`first_connection_max_retries = 2`, *Fail-Fast* no boot e *backoff* de `1 s`).
+- **Controle Autenticado de Sessão HTTPS + WSS (`TLS` + `HttpOnly` + `Secure` Cookie + `scrypt` + Sala Criptográfica de 192 bits) e Pausa de Hardware**: Criptografa todo o tráfego local via TLS (`WebUI(use_tls=True)`, com geração automática de par X.509/chave privada em `/app/certs` excluído do versionamento) e protege o acesso ao painel, às rotas REST (`Depends(_exigir_login)` + restauração automática no F5 via `GET /verificar_login`) e a todo o barramento WebSocket (`autoConnect: false`, resolução dinâmica de protocolo `https:`/`wss:`, extração do cookie `HttpOnly` diretamente no handshake `socketio.AsyncServer`, isolamento de broadcasts em sala secreta efêmera de 192 bits `auth_<token>` e validação/renovação de sessão por comando), emitindo cookies criptográficos (`secrets.token_urlsafe(32)`, `HttpOnly`, `Secure`, `SameSite=strict`) com expiração deslizante (`30 min`) e revogação multi-aba no logout (`POST /logout`). Mantém também autenticação `scrypt` para pausar/retomar o hardware da câmera (`CameraPausavel`, com `threading.Lock`), limpeza automática do HUD ao vivo, habilitação coordenada do Assistente LLM e resiliência contra desconexão USB (`first_connection_max_retries = 2`, *Fail-Fast* no boot e *backoff* de `1 s`).
 - **Visualização Espacial 3D ao Vivo (Offline)**: Cena interativa em **Three.js** (`OrbitControls`) 100% local que projeta a posição real dos operários em metros no plano $XZ$ a partir da base da caixa delimitadora (`y2`), utilizando matriz de homografia $3 \times 3$ calculada via **DLT/SVD** (`numpy`) sob `threading.Lock`. Os operários são renderizados como cápsulas (`CapsuleGeometry`) com interpolação suave, expiração em `1,5 s` e cores semânticas por estado.
 - **Calibração 3D por 4 Pontos**: Lê instantaneamente o último quadro em memória (`GET /foto_calibrar`, sem disputar `/dev/video0`), permite marcar 4 pontos no plano do chão e informar largura/comprimento reais em metros, persistindo em `/app/pendrive/confere/dados.json`.
 - **Rastreamento Multi-operário, Retenção Híbrida Inteligente, Cooldown e Fuso Horário BRT (`UTC-3`)**: Associa operários entre quadros por distância euclidiana ($< 120$ px), aplica cooldown de `20 s` por `#ID` para gravações no SQLite (`timeout=10.0`, protegido por `threading.RLock`), gerencia automaticamente o armazenamento em `/app/pendrive/confere/banco/` por **regra híbrida** (rotação FIFO no teto de `2.000` registros + reserva física de `100 MiB` com rastreamento incremental $O(1)$ de bytes e cota mínima garantida de `20 MiB`, impedindo a exclusão do banco caso o pendrive esteja ocupado por arquivos externos), aplica *throttle* de `5 s` para logs de falha, *rollback* físico de imagens em caso de erro de banco e gravação explícita no fuso horário de Brasília (`UTC-3`).
@@ -88,7 +88,7 @@ O sistema opera **100% no dispositivo (Edge Computing) e totalmente offline**, c
 | :--- | :--- | :--- |
 | **Placa** | Arduino UNO Q | Plataforma computacional embarcada equipada com SoC **Qualcomm QRB2210** (Quad-core ARM Cortex-A53 @ 2.0 GHz, ARMv8.0-A NEON, ~1,7 GiB RAM útil). |
 | **Ambiente de Execução** | Arduino App Lab | Orquestrador de contêineres Docker isolados (aplicação principal + serviço `llamacpp-models-runner` com auto-restart). |
-| **Bricks Ativos** | `arduino:web_ui` +<br>`arduino:llm` | Servidor HTTP (FastAPI) / WebSocket (Socket.IO) e motor LLM local (`LLAMA_ARG_CTX_SIZE="1280"`, `LLAMA_ARG_THREADS="4"`) definidos em [`app.yaml`](app.yaml). |
+| **Bricks Ativos** | `arduino:web_ui` +<br>`arduino:llm` | Servidor HTTPS (FastAPI) / WSS (Socket.IO com `use_tls=True`) e motor LLM local (`LLAMA_ARG_CTX_SIZE="1280"`, `LLAMA_ARG_THREADS="4"`) definidos em [`app.yaml`](app.yaml). |
 | **Motor de Visão (NCNN)** | **Tencent NCNN** +<br>`epis_yolo11s_320.ncnn` | Rede neural **YOLOv11s** (`320×320` RGB, `~18 MB`, `confianca=0.62`, `limiar_nms=0.45`) executada em C++ nos núcleos Cortex-A53 (`num_threads=3`, `lightmode=True`, `openmp_blocktime=0`). |
 | **Motor Generativo (LLM)** | **`llama.cpp`** +<br>`Qwen3.5-0.8B-Q4_0` | Modelo de linguagem local quantizado em 4 bits (~0,8B parâmetros, ~7 tokens/s, pico térmico ~70 °C), operando sob trava mútua quando a câmera está pausada. |
 | **Câmera** | Câmera USB (índice `0`) | Resolução configurada em **640×480** pixels a **15 FPS** (`first_connection_max_retries=2`), gerenciada pelo wrapper thread-safe `CameraPausavel`. |
@@ -102,7 +102,7 @@ O sistema opera **100% no dispositivo (Edge Computing) e totalmente offline**, c
 Projeto-TCC/
 ├── app.yaml                                  # Configuração dos bricks arduino:web_ui e arduino:llm (CTX=1280, THREADS=4)
 ├── README.md                                 # Documentação técnica e arquitetural completa do projeto
-├── .gitignore                                # Regras de exclusão do Git (credenciais e arquivos locais não versionados)
+├── .gitignore                                # Regras de exclusão do Git (credenciais, certificados TLS e arquivos locais)
 ├── python/                                   # Backend modular em Python orientado a objetos com Injeção de Dependências
 │   ├── main.py                               # Orquestrador central (Composition Root) — instâncias, tools, rotas e threads
 │   ├── requirements.txt                      # Dependências Python (numpy, psutil, ncnn) instaladas no contêiner
@@ -122,7 +122,7 @@ Projeto-TCC/
 │   ├── web/                                  # Pacote de comunicação web e autenticação criptográfica
 │   │   ├── __init__.py
 │   │   ├── seguranca.py                      # Classe Seguranca thread-safe (RLock, scrypt, Name Mangling e sessões TTL)
-│   │   └── servidor.py                       # Classe Servidor (WebUI/FastAPI, HttpOnly HTTP+WS, sala 192 bits e Lock WS)
+│   │   └── servidor.py                       # Classe Servidor (WebUI TLS/HTTPS+WSS, HttpOnly+Secure, sala 192 bits e Lock)
 │   └── sistema/                              # Pacote de persistência, telemetria física e inteligência generativa
 │       ├── __init__.py
 │       ├── banco.py                          # Classe Banco thread-safe (RLock, SQLite UTC-3, retenção híbrida e JPEGs)
@@ -178,7 +178,7 @@ Projeto-TCC/
     │       ├── formatarCoord.js              # Formatação de coordenadas numéricas (1 casa decimal)
     │       └── formatarDataHora.js           # Conversão de timestamps ISO 8601 (UTC-3) para formato brasileiro (pt-BR)
     └── libs/                                 # Dependências e fontes de terceiros embarcadas localmente (100% offline)
-        ├── arduino.js                        # Cliente WebUI estendido com ciclo explícito connect() e disconnect()
+        ├── arduino.js                        # Cliente WebUI (protocolo dinâmico HTTPS/WSS + connect() e disconnect())
         ├── chart.umd.min.js                  # Chart.js v4.4.4 para gráficos analíticos e renderização offscreen
         ├── socket.io.min.js                  # Cliente Socket.IO v4.8.1
         ├── fontes/                           # Tipografia oficial Hanken Grotesk (pesos 400, 500, 600, 700 em WOFF2 + OFL)
@@ -206,7 +206,7 @@ Projeto-TCC/
                [ python/main.py — Composition Root (Injeção de Dependências) ]
                                              │
         ┌────────────────────────────────────┴─────────────────────────────────────┐
-        ▼ (MODO 1: MONITORAMENTO ATIVO — camera.pausada == False)                  ▼ (MODO 2: AUDITORIA IA — camera.pausada == True)
+        ▼ (MODO 1: MONITORAMENTO ATIVO — retornar_estado_pausa() == False)         ▼ (MODO 2: AUDITORIA IA — retornar_estado_pausa() == True)
 [ Câmera USB (640×480 @ 15 FPS) ]                                        [ ChatLLM (sistema/llm/chat_llm.py) ]
         │                                                                  ├── Valida trava: estado_pausa_camera() == True
         ▼                                                                  ├── threading.Lock não-bloqueante + _cliente_atual
@@ -279,7 +279,7 @@ O módulo [`python/visao/camera/controle_camera.py`](python/visao/camera/control
 
 - **Limitação de Retentativas (`main.py`)**: `camera.first_connection_max_retries = 2` reduz o tempo de bloqueio caso a câmera USB esteja desconectada.
 - **Sincronização Thread-Safe e Consulta de Estado**:
-  - **`capture()`**: Quando `pausada` é `True`, executa `time.sleep(0.3)` (evitando *busy-wait*) e retorna `None`. Quando ativa, adquire `self._lock`, revalida `pausada` e captura o quadro BGR.
+  - **`capture()`**: Quando `_pausada` é `True`, executa `time.sleep(0.3)` (evitando *busy-wait*) e retorna `None`. Quando ativa, adquire `self._lock`, revalida `_pausada` e captura o quadro BGR.
   - **`alternar_pausa() -> bool | None`**: Sob `self._lock`, alterna entre `stop()` e `start()` no periférico físico, retornando o novo estado booleano (ou `None` em caso de falha de hardware).
   - **`retornar_estado_pausa() -> bool`**: Getter limpo injetado em `ChatLLM` para validar a trava mútua entre visão computacional e LLM sem acoplar as duas classes.
 
@@ -342,14 +342,14 @@ O módulo [`python/web/seguranca.py`](python/web/seguranca.py) protege o login d
 
 ### 8. Servidor de Aplicação e Barramento em Tempo Real (`web/servidor.py`)
 
-O módulo [`python/web/servidor.py`](python/web/servidor.py) centraliza o brick `WebUI` (FastAPI + Socket.IO):
+O módulo [`python/web/servidor.py`](python/web/servidor.py) centraliza o brick `WebUI(use_tls=True)` (FastAPI sobre HTTPS + Socket.IO sobre WSS):
 
-- **Autenticação de Rotas HTTP via Cookie `HttpOnly` (`Depends`) e Restauração de Sessão (`GET /verificar_login`)**: Expõe `POST /login` (que grava o cookie `token_sessao` com `httponly=True` e `samesite="strict"`), `GET /verificar_login` (que permite à SPA restaurar automaticamente sessões válidas ao recarregar a página com F5) e `POST /logout` (que invalida a sessão em `Seguranca`, remove o cookie no navegador e desconecta proativamente os WebSockets de todas as abas vinculadas àquele token), protegendo todas as rotas REST de dados, imagens, telemetria e exclusão com `dependencies=[Depends(self.exigir_login)]`.
-- **Blindagem Completa do WebSocket (LGPD & Sala Secreta de 192 bits)**:
-  - **Conexão Sob Demanda (`autoConnect: false`)**: O cliente Socket.IO permanece totalmente desconectado na tela de bloqueio, abrindo o túnel (`ui.connect()`) apenas após autenticação HTTP válida e encerrando-o (`ui.disconnect()`) no bloqueio.
+- **Criptografia de Transporte TLS e Cookie `HttpOnly` + `Secure` (`Depends`)**: Ativa TLS nativo no servidor Uvicorn (`use_tls=True`, gerando par certificado/chave privada autoassinados localmente via `TLSCertificateManager`, com `/certs` protegido em [`.gitignore`](.gitignore)). Expõe `POST /login` (que grava o cookie `token_sessao` com `httponly=True`, `samesite="strict"` e `secure=True`, impedindo transmissão em texto claro), `GET /verificar_login` (que permite à SPA restaurar automaticamente sessões válidas ao recarregar a página com F5) e `POST /logout` (que invalida a sessão em `Seguranca`, remove o cookie no navegador e desconecta proativamente os WebSockets de todas as abas vinculadas àquele token), protegendo todas as rotas REST de dados, imagens, telemetria e exclusão com `dependencies=[Depends(self._exigir_login)]`.
+- **Blindagem Completa do WebSocket Seguro (`WSS`, LGPD & Sala Secreta de 192 bits)**:
+  - **Conexão Sob Demanda e Protocolo Dinâmico (`autoConnect: false`)**: O cliente Socket.IO resolve dinamicamente `${window.location.protocol}//${window.location.host}` em [`assets/libs/arduino.js`](assets/libs/arduino.js) para operar sobre TLS (`https:` / `wss:`) sem bloqueio de *Mixed Content*, permanecendo totalmente desconectado na tela de bloqueio, abrindo o túnel (`ui.connect()`) apenas após autenticação HTTPS válida e encerrando-o (`ui.disconnect()`) no bloqueio.
   - **Validação no Handshake e Sala Criptográfica Efêmera**: Em `_ao_conectar`, o servidor extrai o cookie `HttpOnly` `token_sessao` diretamente do ambiente ASGI do `socketio.AsyncServer` (`self._ui.app.sio.get_environ(sid)` via `SimpleCookie`), derrubando conexões não autorizadas (`disconnect(sid)`) ou inscrevendo o `sid` na sala secreta `self._SALA_AUTENTICADOS = f"auth_{secrets.token_urlsafe(24)}"` (192 bits de entropia por boot, impedindo inscrição forjada via `enter_room` e garantindo serialização única dos frames apenas para clientes autenticados).
-  - **Proteção por Comando e Concorrência Sem Deadlock (`_lock_ws`)**: Todos os eventos recebidos passam pelo envelope `_registrar_websocket_protegido` (`_conexao_valida`), que revalida/renova o TTL de 30 minutos em `Seguranca` sob `self._lock_ws` (mantendo chamadas bloqueantes de rede fora da seção crítica para eliminar deadlocks com `_ao_desconectar`). O estado da área de risco é mantido como referência única `self.box_risco` (`list | None`).
-- **Coordenação Câmera $\leftrightarrow$ LLM**: Em `alternar_pausa`, ao validar a senha e alterar o estado físico da câmera, aciona imediatamente `self._chat_llm.interromper_inferencia()`, garantindo parada limpa de qualquer geração em curso antes que o YOLO volte a operar.
+  - **Proteção por Comando e Concorrência Sem Deadlock (`_lock_ws`)**: Todos os eventos recebidos passam pelo envelope `_registrar_websocket_protegido` (`_conexao_valida`), que revalida/renova o TTL de 30 minutos em `Seguranca` sob `self._lock_ws` (mantendo chamadas bloqueantes de rede fora da seção crítica para eliminar deadlocks com `_ao_desconectar`). O estado da área de risco é mantido como referência interna única `self._box_risco` (`list | None`), exposta por `obter_area_risco()`.
+- **Coordenação Câmera $\leftrightarrow$ LLM**: Em `_alternar_pausa`, ao validar a senha e alterar o estado físico da câmera, aciona imediatamente `self._chat_llm.interromper_inferencia()`, garantindo parada limpa de qualquer geração em curso antes que o YOLO volte a operar.
 - **Isolamento Multi-Cliente (`room=cliente` vs `room=_SALA_AUTENTICADOS`)**: Broadcasts operacionais (`frame_camera`, `caixas_inferencia`, `operarios_3d`, `log_deteccao`, `estado_camera_aprovado`, `estado_camera` e `estado_inferencia`) trafegam exclusivamente na sala `_SALA_AUTENTICADOS`, enquanto respostas de sincronização e controle (`box_risco`, `calibracao_3d`, `estado_camera_negada`, `estado_camera_erro`, `dados_salvos`), todo o streaming do Assistente LLM (`criar_novo_campo`, `resposta`, `erro`) e os downloads das tools (`baixar_pdf` e `baixar_csv`, via `self._chat_llm.cliente_atual()`) são entregues apenas à aba solicitante (`room=cliente`).
 
 ---
@@ -509,15 +509,15 @@ Registradas em `Servidor._registrar_rotas_http()` ([`python/web/servidor.py`](py
 
 | Método | Rota | Autenticação | Parâmetros | Tipo Retorno | Descrição |
 | :---: | :--- | :---: | :--- | :---: | :--- |
-| `POST` | `/login` | Pública | `{"senha": "<str>"}` (JSON body) | `application/json` | Valida a senha via `Seguranca.validar_senha`, cria sessão em memória e define o cookie `token_sessao` (`HttpOnly`, `SameSite=strict`), ou retorna HTTP `401`. |
+| `POST` | `/login` | Pública | `{"senha": "<str>"}` (JSON body) | `application/json` | Valida a senha via `Seguranca.validar_senha`, cria sessão em memória e define o cookie `token_sessao` (`HttpOnly`, `Secure`, `SameSite=strict`), ou retorna HTTP `401`. |
 | `POST` | `/logout` | Pública | `token_sessao` (cookie) | `application/json` | Revoga o token ativo em `Seguranca.encerrar_sessao`, desconecta todos os sockets ativos daquela sessão e remove o cookie `token_sessao` do navegador. |
-| `GET` | `/verificar_login` | Cookie `HttpOnly` | N/A | `application/json` | Protegida por `Depends(exigir_login)`. Valida/renova o cookie ativo no carregamento da SPA (F5), retornando `{"ok": true}` ou HTTP `401`. |
-| `GET` | `/foto/{nome_foto}` | Cookie `HttpOnly` | `nome_foto` (path) | `image/jpeg` | Protegida por `Depends(exigir_login)`. Consulta `Banco.pegar_foto` (`os.path.basename`) e retorna via `FileResponse`. |
-| `GET` | `/listar_ocorrencias` | Cookie `HttpOnly` | N/A | `application/json` | Protegida por `Depends(exigir_login)`. Retorna ocorrências do SQLite ordenadas por `id DESC`. |
-| `GET` | `/foto_calibrar` | Cookie `HttpOnly` | N/A | `image/jpeg` | Protegida por `Depends(exigir_login)`. Codifica o último quadro em memória (`Deteccao.capturar_imagem`, JPEG `quality=85`) ou retorna HTTP `503`. |
-| `GET` | `/dashboard_dados` | Cookie `HttpOnly` | N/A | `application/json` | Protegida por `Depends(exigir_login)`. Retorna KPIs, taxas percentuais e eventos recentes (`Banco.calcular_dados_dashboard`). |
-| `GET` | `/telemetria_placa` | Cookie `HttpOnly` | N/A | `application/json` | Protegida por `Depends(exigir_login)`. Retorna CPU %, Temperatura °C, RAM (GiB) e estado/espaço do pendrive (`Telemetria.coletar_telemetria`). |
-| `DELETE` | `/excluir_ocorrencias` | Cookie `HttpOnly` | `imagem_deletar` (query),<br>`id` (query) | `application/json` (`null`) | Protegida por `Depends(exigir_login)`. Remove o JPEG no pendrive (`os.path.basename`) e apaga o registro no SQLite. |
+| `GET` | `/verificar_login` | Cookie `HttpOnly` | N/A | `application/json` | Protegida por `Depends(_exigir_login)`. Valida/renova o cookie ativo no carregamento da SPA (F5), retornando `{"ok": true}` ou HTTP `401`. |
+| `GET` | `/foto/{nome_foto}` | Cookie `HttpOnly` | `nome_foto` (path) | `image/jpeg` | Protegida por `Depends(_exigir_login)`. Consulta `Banco.pegar_foto` (`os.path.basename`) e retorna via `FileResponse`. |
+| `GET` | `/listar_ocorrencias` | Cookie `HttpOnly` | N/A | `application/json` | Protegida por `Depends(_exigir_login)`. Retorna ocorrências do SQLite ordenadas por `id DESC`. |
+| `GET` | `/foto_calibrar` | Cookie `HttpOnly` | N/A | `image/jpeg` | Protegida por `Depends(_exigir_login)`. Codifica o último quadro em memória (`Deteccao.capturar_imagem`, JPEG `quality=85`) ou retorna HTTP `503`. |
+| `GET` | `/dashboard_dados` | Cookie `HttpOnly` | N/A | `application/json` | Protegida por `Depends(_exigir_login)`. Retorna KPIs, taxas percentuais e eventos recentes (`Banco.calcular_dados_dashboard`). |
+| `GET` | `/telemetria_placa` | Cookie `HttpOnly` | N/A | `application/json` | Protegida por `Depends(_exigir_login)`. Retorna CPU %, Temperatura °C, RAM (GiB) e estado/espaço do pendrive (`Telemetria.coletar_telemetria`). |
+| `DELETE` | `/excluir_ocorrencias` | Cookie `HttpOnly` | `imagem_deletar` (query),<br>`id` (query) | `application/json` (`null`) | Protegida por `Depends(_exigir_login)`. Remove o JPEG no pendrive (`os.path.basename`) e apaga o registro no SQLite. |
 
 ---
 
@@ -529,8 +529,8 @@ Comunicação bidirecional via Socket.IO gerenciada pela classe `Servidor` ([`py
 | :--- | :---: | :---: | :--- | :--- |
 | `frame_camera` | Servidor ➔ Cliente | `_SALA_AUTENTICADOS` | `{"frame": "<base64_jpeg>"}` | Transmite quadros ao vivo (~15 FPS, JPEG `quality=55`) apenas aos clientes autenticados. |
 | `caixas_inferencia` | Servidor ➔ Cliente | `_SALA_AUTENTICADOS` | `{"operarios": [...]}` | Transmite caixas delimitadoras, `#ID`, EPIs associados e classificações para o HUD `#overlay-camera`. |
-| `area_marcada` | Cliente ➔ Servidor | Sessão WS válida | `{"x1": N, "y1": N, "x2": N, "y2": N}` | Define e ativa as coordenadas do retângulo 2D de área de risco (`self.box_risco`). |
-| `limpar_box_risco` | Cliente ➔ Servidor | Sessão WS válida | `{}` | Desativa e limpa a área de risco ativa (`self.box_risco = None`). |
+| `area_marcada` | Cliente ➔ Servidor | Sessão WS válida | `{"x1": N, "y1": N, "x2": N, "y2": N}` | Define e ativa as coordenadas do retângulo 2D de área de risco (`self._box_risco`). |
+| `limpar_box_risco` | Cliente ➔ Servidor | Sessão WS válida | `{}` | Desativa e limpa a área de risco ativa (`self._box_risco = None`). |
 | `retornar_box_risco` | Cliente ➔ Servidor | Sessão WS válida | `{}` | Solicita as coordenadas atuais da área de risco ao conectar/reconectar (`ui.on_connect`). |
 | `box_risco` | Servidor ➔ Cliente | `room=cliente` | `[x1, y1, x2, y2]` ou `null` | Sincroniza o retângulo da área de risco no canvas do cliente solicitante. |
 | `alternar_estado_camera` | Cliente ➔ Servidor | Sessão WS válida | `{"senha": "<string>"}` | Solicita pausa ou retomada da câmera mediante senha (interrompendo o LLM caso ativo). |
@@ -639,7 +639,7 @@ Por segurança, `python/config.py` não é versionado pelo Git (incluso em [`.gi
 1. Alimente a **Arduino UNO Q** com a câmera USB e o pendrive conectados (montado em `/app/pendrive`).
 2. Abra o **Arduino App Lab**, conecte-se à placa via **SSH** e abra a pasta `Projeto-TCC`.
 3. Clique em **Run**. O App Lab subirá o serviço `arduino:llm` (`LLAMA_ARG_CTX_SIZE=1280`) e o contêiner principal, que mapeará os sensores térmicos da CPU, carregará o `epis_yolo11s_320.ncnn`, registrará as 3 tools do Assistente LLM, restaurará `dados.json` (se existir), inicializará a câmera USB e subirá o servidor web.
-4. Acesse no navegador `http://<ip-da-placa>:7000` e insira a senha configurada para desbloquear o painel **Confere**.
+4. Acesse no navegador `https://<ip-da-placa>:7000` (aceitando o certificado TLS autoassinado local da placa no primeiro acesso) e insira a senha configurada para desbloquear o painel **Confere**.
 
 ### Calibrando o Espaço 3D
 

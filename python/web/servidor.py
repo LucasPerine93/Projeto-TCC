@@ -11,9 +11,9 @@ from fastapi.responses import Response, FileResponse
 class Servidor:
     def __init__(self):
         
-        self.box_risco = None
+        self._box_risco = None
 
-        self._ui = WebUI()
+        self._ui = WebUI(use_tls=True)
         
         self._telemetria = None
         self._homografia = None
@@ -28,14 +28,14 @@ class Servidor:
 
         self._lock_ws = threading.Lock()
 
-    def calcular_area(self, _, data):
-        self.box_risco = [data["x1"], data["y1"], data["x2"], data["y2"]]
+    def _calcular_area(self, _, data):
+        self._box_risco = [data["x1"], data["y1"], data["x2"], data["y2"]]
 
-    def limpar_box_risco(self, *args):
-        self.box_risco = None
+    def _limpar_box_risco(self, *args):
+        self._box_risco = None
 
     def obter_area_risco(self):
-        return self.box_risco
+        return self._box_risco
 
     def enviar_frame_camera(self, frame: dict):
         self._ui.send_message("frame_camera", frame, room=self._SALA_AUTENTICADOS)
@@ -46,14 +46,14 @@ class Servidor:
     def enviar_log(self, mensagem):
         self._ui.send_message("log_deteccao", mensagem, room=self._SALA_AUTENTICADOS)
 
-    def enviar_imagem_jpeg(self, nome_foto: str):
+    def _enviar_imagem_jpeg(self, nome_foto: str):
         caminho_imagem = self._banco.pegar_foto(nome_foto)
         if caminho_imagem is not None:
             return FileResponse(caminho_imagem, media_type="image/jpeg") # Envia a foto
         
         return "Foto não encontrada"
 
-    def alternar_pausa(self, cliente, data):
+    def _alternar_pausa(self, cliente, data):
         senha = data.get("senha")
 
         aprovar = self._seguranca.validar_senha(senha)
@@ -71,16 +71,16 @@ class Servidor:
             self._ui.send_message("estado_camera_negada", {}, room=cliente)
             return
 
-        estado = self._camera.pausada
+        estado = self._camera.retornar_estado_pausa()
         if estado:
             self.enviar_log("[SUCESSO]: Camera pausada")
         else:
             self.enviar_log("[SUCESSO]: Camera retomada")
 
-    def retornar_estado_camera(self, *args):
-        self._ui.send_message("estado_camera", {"estado": self._camera.pausada}, self._SALA_AUTENTICADOS)
+    def _retornar_estado_camera(self, *args):
+        self._ui.send_message("estado_camera", {"estado": self._camera.retornar_estado_pausa()}, self._SALA_AUTENTICADOS)
 
-    def salvar_calibracao(self, cliente, data):
+    def _salvar_calibracao(self, cliente, data):
         pontos_foto = data.get("pontos_foto")
         largura = data.get("largura")
         comprimento = data.get("comprimento")
@@ -95,7 +95,7 @@ class Servidor:
             sucesso = False
         self._ui.send_message("dados_salvos", {"sucesso": sucesso}, room=cliente)
 
-    def retornar_calibracao(self, cliente, _):
+    def _retornar_calibracao(self, cliente, _):
         calibracao = self._homografia.obter_calibracao()
 
         if calibracao is None:
@@ -105,7 +105,7 @@ class Servidor:
         self._ui.send_message("calibracao_3d", calibracao, room=cliente)
 
 
-    def pegar_imagem_bytes(self):
+    def _pegar_imagem_bytes(self):
         imagemBytes = self._detector.capturar_imagem()
         if imagemBytes is None:
             return Response(status_code=503)
@@ -200,26 +200,27 @@ class Servidor:
 
         self._ui.on_message(evento, proteger)
 
-    def exigir_login(self, token_sessao: str | None = Cookie(default=None)):
+    def _exigir_login(self, token_sessao: str | None = Cookie(default=None)):
         if not self._seguranca.validar_sessao(token_sessao):
             raise HTTPException(status_code=401, detail="Não autorizado")
 
     def _rota_verificar_sessao(self):
         return { "ok": True }
 
-    def rota_login(self, response: Response, dados: dict = Body(...)):
+    def _rota_login(self, response: Response, dados: dict = Body(...)):
         if self._seguranca.validar_senha(dados.get("senha")):
             token = self._seguranca.criar_sessao()
             response.set_cookie(
                 key="token_sessao",
                 value=token,
                 httponly=True,
-                samesite="strict"
+                samesite="strict",
+                secure=True
             )
             return { "ok": True }
         raise HTTPException(status_code=401, detail="Senha incorreta")
 
-    def rota_logout(self, response: Response, token_sessao: str | None = Cookie(default=None)):
+    def _rota_logout(self, response: Response, token_sessao: str | None = Cookie(default=None)):
         self._seguranca.encerrar_sessao(token_sessao)
         with self._lock_ws:
             sids_desta_secao = [
@@ -252,65 +253,65 @@ class Servidor:
         self._ui.on_connect(self._ao_conectar)
         self._ui.on_disconnect(self._ao_desconectar)
 
-        self._registrar_websocket_protegido("area_marcada", self.calcular_area)
-        self._registrar_websocket_protegido("limpar_box_risco", self.limpar_box_risco)
-        self._registrar_websocket_protegido("dados_calibracao", self.salvar_calibracao)
-        self._registrar_websocket_protegido("retornar_calibracao", self.retornar_calibracao)
-        self._registrar_websocket_protegido("alternar_estado_camera", self.alternar_pausa)
-        self._registrar_websocket_protegido("retornar_estado_camera", self.retornar_estado_camera)
+        self._registrar_websocket_protegido("area_marcada", self._calcular_area)
+        self._registrar_websocket_protegido("limpar_box_risco", self._limpar_box_risco)
+        self._registrar_websocket_protegido("dados_calibracao", self._salvar_calibracao)
+        self._registrar_websocket_protegido("retornar_calibracao", self._retornar_calibracao)
+        self._registrar_websocket_protegido("alternar_estado_camera", self._alternar_pausa)
+        self._registrar_websocket_protegido("retornar_estado_camera", self._retornar_estado_camera)
         self._registrar_websocket_protegido("rodar_inferencia_llm", self._chat_llm.executar_inferencia)
         self._registrar_websocket_protegido("executar_comando_llm", self._chat_llm.executar_comando)
 
         self._registrar_websocket_protegido(
             "retornar_box_risco", lambda cliente, _ : 
-            self._ui.send_message("box_risco", self.box_risco, room=cliente)
+            self._ui.send_message("box_risco", self._box_risco, room=cliente)
         )
 
     def _registrar_rotas_http(self):
-        self._ui.app.add_api_route("/login", self.rota_login, methods=["POST"])
-        self._ui.app.add_api_route("/logout", self.rota_logout, methods=["POST"])
+        self._ui.app.add_api_route("/login", self._rota_login, methods=["POST"])
+        self._ui.app.add_api_route("/logout", self._rota_logout, methods=["POST"])
 
         self._ui.app.add_api_route(
             "/verificar_login",
             self._rota_verificar_sessao,
             methods=["GET"],
-            dependencies=[Depends(self.exigir_login)],
+            dependencies=[Depends(self._exigir_login)],
         )
 
         # O FastAPI entende que {nome_foto} recebe o nome do arquivo da foto
         self._ui.app.add_api_route(
             "/foto/{nome_foto}",
-            self.enviar_imagem_jpeg,
+            self._enviar_imagem_jpeg,
             methods=["GET"],
-            dependencies=[Depends(self.exigir_login)],
+            dependencies=[Depends(self._exigir_login)],
         )
         self._ui.app.add_api_route(
             "/listar_ocorrencias",
             self._banco.dados_ocorrencias,
             methods=["GET"],
-            dependencies=[Depends(self.exigir_login)],
+            dependencies=[Depends(self._exigir_login)],
         )
         self._ui.app.add_api_route(
             "/foto_calibrar",
-            self.pegar_imagem_bytes,
+            self._pegar_imagem_bytes,
             methods=["GET"],
-            dependencies=[Depends(self.exigir_login)],
+            dependencies=[Depends(self._exigir_login)],
         )
         self._ui.app.add_api_route(
             "/dashboard_dados",
             self._banco.calcular_dados_dashboard,
             methods=["GET"],
-            dependencies=[Depends(self.exigir_login)],
+            dependencies=[Depends(self._exigir_login)],
         )
         self._ui.app.add_api_route(
             "/telemetria_placa",
             self._telemetria.coletar_telemetria,
             methods=["GET"],
-            dependencies=[Depends(self.exigir_login)],
+            dependencies=[Depends(self._exigir_login)],
         )
         self._ui.app.add_api_route(
             "/excluir_ocorrencias",
             self._banco.excluir_ocorrencias,
             methods=["DELETE"],
-            dependencies=[Depends(self.exigir_login)],
+            dependencies=[Depends(self._exigir_login)],
         )
