@@ -168,7 +168,7 @@ class Servidor:
         token = self._ler_cookie(sid, "token_sessao")
 
         if not self._seguranca.validar_sessao(token):
-            self._executar_acao_sio(self._ui.app.sio.disconnect(sid)(sid))
+            self._executar_acao_sio(self._ui.app.sio.disconnect(sid))
             return
 
         self._sessoes_ws[sid] = token
@@ -183,7 +183,7 @@ class Servidor:
             return True
 
         self._sessoes_ws.pop(sid, None)
-        self._executar_acao_sio(self._ui.sio.disconnect(sid))
+        self._executar_acao_sio(self._ui.app.sio.disconnect(sid))
         return False
 
     def _registrar_websocket_protegido(self, evento: str, funcao):
@@ -222,7 +222,7 @@ class Servidor:
 
         for sid in sids_desta_secao:
             self._sessoes_ws.pop(sid, None)
-            self._executar_acao_sio(self._ui.sio.disconnect(sid))
+            self._executar_acao_sio(self._ui.app.sio.disconnect(sid))
 
         response.delete_cookie("token_sessao")
         return { "ok": True }
