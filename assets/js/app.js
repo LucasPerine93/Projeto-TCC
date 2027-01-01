@@ -58,7 +58,18 @@ export function navegarPara(tela) {
   }
 }
 
-window.addEventListener("DOMContentLoaded", () => {
+window.addEventListener("DOMContentLoaded", async () => {
+  const resposta = await fetch("/verificar_login");
+  if (resposta.ok && resposta.status === 200) {
+    ui.connect();
+    navegarPara("camera");
+  }
+  else {
+    navegarPara("telaBloqueio");
+  }
+});
+
+ui.on_connect(() => {
   ui.send_message("retornar_box_risco", {});
   ui.send_message("retornar_estado_camera", {});
 });

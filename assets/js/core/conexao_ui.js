@@ -1,1 +1,1 @@
-export const ui = new WebUI();
+export const ui = new WebUI({ autoConnect: false });

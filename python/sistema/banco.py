@@ -21,6 +21,8 @@ class Banco:
 
         self._primeiro_aviso_pendrive = 0
         self._segundo_aviso_pendrive = 0
+        self._terceiro_aviso_pendrive = 0
+        self._quarto_aviso_pendrive = 0
         self._ultimo_aviso_banco = 0
         self._ultimo_aviso_arquivo = 0
         self._ultimo_aviso_pendrive_cheio = 0
@@ -29,11 +31,18 @@ class Banco:
         self._aviso_tabela_pronta = False
         self._aviso_pendrive_conectado = False
 
-        self._CAMINHO_BANCO = os.path.join(self._caminho_pendrive, "seguranca.db")
-        self._PASTA_FOTOS = os.path.join(self._caminho_pendrive, "evidencias")
+        self._PASTA_BANCO = os.path.join(self._caminho_pendrive, "confere", "banco")
+        self._CAMINHO_BANCO = os.path.join(self._PASTA_BANCO, "seguranca.db")
+        self._PASTA_FOTOS = os.path.join(self._PASTA_BANCO, "evidencias")
 
+        self._bytes_mapeados = False
+        self._bytes_ocupados = 0
+
+        self._MAX_REGISTROS = 2000
+        self._LOTE_REMOCAO = 10
         self._LIMITE_LIVRE_BYTES = 100 * 1024 ** 2
-        self._LIMITE_TENTATIVAS = 3
+        self._COTA_MINIMA_BYTES = 20 * 1024 ** 2
+        self._LIMITE_TENTATIVAS = 150
 
         self._FUSO_BR = timezone(timedelta(hours=-3))
 
@@ -43,7 +52,15 @@ class Banco:
             dar erro fatal no finally 
             se a conexão não for estabelecida
         """
-        
+        try:
+            os.makedirs(self._PASTA_BANCO, exist_ok=True)
+            os.makedirs(self._PASTA_FOTOS, exist_ok=True)
+        except OSError:
+            mensagem = "[ERRO]: Não foi possivel criar as pastas do banco"
+            print(mensagem)
+            self._log(mensagem)
+            return False
+
         conexao = None 
         try:
             conexao = sqlite3.connect(self._CAMINHO_BANCO)
@@ -88,6 +105,8 @@ class Banco:
         if not self._verificar_pendrive(self._caminho_pendrive):
             self._aviso_tabela_pronta = False
             self._aviso_pendrive_conectado = False
+            self._bytes_mapeados = False
+            self._bytes_ocupados = 0
             
             tempo_atual = time.time()
             if abs(self._primeiro_aviso_pendrive - tempo_atual) > 5:
@@ -109,37 +128,56 @@ class Banco:
 
             return False
 
-        if not self._verificar_pendrive_disponivel():
+        if not self._bytes_mapeados:
+            self._bytes_ocupados = self._calcular_tamanho_pasta(self._PASTA_BANCO)
+            self._bytes_mapeados = True
+
+        if self._contar_ocorrencias() >= self._MAX_REGISTROS:
             tempo_atual = time.time()
             if abs(self._segundo_aviso_pendrive - tempo_atual) > 5:
-                mensagem = "[AVISO]: Pendrive está cheio, removendo ocorrencias mais antigas"
+                mensagem = "[AVISO]: O banco está cheio, removendo ocorrencias mais antigas"
                 print(mensagem)
                 self._log(mensagem)
                 self._segundo_aviso_pendrive = tempo_atual
 
-            liberado = False
-            i = 0
-            while i < self._LIMITE_TENTATIVAS:
-                i += 1
+            self._liberar_memoria(self._LOTE_REMOCAO)
+            mensagem = "[AVISO]: Lote de 10 ocorrencias removido"
+            print(mensagem)
+            self._log(mensagem)
 
-                if not self._liberar_memoria(): 
-                    break
+        if not self._verificar_pendrive_disponivel():
+            falta_liberar = self._LIMITE_LIVRE_BYTES - shutil.disk_usage(self._caminho_pendrive).free
+            bytes_cediveis = max(0, self._bytes_ocupados - self._COTA_MINIMA_BYTES)
 
-                if self._verificar_pendrive_disponivel():
-                    mensagem = "[SUCESSO]: Armazenamento liberado"
-                    print(mensagem)
-                    self._log(mensagem)
-                    liberado = True
-                    break
-
-            if not liberado:
+            if bytes_cediveis < falta_liberar:
                 tempo_atual = time.time()
-                if abs(self._ultimo_aviso_pendrive_cheio - tempo_atual) > 5:
-                    mensagem = "[ERRO]: Não foi possível liberar espaço suficiente no pendrive"
+                if abs(tempo_atual - self._terceiro_aviso_pendrive) > 5:
+                    mensagem = "[ERRO]: O pendrive está lotado de arquivos externos, exclua os arquivos manualmente"
                     print(mensagem)
                     self._log(mensagem)
-                    self._ultimo_aviso_pendrive_cheio = tempo_atual
+                    self._terceiro_aviso_pendrive = tempo_atual
+                return False
 
+            i = 0
+            while (i < self._LIMITE_TENTATIVAS) and not self._verificar_pendrive_disponivel() \
+                and (self._bytes_ocupados > self._COTA_MINIMA_BYTES):
+
+                i += 1
+                if not self._liberar_memoria(self._LOTE_REMOCAO):
+                    break
+                
+            if self._verificar_pendrive_disponivel():
+                mensagem = "[SUCESSO]: Armazenamento liberado"
+                print(mensagem)
+                self._log(mensagem)
+
+            else:
+                tempo_atual = time.time()
+                if abs(tempo_atual - self._quarto_aviso_pendrive) > 5:
+                    mensagem = "[ERRO]: O pendrive está lotado de arquivos externos, exclua os arquivos manualmente"
+                    print(mensagem)
+                    self._log(mensagem)
+                    self._quarto_aviso_pendrive = tempo_atual
                 return False
 
 
@@ -171,6 +209,7 @@ class Banco:
 
             with open(caminho_salvar, "wb") as arquivo:
                 arquivo.write(frame)
+                self._bytes_ocupados += len(frame)
 
         except OSError:
             tempo_atual = time.time()
@@ -215,6 +254,7 @@ class Banco:
 
             if os.path.exists(caminho_salvar):
                 os.remove(caminho_salvar)
+                self._bytes_ocupados -= len(frame)
 
             mensagem = "[AVISO]: Deletando imagem capturada do sistema"
             print(mensagem)
@@ -291,7 +331,31 @@ class Banco:
                 conexao.close()
         return registros
 
-    def _ids_banco(self, limite: int) -> tuple:
+    def _contar_ocorrencias(self) -> int:
+        conexao = None
+        numero_ocorrencias = 0
+        try:
+            conexao = sqlite3.connect(self._CAMINHO_BANCO)
+            cursor = conexao.cursor()
+
+            requisicao = "SELECT COUNT(*) FROM ocorrencias"
+
+            cursor.execute(requisicao)
+            resultado = cursor.fetchone()
+            numero_ocorrencias = resultado[0] if resultado else 0
+
+        except sqlite3.Error as e:
+            mensagem = f"[ERRO]: Falha no banco de dados | detalhes do erro: {e}"
+            print(mensagem)
+            self._log(mensagem)
+
+        finally:
+            if conexao:
+                conexao.close()
+
+        return numero_ocorrencias
+
+    def _ids_antigos_banco(self, limite: int) -> tuple:
         conexao = None
         ids = []
         try:
@@ -326,12 +390,9 @@ class Banco:
     def _verificar_pendrive_disponivel(self) -> bool:
         return shutil.disk_usage(self._caminho_pendrive).free >= self._LIMITE_LIVRE_BYTES
 
-    def _liberar_memoria(self) -> bool:
-        uso = shutil.disk_usage(self._caminho_pendrive)
-        if uso.free >= self._LIMITE_LIVRE_BYTES:
-            return True
+    def _liberar_memoria(self, limite) -> bool:
 
-        ids_antigos = self._ids_banco(10)
+        ids_antigos = self._ids_antigos_banco(limite)
         if not ids_antigos:
             return False
 
@@ -339,6 +400,23 @@ class Banco:
             self.excluir_ocorrencias(caminho_arq or "", id)
 
         return True
+
+    def _calcular_tamanho_pasta(self, caminho: str) -> int:
+        if not os.path.exists(caminho):
+            return 0
+        
+        total = 0
+        try:
+            with os.scandir(caminho) as entradas:
+                for entrada in entradas:
+                    if entrada.is_file(follow_symlinks=False):
+                        total += entrada.stat().st_size
+                    elif entrada.is_dir(follow_symlinks=False):
+                        total += self._calcular_tamanho_pasta(entrada.path)
+        except OSError as e:
+            print("[ERRO]: Falha na leitura das pastas")
+        return total
+
         
     def excluir_ocorrencias(self, imagem_deletar: str, id):
         """ O JS retorna o nome da foto, por conta da função 
@@ -348,15 +426,17 @@ class Banco:
         # Cria o caminho completo para a foto
         caminho_ocorrencia = os.path.join(self._PASTA_FOTOS, os.path.basename(imagem_deletar))
         if caminho_ocorrencia and os.path.isfile(caminho_ocorrencia):
+            if self._bytes_mapeados:
+                self._bytes_ocupados = max(0,(self._bytes_ocupados - (os.path.getsize(caminho_ocorrencia))))
             os.remove(caminho_ocorrencia)
 
         else:
-            tempo_agora = time.time()
-            if abs(self._aviso_caminho - tempo_agora) > 5:
+            tempo_atual = time.time()
+            if abs(self._aviso_caminho - tempo_atual) > 5:
                 mensagem = "[AVISO]: Não existe registros nesse caminho!"
                 print(mensagem)
                 self._log(mensagem)
-                self._aviso_caminho = tempo_agora
+                self._aviso_caminho = tempo_atual
 
         conexao = None
         try:

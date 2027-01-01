@@ -1,4 +1,5 @@
 import { navegarPara} from "../app.js";
+import { ui } from "../core/conexao_ui.js";
 
 export const campoSenha = document.getElementById("caixa-senha");
 const botaoSenha = document.getElementById("enviar-senha");
@@ -33,6 +34,7 @@ botaoSenha.addEventListener("click", async () => {
       return;
     }
 
+    ui.connect();
     navegarPara("camera");
 
     campoSenha.value = "";

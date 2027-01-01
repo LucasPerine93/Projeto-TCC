@@ -14,7 +14,8 @@ class Homografia:
         self._comprimento_atual = None
         self._pontos_foto_atual = None
 
-        self._CAMINHO_ARQUIVO = os.path.join(self._caminho_pendrive, "dados.json")
+        self._CAMINHO_PASTA = os.path.join(self._caminho_pendrive, "confere")
+        self._CAMINHO_ARQUIVO = os.path.join(self._caminho_pendrive, "confere", "dados.json")
 
     def _calibrar(self, cordenadas_foto, cordenadas_chao):
         """Essa função cria a 'lente' para corrigir a perspectiva do chão para o Three.js """
@@ -63,7 +64,6 @@ class Homografia:
             return (float(x / fator_escala), float(z / fator_escala))
 
     def salvar_calibracao(self, pontos_foto, largura, comprimento) -> bool:
-
         cordenadas_chao = ((0, 0), (largura, 0), (largura, comprimento), (0, comprimento))
 
         matriz_calibrada = self._calibrar(pontos_foto, cordenadas_chao)
@@ -72,6 +72,11 @@ class Homografia:
             return False
 
         if self._verificar_pendrive(self._caminho_pendrive):
+            try:
+                os.makedirs(self._CAMINHO_PASTA, exist_ok=True)
+            except OSError:
+                print("[ERRO]: Não foi possivel criar a pasta para salvar a calibração 3d")
+                return False
 
             self._matriz_atual = matriz_calibrada
             self._largura_atual = largura

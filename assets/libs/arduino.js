@@ -42,4 +42,12 @@ class WebUI {
   send_message(eventName, data) {
     this.#socket.emit(eventName, data ?? {});
   }
+
+  connect() {
+    this.#socket.connect()
+  }
+
+  disconnect() {
+    this.#socket.disconnect()
+  }
 }

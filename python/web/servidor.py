@@ -1,3 +1,8 @@
+import secrets
+import asyncio
+from http.cookies import SimpleCookie
+import inspect
+
 from arduino.app_bricks.web_ui import WebUI
 from fastapi import Cookie, Depends, HTTPException, Body
 from fastapi.responses import Response, FileResponse
@@ -18,6 +23,9 @@ class Servidor:
         self._banco = None
         self._chat_llm = None
 
+        self._SALA_AUTENTICADOS = f"auth_{secrets.token_urlsafe(24)}"
+        self._sessoes_ws: dict[str, str] = {}
+
     def calcular_area(self, _, data):
         self.box_risco = [data["x1"], data["y1"], data["x2"], data["y2"]]
         self.risco = True
@@ -30,13 +38,13 @@ class Servidor:
         return (self.risco, self.box_risco)
 
     def enviar_frame_camera(self, frame: dict):
-        self._ui.send_message("frame_camera", frame)
+        self._ui.send_message("frame_camera", frame, room=self._SALA_AUTENTICADOS)
 
     def enviar_caixas(self, dados: dict):
-        self._ui.send_message("caixas_inferencia", dados)
+        self._ui.send_message("caixas_inferencia", dados, room=self._SALA_AUTENTICADOS)
 
     def enviar_log(self, mensagem):
-        self._ui.send_message("log_deteccao", mensagem)
+        self._ui.send_message("log_deteccao", mensagem, room=self._SALA_AUTENTICADOS)
 
     def enviar_imagem_jpeg(self, nome_foto: str):
         caminho_imagem = self._banco.pegar_foto(nome_foto)
@@ -57,7 +65,7 @@ class Servidor:
                 return
 
             self._chat_llm.interromper_inferencia()
-            self._ui.send_message("estado_camera_aprovado", {"estado": troca_estado})
+            self._ui.send_message("estado_camera_aprovado", {"estado": troca_estado}, room=self._SALA_AUTENTICADOS)
             
         else:
             self._ui.send_message("estado_camera_negada", {}, room=cliente)
@@ -70,7 +78,7 @@ class Servidor:
             self.enviar_log("[SUCESSO]: Camera retomada")
 
     def retornar_estado_camera(self, *args):
-        self._ui.send_message("estado_camera", {"estado": self._camera.pausada})
+        self._ui.send_message("estado_camera", {"estado": self._camera.pausada}, self._SALA_AUTENTICADOS)
 
     def salvar_calibracao(self, cliente, data):
         pontos_foto = data.get("pontos_foto")
@@ -87,14 +95,14 @@ class Servidor:
             sucesso = False
         self._ui.send_message("dados_salvos", {"sucesso": sucesso}, room=cliente)
 
-    def retornar_calibracao(self, *args):
+    def retornar_calibracao(self, cliente, _):
         calibracao = self._homografia.obter_calibracao()
 
         if calibracao is None:
             self.enviar_log("[AVISO]: Sem configurações salvas para o 3D")
             return
 
-        self._ui.send_message("calibracao_3d", calibracao)
+        self._ui.send_message("calibracao_3d", calibracao, room=cliente)
 
 
     def pegar_imagem_bytes(self):
@@ -105,7 +113,7 @@ class Servidor:
         return Response(content=imagemBytes, media_type="image/jpeg")
 
     def enviar_operarios_3d(self, lista_3d):
-        self._ui.send_message("operarios_3d", lista_3d)
+        self._ui.send_message("operarios_3d", lista_3d, room=self._SALA_AUTENTICADOS)
 
     def enviar_resposta_llm(self, resposta, cliente):
         self._ui.send_message("resposta", resposta, room=cliente)
@@ -117,7 +125,7 @@ class Servidor:
         self._ui.send_message("erro", erro_llm, room=cliente)
 
     def enviar_estado_inferencia(self, estado):
-        self._ui.send_message("estado_inferencia", estado)
+        self._ui.send_message("estado_inferencia", estado, room=self._SALA_AUTENTICADOS)
 
     def baixar_pdf(self):
         cliente_atual = self._chat_llm.cliente_atual()
@@ -127,9 +135,71 @@ class Servidor:
         cliente_atual = self._chat_llm.cliente_atual()
         self._ui.send_message("baixar_csv", {}, room=cliente_atual)
 
+    def _executar_acao_sio(self, corrotina) -> None:
+        loop = self._ui._server_loop
+        if inspect.isawaitable(corrotina):
+            if loop is not None and loop.is_running():
+                agendar = asyncio.run_coroutine_threadsafe(corrotina, loop)
+                agendar.result(timeout=2.0)
+
+    def _ler_cookie(self, sid: str, nome_cookie: str) -> str | None:
+        """
+            O metodo 'get_environ' e outros metodos do python-socketio 
+            são expostos no código do brick web_iu em self._ui.app
+            somente assim podemos acessar por completo os 
+            metodos da biblioteca
+        """
+
+        environ = self._ui.app.sio.get_environ(sid)
+        if not environ:
+            return None
+
+        texto_cookies = environ.get("HTTP_COOKIE", "")
+        if not texto_cookies:
+            return None
+
+        cookie_parser = SimpleCookie()
+        cookie_parser.load(texto_cookies)
+        item = cookie_parser.get(nome_cookie)
+
+        return item.value if item else None
+
+    def _ao_conectar(self, sid: str):
+        token = self._ler_cookie(sid, "token_sessao")
+
+        if not self._seguranca.validar_sessao(token):
+            self._executar_acao_sio(self._ui.app.sio.disconnect(sid)(sid))
+            return
+
+        self._sessoes_ws[sid] = token
+        self._executar_acao_sio(self._ui.app.sio.enter_room(sid, self._SALA_AUTENTICADOS))
+
+    def _ao_desconectar(self, sid: str) -> None:
+        self._sessoes_ws.pop(sid, None)
+
+    def _conexao_valida(self, sid: str) -> bool:
+        token = self._sessoes_ws.get(sid)
+        if self._seguranca.validar_sessao(token):
+            return True
+
+        self._sessoes_ws.pop(sid, None)
+        self._executar_acao_sio(self._ui.sio.disconnect(sid))
+        return False
+
+    def _registrar_websocket_protegido(self, evento: str, funcao):
+        def proteger(sid, dados):
+            if not self._conexao_valida(sid):
+                return
+            return funcao(sid, dados)
+
+        self._ui.on_message(evento, proteger)
+
     def exigir_login(self, token_sessao: str | None = Cookie(default=None)):
         if not self._seguranca.validar_sessao(token_sessao):
             raise HTTPException(status_code=401, detail="Não autorizado")
+
+    def _rota_verificar_sessao(self):
+        return { "ok": True }
 
     def rota_login(self, response: Response, dados: dict = Body(...)):
         if self._seguranca.validar_senha(dados.get("senha")):
@@ -145,6 +215,15 @@ class Servidor:
 
     def rota_logout(self, response: Response, token_sessao: str | None = Cookie(default=None)):
         self._seguranca.encerrar_sessao(token_sessao)
+        sids_desta_secao = [
+            sid for sid, tok in list(self._sessoes_ws.items())
+            if tok == token_sessao
+        ]
+
+        for sid in sids_desta_secao:
+            self._sessoes_ws.pop(sid, None)
+            self._executar_acao_sio(self._ui.sio.disconnect(sid))
+
         response.delete_cookie("token_sessao")
         return { "ok": True }
 
@@ -161,19 +240,33 @@ class Servidor:
         self._registrar_rotas_http()
 
     def _registrar_websockets(self):
-        self._ui.on_message("area_marcada", self.calcular_area)
-        self._ui.on_message("limpar_box_risco", self.limpar_box_risco)
-        self._ui.on_message("retornar_box_risco", lambda *args : self._ui.send_message("box_risco", self.box_risco))
-        self._ui.on_message("dados_calibracao", self.salvar_calibracao)
-        self._ui.on_message("retornar_calibracao", self.retornar_calibracao)
-        self._ui.on_message("alternar_estado_camera", self.alternar_pausa)
-        self._ui.on_message("retornar_estado_camera", self.retornar_estado_camera)
-        self._ui.on_message("rodar_inferencia_llm", self._chat_llm.executar_inferencia)
-        self._ui.on_message("executar_comando_llm", self._chat_llm.executar_comando)
+        self._ui.on_connect(self._ao_conectar)
+        self._ui.on_disconnect(self._ao_desconectar)
+
+        self._registrar_websocket_protegido("area_marcada", self.calcular_area)
+        self._registrar_websocket_protegido("limpar_box_risco", self.limpar_box_risco)
+        self._registrar_websocket_protegido("dados_calibracao", self.salvar_calibracao)
+        self._registrar_websocket_protegido("retornar_calibracao", self.retornar_calibracao)
+        self._registrar_websocket_protegido("alternar_estado_camera", self.alternar_pausa)
+        self._registrar_websocket_protegido("retornar_estado_camera", self.retornar_estado_camera)
+        self._registrar_websocket_protegido("rodar_inferencia_llm", self._chat_llm.executar_inferencia)
+        self._registrar_websocket_protegido("executar_comando_llm", self._chat_llm.executar_comando)
+
+        self._registrar_websocket_protegido(
+            "retornar_box_risco", lambda cliente, _ : 
+            self._ui.send_message("box_risco", self.box_risco, room=cliente)
+        )
 
     def _registrar_rotas_http(self):
         self._ui.app.add_api_route("/login", self.rota_login, methods=["POST"])
         self._ui.app.add_api_route("/logout", self.rota_logout, methods=["POST"])
+
+        self._ui.app.add_api_route(
+            "/verificar_login",
+            self._rota_verificar_sessao,
+            methods=["GET"],
+            dependencies=[Depends(self.exigir_login)],
+        )
 
         # O FastAPI entende que {nome_foto} recebe o nome do arquivo da foto
         self._ui.app.add_api_route(

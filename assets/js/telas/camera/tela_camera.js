@@ -180,5 +180,8 @@ botaoChatLLM.addEventListener("click", () => navegarPara("chatllm"));
 
 botaoBloquear.addEventListener("click", () => {
   fetch("/logout", { method: "POST" });
+  ui.disconnect();
+  videoDeteccao.removeAttribute("src");
+  camadaBoxes.innerHTML = "";
   navegarPara("telaBloqueio");
 });
