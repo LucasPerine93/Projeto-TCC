@@ -2,6 +2,7 @@ from collections.abc import Callable
 import numpy as np
 import json
 import os
+import threading
 
 class Homografia:
     def __init__(self, caminho_pendrive: str, verificar_pendrive: Callable[[str], bool]):
@@ -16,6 +17,8 @@ class Homografia:
 
         self._CAMINHO_PASTA = os.path.join(self._caminho_pendrive, "confere")
         self._CAMINHO_ARQUIVO = os.path.join(self._caminho_pendrive, "confere", "dados.json")
+
+        self._lock = threading.Lock()
 
     def _calibrar(self, cordenadas_foto, cordenadas_chao):
         """Essa função cria a 'lente' para corrigir a perspectiva do chão para o Three.js """
@@ -49,12 +52,13 @@ class Homografia:
             multiplicando pela matriz com a 'lente de correção' obtemos as cordenadas do
             operario no plano """
 
-        if self._matriz_atual is None:
-            return None
-        
-        bx, by = base_operario
-        resultado = self._matriz_atual @ np.array([bx, by, 1.0])
-        x, z, fator_escala = resultado
+        with self._lock:
+            if self._matriz_atual is None:
+                return None
+
+            bx, by = base_operario
+            resultado = self._matriz_atual @ np.array([bx, by, 1.0])
+            x, z, fator_escala = resultado
 
         if abs(fator_escala) < 1e-9:
             return None
@@ -78,10 +82,11 @@ class Homografia:
                 print("[ERRO]: Não foi possivel criar a pasta para salvar a calibração 3d")
                 return False
 
-            self._matriz_atual = matriz_calibrada
-            self._largura_atual = largura
-            self._comprimento_atual = comprimento
-            self._pontos_foto_atual = pontos_foto
+            with self._lock:
+                self._matriz_atual = matriz_calibrada
+                self._largura_atual = largura
+                self._comprimento_atual = comprimento
+                self._pontos_foto_atual = pontos_foto
 
             dados = {
                 "pontos_foto": pontos_foto,
@@ -127,10 +132,11 @@ class Homografia:
                 print("[ERRO]: Matriz vazia")
                 return False
 
-            self._matriz_atual = matriz_calibrada
-            self._largura_atual = largura
-            self._comprimento_atual = comprimento
-            self._pontos_foto_atual = pontos_foto
+            with self._lock:
+                self._matriz_atual = matriz_calibrada
+                self._largura_atual = largura
+                self._comprimento_atual = comprimento
+                self._pontos_foto_atual = pontos_foto
 
             return True
 
@@ -138,10 +144,11 @@ class Homografia:
         return False
 
     def obter_calibracao(self) -> dict | None:
-        if self._largura_atual is not None and self._comprimento_atual is not None and self._pontos_foto_atual is not None:
-            return {
-                "pontos_foto": self._pontos_foto_atual, 
-                "largura": self._largura_atual, 
-                "comprimento": self._comprimento_atual
-            }
+        with self._lock:
+            if self._largura_atual is not None and self._comprimento_atual is not None and self._pontos_foto_atual is not None:
+                return {
+                    "pontos_foto": self._pontos_foto_atual, 
+                    "largura": self._largura_atual, 
+                    "comprimento": self._comprimento_atual
+                }
         return None

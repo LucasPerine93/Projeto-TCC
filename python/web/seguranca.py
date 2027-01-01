@@ -1,6 +1,7 @@
 import hashlib
 import secrets
 import time
+import threading
 
 class Seguranca:
     def __init__(self, salt_salvo: bytes, hash_salvo: bytes):
@@ -10,6 +11,8 @@ class Seguranca:
 
         self.__sessoes_ativas: dict[str, float] = {}
         self._TEMPO_EXPIRAR = 1800 # Segundos
+
+        self._lock = threading.RLock()
 
     """
         n = quantidade de iterações que a CPU vai fazer
@@ -30,28 +33,30 @@ class Seguranca:
         return secrets.compare_digest(hash_tentativa, self.__hash_salvo)
 
     def criar_sessao(self) -> str:
-        self._limpar_expiradas()
-        token = secrets.token_urlsafe(32)
-        self.__sessoes_ativas[token] = time.time() + self._TEMPO_EXPIRAR
+        with self._lock:
+            self._limpar_expiradas()
+            token = secrets.token_urlsafe(32)
+            self.__sessoes_ativas[token] = time.time() + self._TEMPO_EXPIRAR
         return token
 
     def validar_sessao(self, token: str | None) -> bool:
-        if not token or token not in self.__sessoes_ativas:
-            return False
+        with self._lock:
+            if not token or token not in self.__sessoes_ativas:
+                return False
 
-        if time.time() > self.__sessoes_ativas[token]:
-            self.encerrar_sessao(token)
-            return False
+            if time.time() > self.__sessoes_ativas[token]:
+                self.encerrar_sessao(token)
+                return False
 
-        self.__sessoes_ativas[token] = time.time() + self._TEMPO_EXPIRAR
+            self.__sessoes_ativas[token] = time.time() + self._TEMPO_EXPIRAR
         return True
 
     def encerrar_sessao(self, token: str | None) -> None:
-        self.__sessoes_ativas.pop(token, None)
+        with self._lock:
+            self.__sessoes_ativas.pop(token, None)
 
     def _limpar_expiradas(self) -> None:
         agora = time.time()
         vencidas = [t for t, exp in self.__sessoes_ativas.items() if agora > exp]
         for t in vencidas:
             del self.__sessoes_ativas[t]
-    

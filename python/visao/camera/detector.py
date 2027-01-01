@@ -37,7 +37,7 @@ class Deteccao:
             banco,
             log: Callable[[str], None],
             enviar_operarios_3d: Callable[[list], None],
-            obter_area_risco: Callable[[], tuple[bool, list | None]],
+            obter_area_risco: Callable[[], list | None],
             enviar_frame: Callable[[dict], None],
             enviar_caixas: Callable[[dict], None]
             ):
@@ -68,7 +68,7 @@ class Deteccao:
 
         self._lock = threading.Lock()
         
-    def _organizar_dado(self, specs_frame: dict, box_area_risco: tuple, area_risco_ativa: bool, frame):
+    def _organizar_dado(self, specs_frame: dict, box_area_risco: tuple, frame):
         lista_operarios = []
 
         pessoas_detectadas = specs_frame.get("person", [])
@@ -124,7 +124,7 @@ class Deteccao:
                 melhor_operario.conf_colete = dados_colete["confidence"]
                 melhor_operario.box_xyxy_colete = box_colete
 
-        if area_risco_ativa == True:
+        if box_area_risco is not None:
             for operario in lista_operarios:
                 if self._verificar_area_risco(box_area_risco, operario.box_xyxy_operario):
                     operario.risco_detectado = True
@@ -354,8 +354,8 @@ class Deteccao:
         if self._camera.pausada: 
             return []
 
-        risco, box_risco = self._obter_area_risco()
-        lista_operarios = self._organizar_dado(specs_frame, box_risco, risco, frame)
+        box_risco = self._obter_area_risco()
+        lista_operarios = self._organizar_dado(specs_frame, box_risco, frame)
         return lista_operarios
 
     def iniciar_camera(self):

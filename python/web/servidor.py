@@ -2,6 +2,7 @@ import secrets
 import asyncio
 from http.cookies import SimpleCookie
 import inspect
+import threading
 
 from arduino.app_bricks.web_ui import WebUI
 from fastapi import Cookie, Depends, HTTPException, Body
@@ -11,7 +12,6 @@ class Servidor:
     def __init__(self):
         
         self.box_risco = None
-        self.risco = False
 
         self._ui = WebUI()
         
@@ -26,16 +26,16 @@ class Servidor:
         self._SALA_AUTENTICADOS = f"auth_{secrets.token_urlsafe(24)}"
         self._sessoes_ws: dict[str, str] = {}
 
+        self._lock_ws = threading.Lock()
+
     def calcular_area(self, _, data):
         self.box_risco = [data["x1"], data["y1"], data["x2"], data["y2"]]
-        self.risco = True
 
     def limpar_box_risco(self, *args):
         self.box_risco = None
-        self.risco = False
 
     def obter_area_risco(self):
-        return (self.risco, self.box_risco)
+        return self.box_risco
 
     def enviar_frame_camera(self, frame: dict):
         self._ui.send_message("frame_camera", frame, room=self._SALA_AUTENTICADOS)
@@ -171,18 +171,24 @@ class Servidor:
             self._executar_acao_sio(self._ui.app.sio.disconnect(sid))
             return
 
-        self._sessoes_ws[sid] = token
+        with self._lock_ws:
+            self._sessoes_ws[sid] = token
+
         self._executar_acao_sio(self._ui.app.sio.enter_room(sid, self._SALA_AUTENTICADOS))
 
     def _ao_desconectar(self, sid: str) -> None:
-        self._sessoes_ws.pop(sid, None)
+        with self._lock_ws:
+            self._sessoes_ws.pop(sid, None)
 
     def _conexao_valida(self, sid: str) -> bool:
-        token = self._sessoes_ws.get(sid)
-        if self._seguranca.validar_sessao(token):
-            return True
+        with self._lock_ws:
+            token = self._sessoes_ws.get(sid)
+            
+            if self._seguranca.validar_sessao(token):
+                return True
 
-        self._sessoes_ws.pop(sid, None)
+            self._sessoes_ws.pop(sid, None)
+
         self._executar_acao_sio(self._ui.app.sio.disconnect(sid))
         return False
 
@@ -215,13 +221,16 @@ class Servidor:
 
     def rota_logout(self, response: Response, token_sessao: str | None = Cookie(default=None)):
         self._seguranca.encerrar_sessao(token_sessao)
-        sids_desta_secao = [
-            sid for sid, tok in list(self._sessoes_ws.items())
-            if tok == token_sessao
-        ]
+        with self._lock_ws:
+            sids_desta_secao = [
+                sid for sid, tok in list(self._sessoes_ws.items())
+                if tok == token_sessao
+            ]
+
+            for sid in sids_desta_secao:
+                self._sessoes_ws.pop(sid, None)
 
         for sid in sids_desta_secao:
-            self._sessoes_ws.pop(sid, None)
             self._executar_acao_sio(self._ui.app.sio.disconnect(sid))
 
         response.delete_cookie("token_sessao")

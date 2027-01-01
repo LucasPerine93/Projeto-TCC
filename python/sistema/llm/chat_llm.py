@@ -1,4 +1,5 @@
 from collections.abc import Callable
+import threading
 
 class ChatLLM:
     def __init__(
@@ -19,7 +20,7 @@ class ChatLLM:
         self._erro_llm = erro_llm
         self._cliente_atual = None
 
-        self.__inferencia_rodando = False
+        self._lock = threading.Lock()
 
     def executar_inferencia(self, cliente, data):
         # Se a camera está sendo executada
@@ -28,11 +29,10 @@ class ChatLLM:
             self._erro_llm(mensagem, cliente)
             return
 
-        if not self.__inferencia_rodando:
+        if self._lock.acquire(blocking=False):
             try:
                 self._cliente_atual = cliente
-                self.__inferencia_rodando = True
-                self._enviar_estado_inferencia(self.__inferencia_rodando)
+                self._enviar_estado_inferencia(True)
 
                 prompt = data.get("prompt", "").strip()
                 self._novo_campo(cliente)
@@ -57,8 +57,8 @@ class ChatLLM:
 
             finally:
                 self._cliente_atual = None
-                self.__inferencia_rodando = False
-                self._enviar_estado_inferencia(self.__inferencia_rodando)
+                self._lock.release()
+                self._enviar_estado_inferencia(False)
 
         else:
             mensagem = "Uma resposta ja está sendo gerada, aguarde"
